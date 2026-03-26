@@ -1,5 +1,5 @@
 <template>
-  <!-- Create Drama Dialog / 创建短剧弹窗 -->
+  <!-- Create Drama Dialog / Tạo mới短剧弹窗 -->
   <el-dialog
     v-model="visible"
     :title="$t('drama.createNew')"
@@ -89,7 +89,7 @@ import type { CreateDramaRequest } from "@/types/drama";
 
 /**
  * CreateDramaDialog - Reusable dialog for creating new drama projects
- * 创建短剧弹窗 - 可复用的创建短剧项目弹窗
+ * Tạo mới短剧弹窗 - 可复用的Tạo mới短剧项目弹窗
  */
 const props = defineProps<{
   modelValue: boolean;
@@ -126,30 +126,30 @@ const form = reactive<CreateDramaRequest>({
 // Validation rules / 验证规则
 const rules: FormRules = {
   title: [
-    { required: true, message: "请输入项目标题", trigger: "blur" },
+    { required: true, message: "Vui lòng nhập tên dự án", trigger: "blur" },
     {
       min: 1,
       max: 100,
-      message: "标题长度在 1 到 100 个字符",
+      message: "Tiêu đề phải từ 1 đến 100 ký tự",
       trigger: "blur",
     },
   ],
-  style: [{ required: true, message: "请选择风格", trigger: "change" }],
+  style: [{ required: true, message: "Vui lòng chọn phong cách", trigger: "change" }],
 };
 
-// Reset form when dialog closes / 关闭时重置表单
+// Reset form when dialog closes / Đóng时Đặt lại表单
 const handleClosed = () => {
   form.title = "";
   form.description = "";
   formRef.value?.resetFields();
 };
 
-// Close dialog / 关闭弹窗
+// Close dialog / Đóng弹窗
 const handleClose = () => {
   visible.value = false;
 };
 
-// Submit form / 提交表单
+// Submit form / Gửi đi表单
 const handleSubmit = async () => {
   if (!formRef.value) return;
 
@@ -158,13 +158,13 @@ const handleSubmit = async () => {
       loading.value = true;
       try {
         const drama = await dramaAPI.create(form);
-        ElMessage.success("创建成功");
+        ElMessage.success("Tạo mới thành công");
         visible.value = false;
         emit("created", drama.id);
         // Navigate to drama detail page / 跳转到短剧详情页
         router.push(`/dramas/${drama.id}`);
       } catch (error: any) {
-        ElMessage.error(error.message || "创建失败");
+        ElMessage.error(error.message || "Tạo mới thất bại");
       } finally {
         loading.value = false;
       }

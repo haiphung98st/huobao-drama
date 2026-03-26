@@ -619,10 +619,12 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 		return video.NewOpenAISoraClient(baseURL, apiKey, model), nil
 	case "runway":
 		return video.NewRunwayClient(baseURL, apiKey, model), nil
-	case "pika":
-		return video.NewPikaClient(baseURL, apiKey, model), nil
 	case "minimax":
 		return video.NewMinimaxClient(baseURL, apiKey, model), nil
+	case "pollinations":
+		// Pollinations video client needs the base storage path to save temporary downloads
+		storagePath := s.localStorage.GetAbsolutePath("")
+		return video.NewPollinationsVideoClient(baseURL, apiKey, model, storagePath), nil
 	default:
 		return nil, fmt.Errorf("unsupported video provider: %s", provider)
 	}

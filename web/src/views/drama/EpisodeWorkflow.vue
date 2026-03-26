@@ -48,20 +48,20 @@
             @click="showModelConfigDialog"
             :title="$t('workflow.modelConfig')"
           >
-            图文配置
+            {{ $t('workflow.modelConfig') }}
           </el-button>
         </template>
       </AppHeader>
 
       <div class="content-container">
-        <!-- 阶段 0: 章节内容 + 提取角色场景 -->
+        <!-- 阶段 0: Nội dung tập + 提取角色场景 -->
         <el-card
           v-show="currentStep === 0"
           shadow="never"
           class="stage-card stage-card-fullscreen"
         >
           <div class="stage-body stage-body-fullscreen">
-            <!-- 未保存时显示输入框 -->
+            <!-- 未Lưu时显示输入框 -->
             <div v-if="!hasScript" class="generation-form">
               <el-input
                 v-model="scriptContent"
@@ -83,7 +83,7 @@
               </div>
             </div>
 
-            <!-- 已保存时显示内容 -->
+            <!-- 已Lưu时显示内容 -->
             <div v-if="hasScript" class="overview-section">
               <div class="episode-info">
                 <h3>
@@ -130,7 +130,7 @@
                 <!-- 角色列表 -->
                 <div v-if="hasCharacters" style="margin-bottom: 16px">
                   <h4 class="extracted-title">
-                    {{ $t("workflow.extractedCharacters") }}：
+                    {{ $t("workflow.extractedCharacters") }}:
                   </h4>
                   <div style="display: flex; flex-wrap: wrap; gap: 8px">
                     <el-tag
@@ -153,7 +153,7 @@
                   "
                 >
                   <h4 class="extracted-title">
-                    {{ $t("workflow.extractedScenes") }}：
+                    {{ $t("workflow.extractedScenes") }}:
                   </h4>
                   <div style="display: flex; flex-wrap: wrap; gap: 8px">
                     <el-tag
@@ -171,10 +171,10 @@
           </div>
         </el-card>
 
-        <!-- 阶段 1: 生成图片 -->
+        <!-- 阶段 1: Tạo图片 -->
         <el-card v-show="currentStep === 1" class="workflow-card">
           <div class="stage-body">
-            <!-- 角色图片生成 -->
+            <!-- 角色图片Tạo -->
             <div class="image-gen-section">
               <div class="section-header">
                 <div class="section-title">
@@ -350,7 +350,7 @@
 
             <el-divider />
 
-            <!-- 场景图片生成 -->
+            <!-- 场景图片Tạo -->
             <div class="image-gen-section">
               <div class="section-header">
                 <div class="section-title">
@@ -618,7 +618,7 @@
                   width="80"
                 >
                   <template #default="{ row }">
-                    {{ row.duration || "-" }}秒
+                    {{ row.duration || "-" }} giây
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -769,7 +769,7 @@
     </div>
 
     <div class="components-box">
-      <!-- 镜头编辑对话框 -->
+      <!-- 镜头Chỉnh sửa对话框 -->
       <el-dialog
         v-model="shotEditDialogVisible"
         :title="$t('workflow.editShot')"
@@ -791,13 +791,13 @@
                   v-model="editingShot.shot_type"
                   :placeholder="$t('workflow.selectShotType')"
                 >
-                  <el-option :label="$t('workflow.longShot')" value="远景" />
-                  <el-option :label="$t('workflow.fullShot')" value="全景" />
-                  <el-option :label="$t('workflow.mediumShot')" value="中景" />
-                  <el-option :label="$t('workflow.closeUp')" value="近景" />
+                  <el-option :label="$t('workflow.longShot')" value="Long Shot" />
+                  <el-option :label="$t('workflow.fullShot')" value="Full Shot" />
+                  <el-option :label="$t('workflow.mediumShot')" value="Medium Shot" />
+                  <el-option :label="$t('workflow.closeUp')" value="Close-Up" />
                   <el-option
                     :label="$t('workflow.extremeCloseUp')"
-                    value="特写"
+                    value="Extreme Close-Up"
                   />
                 </el-select>
               </el-form-item>
@@ -808,10 +808,10 @@
                   v-model="editingShot.angle"
                   :placeholder="$t('workflow.selectAngle')"
                 >
-                  <el-option :label="$t('workflow.eyeLevel')" value="平视" />
-                  <el-option :label="$t('workflow.lowAngle')" value="仰视" />
-                  <el-option :label="$t('workflow.highAngle')" value="俯视" />
-                  <el-option :label="$t('workflow.sideView')" value="侧面" />
+                  <el-option :label="$t('workflow.eyeLevel')" value="Eye Level" />
+                  <el-option :label="$t('workflow.lowAngle')" value="Low Angle" />
+                  <el-option :label="$t('workflow.highAngle')" value="High Angle" />
+                  <el-option :label="$t('workflow.sideView')" value="Side View" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -823,11 +823,11 @@
                 >
                   <el-option
                     :label="$t('workflow.staticShot')"
-                    value="固定镜头"
+                    value="Fixed Shot"
                   />
-                  <el-option :label="$t('workflow.pushIn')" value="推镜" />
-                  <el-option :label="$t('workflow.pullOut')" value="拉镜" />
-                  <el-option :label="$t('workflow.followShot')" value="跟镜" />
+                  <el-option :label="$t('workflow.pushIn')" value="Push In" />
+                  <el-option :label="$t('workflow.pullOut')" value="Pull Out" />
+                  <el-option :label="$t('workflow.followShot')" value="Follow" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -956,7 +956,7 @@
         </template>
       </el-dialog>
 
-      <!-- 提示词编辑对话框 -->
+      <!-- 提示词Chỉnh sửa对话框 -->
       <el-dialog
         v-model="promptDialogVisible"
         :title="$t('workflow.editPrompt')"
@@ -994,7 +994,7 @@
         </template>
       </el-dialog>
 
-      <!-- 角色库选择对话框 -->
+      <!-- Thư viện nhân vật选择对话框 -->
       <el-dialog
         v-model="libraryDialogVisible"
         :title="$t('workflow.selectFromLibrary')"
@@ -1016,7 +1016,7 @@
         </div>
       </el-dialog>
 
-      <!-- AI模型配置对话框 -->
+      <!-- AIMô hình配置对话框 -->
       <el-dialog
         v-model="modelConfigDialogVisible"
         :title="$t('workflow.aiModelConfig')"
@@ -1071,7 +1071,7 @@
         </template>
       </el-dialog>
 
-      <!-- 图片上传对话框 -->
+      <!-- 图片Tải lên对话框 -->
       <el-dialog
         v-model="uploadDialogVisible"
         :title="$t('tooltip.uploadImage')"
@@ -1100,7 +1100,7 @@
         </el-upload>
       </el-dialog>
 
-      <!-- 添加场景对话框 -->
+      <!-- Thêm场景对话框 -->
       <el-dialog
         v-model="addSceneDialogVisible"
         :title="$t('workflow.addScene')"
@@ -1241,7 +1241,7 @@ const episodeNumber = parseInt(route.params.episodeNumber as string);
 
 const drama = ref<Drama>();
 
-// 生成 localStorage key
+// Tạo localStorage key
 const getStepStorageKey = () =>
   `episode_workflow_step_${dramaId}_${episodeNumber}`;
 
@@ -1257,13 +1257,13 @@ const batchGeneratingScenes = ref(false);
 const generatingCharacterImages = ref<Record<number, boolean>>({});
 const generatingSceneImages = ref<Record<string, boolean>>({});
 
-// 选择状态
+// 选择Trạng thái
 const selectedCharacterIds = ref<number[]>([]);
 const selectedSceneIds = ref<number[]>([]);
 const selectAllCharacters = ref(false);
 const selectAllScenes = ref(false);
 
-// 对话框状态
+// 对话框Trạng thái
 const promptDialogVisible = ref(false);
 const libraryDialogVisible = ref(false);
 const uploadDialogVisible = ref(false);
@@ -1276,7 +1276,7 @@ const editPrompt = ref("");
 const libraryItems = ref<any[]>([]);
 const currentUploadTarget = ref<any>(null);
 
-// 添加场景相关
+// Thêm场景相关
 const newScene = ref<any>({
   location: "",
   time: "",
@@ -1290,7 +1290,7 @@ const uploadHeaders = computed(() => ({
   Authorization: `Bearer ${localStorage.getItem("token")}`,
 }));
 
-// AI模型配置
+// AIMô hình配置
 interface ModelOption {
   modelName: string;
   configName: string;
@@ -1343,7 +1343,7 @@ const allImagesGenerated = computed(() => {
   // 如果角色和场景都为空，允许跳过
   if (characters.length === 0 && scenes.length === 0) return true;
 
-  // 检查所有有数据的项是否都已生成图片
+  // 检查所有有数据的项是否都已Tạo图片
   const allCharsHaveImages =
     characters.length === 0 || characters.every((char) => char.image_url);
   const allScenesHaveImages =
@@ -1357,7 +1357,7 @@ const goBack = () => {
   router.replace(`/dramas/${dramaId}`);
 };
 
-// 加载AI模型配置
+// 加载AIMô hình配置
 const loadAIConfigs = async () => {
   try {
     const [textList, imageList] = await Promise.all([
@@ -1369,7 +1369,7 @@ const loadAIConfigs = async () => {
     const activeTextList = textList.filter((c) => c.is_active);
     const activeImageList = imageList.filter((c) => c.is_active);
 
-    // 展开模型列表并去重（保留优先级最高的）
+    // 展开Mô hình列表并去重（保留Độ ưu tiên最高的）
     const allTextModels = activeTextList
       .flatMap((config) => {
         const models = Array.isArray(config.model)
@@ -1384,7 +1384,7 @@ const loadAIConfigs = async () => {
       })
       .sort((a, b) => b.priority - a.priority);
 
-    // 按模型名称去重，保留优先级最高的（已排序，第一个就是优先级最高的）
+    // 按Mô hìnhTên去重，保留Độ ưu tiên最高的（已排序，Tập 一个就是Độ ưu tiên最高的）
     const textModelMap = new Map<string, ModelOption>();
     allTextModels.forEach((model) => {
       if (!textModelMap.has(model.modelName)) {
@@ -1407,7 +1407,7 @@ const loadAIConfigs = async () => {
       })
       .sort((a, b) => b.priority - a.priority);
 
-    // 按模型名称去重，保留优先级最高的
+    // 按Mô hìnhTên去重，保留Độ ưu tiên最高的
     const imageModelMap = new Map<string, ModelOption>();
     allImageModels.forEach((model) => {
       if (!imageModelMap.has(model.modelName)) {
@@ -1416,12 +1416,12 @@ const loadAIConfigs = async () => {
     });
     imageModels.value = Array.from(imageModelMap.values());
 
-    // 设置默认选择（优先级最高的）
+    // Cài đặt默认选择（Độ ưu tiên最高的）
     if (textModels.value.length > 0 && !selectedTextModel.value) {
       selectedTextModel.value = textModels.value[0].modelName;
     }
     if (imageModels.value.length > 0 && !selectedImageModel.value) {
-      // 优先选择包含 nano 的模型
+      // 优先选择包含 nano 的Mô hình
       const nanoModel = imageModels.value.find((m) =>
         m.modelName.toLowerCase().includes("nano"),
       );
@@ -1430,7 +1430,7 @@ const loadAIConfigs = async () => {
         : imageModels.value[0].modelName;
     }
 
-    // 验证已选择的模型是否还在可用列表中，如果不在则重置为默认值
+    // 验证已选择的Mô hình是否还在可用列表中，如果不在则Đặt lại为默认值
     const availableTextModelNames = textModels.value.map((m) => m.modelName);
     const availableImageModelNames = imageModels.value.map((m) => m.modelName);
 
@@ -1439,7 +1439,7 @@ const loadAIConfigs = async () => {
       !availableTextModelNames.includes(selectedTextModel.value)
     ) {
       console.warn(
-        `已选择的文本模型 ${selectedTextModel.value} 不在可用列表中，重置为默认值`,
+        `Mô hình văn bản hiện tại ${selectedTextModel.value} không có trong danh sách, đặt lại mặc định`,
       );
       selectedTextModel.value =
         textModels.value.length > 0 ? textModels.value[0].modelName : "";
@@ -1457,9 +1457,9 @@ const loadAIConfigs = async () => {
       !availableImageModelNames.includes(selectedImageModel.value)
     ) {
       console.warn(
-        `已选择的图片模型 ${selectedImageModel.value} 不在可用列表中，重置为默认值`,
+        `Mô hình hình ảnh hiện tại ${selectedImageModel.value} không có trong danh sách, đặt lại mặc định`,
       );
-      // 优先选择包含 nano 的模型
+      // 优先选择包含 nano 的Mô hình
       const nanoModel = imageModels.value.find((m) =>
         m.modelName.toLowerCase().includes("nano"),
       );
@@ -1478,24 +1478,24 @@ const loadAIConfigs = async () => {
       }
     }
   } catch (error: any) {
-    console.error("加载AI配置失败:", error);
+    console.error("Tải cấu hình AI thất bại:", error);
   }
 };
 
-// 显示模型配置对话框
+// 显示Mô hình配置对话框
 const showModelConfigDialog = () => {
   modelConfigDialogVisible.value = true;
   loadAIConfigs();
 };
 
-// 保存模型配置
+// LưuMô hình配置
 const saveModelConfig = () => {
   if (!selectedTextModel.value || !selectedImageModel.value) {
     ElMessage.warning($t("workflow.pleaseSelectModels"));
     return;
   }
 
-  // 保存模型名称到localStorage
+  // LưuMô hìnhTên到localStorage
   localStorage.setItem(`ai_text_model_${dramaId}`, selectedTextModel.value);
   localStorage.setItem(`ai_image_model_${dramaId}`, selectedImageModel.value);
 
@@ -1515,7 +1515,7 @@ const prevStep = () => {
   }
 };
 
-// 从localStorage加载已保存的模型配置
+// 从localStorage加载已Lưu的Mô hình配置
 const loadSavedModelConfig = () => {
   const savedTextModel = localStorage.getItem(`ai_text_model_${dramaId}`);
   const savedImageModel = localStorage.getItem(`ai_image_model_${dramaId}`);
@@ -1535,22 +1535,22 @@ const loadDramaData = async () => {
 
     if (!hasScript.value) {
       scriptContent.value = "";
-      // 如果没有剧本内容，重置到第一步
+      // 如果没有剧本内容，Đặt lại到Tập 一步
       currentStep.value = 0;
     }
 
-    // 检查是否有生成中的角色或场景，自动启动轮询
+    // 检查是否有Tạo中的角色或场景，自动启动Polling
     await checkAndStartPolling();
   } catch (error: any) {
-    ElMessage.error(error.message || "加载项目数据失败");
+    ElMessage.error(error.message || "Tải dữ liệu dự án thất bại");
   }
 };
 
-// 检查并启动轮询
+// 检查并启动Polling
 const checkAndStartPolling = async () => {
   if (!currentEpisode.value) return;
 
-  // 检查角色的生成状态
+  // 检查角色的TạoTrạng thái
   for (const char of currentEpisode.value.characters || []) {
     if (
       char.image_generation_status === "pending" ||
@@ -1571,22 +1571,22 @@ const checkAndStartPolling = async () => {
         );
 
         if (charImageGen) {
-          // 启动轮询
+          // 启动Polling
           generatingCharacterImages.value[char.id] = true;
           pollImageStatus(charImageGen.id, async () => {
             await loadDramaData();
-            ElMessage.success(`${char.name}的图片生成完成！`);
+            ElMessage.success(`${char.name} đã tạo ảnh xong!`);
           }).finally(() => {
             generatingCharacterImages.value[char.id] = false;
           });
         }
       } catch (error) {
-        console.error("[轮询] 查询角色图片生成记录失败:", error);
+        console.error("[Polling] Kiểm tra trạng thái ảnh nhân vật thất bại:", error);
       }
     }
   }
 
-  // 检查场景的生成状态
+  // 检查场景的TạoTrạng thái
   for (const scene of currentEpisode.value.scenes || []) {
     if (
       scene.image_generation_status === "pending" ||
@@ -1607,17 +1607,17 @@ const checkAndStartPolling = async () => {
         );
 
         if (sceneImageGen) {
-          // 启动轮询
+          // 启动Polling
           generatingSceneImages.value[scene.id] = true;
           pollImageStatus(sceneImageGen.id, async () => {
             await loadDramaData();
-            ElMessage.success(`${scene.location}的图片生成完成！`);
+            ElMessage.success(`${scene.location} đã tạo ảnh xong!`);
           }).finally(() => {
             generatingSceneImages.value[scene.id] = false;
           });
         }
       } catch (error) {
-        console.error("[轮询] 查询场景图片生成记录失败:", error);
+        console.error("[Polling] Kiểm tra trạng thái ảnh cảnh thất bại:", error);
       }
     }
   }
@@ -1641,20 +1641,20 @@ const saveChapterScript = async () => {
         script_content: scriptContent.value,
       };
     } else {
-      // 创建新章节
+      // Tạo mới新章节
       const newEpisode = {
         episode_number: episodeNumber,
-        title: `第${episodeNumber}集`,
+        title: `Tập ${episodeNumber}`,
         script_content: scriptContent.value,
       };
       updatedEpisodes = [...existingEpisodes, newEpisode];
     }
 
     await dramaAPI.saveEpisodes(dramaId, updatedEpisodes);
-    ElMessage.success("章节保存成功！");
+    ElMessage.success("Lưu tập phim thành công!");
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.message || "保存失败");
+    ElMessage.error(error.message || "Lưu thất bại");
   }
 };
 
@@ -1690,13 +1690,13 @@ const handleExtractCharactersAndBackgrounds = async () => {
   await extractCharactersAndBackgrounds();
 };
 
-// 轮询检查图片生成状态
+// Polling检查图片TạoTrạng thái
 const pollImageStatus = async (
   imageGenId: number,
   onComplete: () => Promise<void>,
 ) => {
-  const maxAttempts = 100; // 最多轮询100次
-  const pollInterval = 6000; // 每6秒轮询一次
+  const maxAttempts = 100; // 最多Polling100次
+  const pollInterval = 6000; // 每6秒Polling一次
 
   for (let i = 0; i < maxAttempts; i++) {
     try {
@@ -1705,28 +1705,28 @@ const pollImageStatus = async (
       const imageGen = await imageAPI.getImage(imageGenId);
 
       if (imageGen.status === "completed") {
-        // 生成成功
+        // TạoThành công
         await onComplete();
         return;
       } else if (imageGen.status === "failed") {
-        // 生成失败
-        ElMessage.error(`图片生成失败: ${imageGen.error_msg || "未知错误"}`);
+        // TạoThất bại
+        ElMessage.error(`Tạo ảnh thất bại: ${imageGen.error_msg || "Lỗi không xác định"}`);
         return;
       }
-      // 如果是pending或processing，继续轮询
+      // 如果是pending或processing，继续Polling
     } catch (error: any) {
-      console.error("[轮询] 检查图片状态失败:", error);
-      // 继续轮询，不中断
+      console.error("[Polling] Kiểm tra trạng thái ảnh thất bại:", error);
+      // 继续Polling，不中断
     }
   }
 
   // 超时
-  ElMessage.warning("图片生成超时，请稍后刷新页面查看结果");
+  ElMessage.warning("Hết thời gian tạo ảnh, vui lòng tải lại trang để xem kết quả");
 };
 
 const extractCharactersAndBackgrounds = async () => {
   if (!currentEpisode.value?.id) {
-    ElMessage.error("章节信息不存在");
+    ElMessage.error("Thông tin tập không tồn tại");
     return;
   }
 
@@ -1735,24 +1735,24 @@ const extractCharactersAndBackgrounds = async () => {
   try {
     const episodeId = currentEpisode.value.id;
 
-    // 并行创建异步任务
+    // 并行Tạo mới异步任务
     const [characterTask, backgroundTask] = await Promise.all([
       generationAPI.generateCharacters({
         drama_id: dramaId.toString(),
         episode_id: episodeId,
         outline: currentEpisode.value.script_content || "",
         count: 0,
-        model: selectedTextModel.value, // 传递用户选择的文本模型
+        model: selectedTextModel.value, // 传递用户选择的文本Mô hình
       }),
       dramaAPI.extractBackgrounds(
         episodeId.toString(),
         selectedTextModel.value,
-      ), // 传递用户选择的文本模型
+      ), // 传递用户选择的文本Mô hình
     ]);
 
-    ElMessage.success("任务已创建，正在后台处理...");
+    ElMessage.success("Đã gửi tác vụ, đang xử lý nền...");
 
-    // 并行轮询两个任务
+    // 并行Polling两个任务
     await Promise.all([
       pollExtractTask(characterTask.task_id, "character"),
       pollExtractTask(backgroundTask.task_id, "background"),
@@ -1764,7 +1764,7 @@ const extractCharactersAndBackgrounds = async () => {
     console.error($t("workflow.charactersAndScenesExtractFailed") + ":", error);
 
     const errorData = error.response?.data?.error;
-    const errorMsg = errorData?.message || error.message || "提取失败";
+    const errorMsg = errorData?.message || error.message || "Trích xuất thất bại";
 
     if (
       errorMsg.includes("no config found") ||
@@ -1773,7 +1773,7 @@ const extractCharactersAndBackgrounds = async () => {
     ) {
       ElMessage({
         type: "warning",
-        message: '未配置AI服务，请前往"设置 > AI服务配置"添加文本生成服务',
+        message: 'Chưa cấu hình AI, vui lòng vào "Cài đặt > Cấu hình AI" để thêm dịch vụ văn bản',
         duration: 5000,
         showClose: true,
       });
@@ -1785,12 +1785,12 @@ const extractCharactersAndBackgrounds = async () => {
   }
 };
 
-// 轮询提取任务状态
+// Polling提取任务Trạng thái
 const pollExtractTask = async (
   taskId: string,
   type: "character" | "background",
 ) => {
-  const maxAttempts = 60; // 最多轮询60次（2分钟）
+  const maxAttempts = 60; // 最多Polling60次（2分钟）
   const interval = 2000; // 每2秒查询一次
 
   for (let i = 0; i < maxAttempts; i++) {
@@ -1802,7 +1802,7 @@ const pollExtractTask = async (
       if (task.status === "completed") {
         // 任务完成
         if (type === "character" && task.result) {
-          // 解析角色数据并保存
+          // 解析角色数据并Lưu
           const result =
             typeof task.result === "string"
               ? JSON.parse(task.result)
@@ -1817,7 +1817,7 @@ const pollExtractTask = async (
         }
         return;
       } else if (task.status === "failed") {
-        // 任务失败
+        // 任务Thất bại
         throw new Error(
           task.error ||
             (type === "character"
@@ -1825,9 +1825,9 @@ const pollExtractTask = async (
               : $t("workflow.sceneExtractionFailed")),
         );
       }
-      // 否则继续轮询
+      // 否则继续Polling
     } catch (error: any) {
-      console.error(`轮询${type}任务状态失败:`, error);
+      console.error(`Polling${type}tác vụ trạng thái thất bại:`, error);
       throw error;
     }
   }
@@ -1843,7 +1843,7 @@ const generateCharacterImage = async (characterId: number) => {
   generatingCharacterImages.value[characterId] = true;
 
   try {
-    // 获取用户选择的图片生成模型
+    // 获取用户选择的图片TạoMô hình
     const model = selectedImageModel.value || undefined;
     const response = await characterLibraryAPI.generateCharacterImage(
       characterId.toString(),
@@ -1852,18 +1852,18 @@ const generateCharacterImage = async (characterId: number) => {
     const imageGenId = response.image_generation?.id;
 
     if (imageGenId) {
-      ElMessage.info("角色图片生成中，请稍候...");
-      // 轮询检查生成状态
+      ElMessage.info("Đang tạo ảnh nhân vật, vui lòng chờ...");
+      // Polling检查TạoTrạng thái
       await pollImageStatus(imageGenId, async () => {
         await loadDramaData();
-        ElMessage.success("角色图片生成完成！");
+        ElMessage.success("Tạo ảnh nhân vật xong!");
       });
     } else {
-      ElMessage.success("角色图片生成已启动");
+      ElMessage.success("角色图片Tạo已启动");
       await loadDramaData();
     }
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "TạoThất bại");
   } finally {
     generatingCharacterImages.value[characterId] = false;
   }
@@ -1889,16 +1889,16 @@ const toggleSelectAllScenes = () => {
 
 const batchGenerateCharacterImages = async () => {
   if (selectedCharacterIds.value.length === 0) {
-    ElMessage.warning("请先选择要生成的角色");
+    ElMessage.warning("请先选择要Tạo的角色");
     return;
   }
 
   batchGeneratingCharacters.value = true;
   try {
-    // 获取用户选择的图片生成模型
+    // 获取用户选择的图片TạoMô hình
     const model = selectedImageModel.value || undefined;
 
-    // 使用批量生成API
+    // 使用批量TạoAPI
     await characterLibraryAPI.batchGenerateCharacterImages(
       selectedCharacterIds.value.map((id) => id.toString()),
       model,
@@ -1917,7 +1917,7 @@ const generateSceneImage = async (sceneId: string) => {
   generatingSceneImages.value[sceneId] = true;
 
   try {
-    // 获取用户选择的图片生成模型
+    // 获取用户选择的图片TạoMô hình
     const model = selectedImageModel.value || undefined;
     const response = await dramaAPI.generateSceneImage({
       scene_id: parseInt(sceneId),
@@ -1927,7 +1927,7 @@ const generateSceneImage = async (sceneId: string) => {
 
     if (imageGenId) {
       ElMessage.info($t("workflow.sceneImageGenerating"));
-      // 轮询检查生成状态
+      // Polling检查TạoTrạng thái
       await pollImageStatus(imageGenId, async () => {
         await loadDramaData();
         ElMessage.success($t("workflow.sceneImageComplete"));
@@ -1937,7 +1937,7 @@ const generateSceneImage = async (sceneId: string) => {
       await loadDramaData();
     }
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "TạoThất bại");
   } finally {
     generatingSceneImages.value[sceneId] = false;
   }
@@ -1945,7 +1945,7 @@ const generateSceneImage = async (sceneId: string) => {
 
 const batchGenerateSceneImages = async () => {
   if (selectedSceneIds.value.length === 0) {
-    ElMessage.warning("请先选择要生成的场景");
+    ElMessage.warning("请先选择要Tạo的场景");
     return;
   }
 
@@ -1984,7 +1984,7 @@ let pollTimer: any = null;
 
 const generateShots = async () => {
   if (!currentEpisode.value?.id) {
-    ElMessage.error("章节信息不存在");
+    ElMessage.error("Thông tin tập không tồn tại");
     return;
   }
 
@@ -1995,8 +1995,8 @@ const generateShots = async () => {
   try {
     const episodeId = currentEpisode.value.id.toString();
 
-    // 【调试日志】输出当前操作的集数信息
-    console.log("=== 开始生成分镜 ===");
+    // 【调试日志】输出当前Thao tác的数信息
+    console.log("=== 开始Tạo分镜 ===");
     console.log("当前 episodeNumber (路由参数):", episodeNumber);
     console.log("当前 episodeId (从 currentEpisode 获取):", episodeId);
     console.log("currentEpisode 完整信息:", {
@@ -2005,7 +2005,7 @@ const generateShots = async () => {
       title: currentEpisode.value?.title,
     });
     console.log(
-      "所有剧集列表:",
+      "所有剧列表:",
       drama.value?.episodes?.map((ep) => ({
         id: ep.id,
         episode_number: ep.episode_number,
@@ -2013,18 +2013,18 @@ const generateShots = async () => {
       })),
     );
 
-    // 创建异步任务
+    // Tạo mới异步任务
     const response = await generationAPI.generateStoryboard(
       episodeId,
       selectedTextModel.value,
     );
 
-    taskMessage.value = response.message || "任务已创建";
+    taskMessage.value = response.message || "任务已Tạo mới";
 
-    // 开始轮询任务状态
+    // 开始Polling任务Trạng thái
     await pollTaskStatus(response.task_id);
   } catch (error: any) {
-    ElMessage.error(error.message || "拆分失败");
+    ElMessage.error(error.message || "拆分Thất bại");
     generatingShots.value = false;
   }
 };
@@ -2035,7 +2035,7 @@ const pollTaskStatus = async (taskId: string) => {
       const task = await generationAPI.getTaskStatus(taskId);
 
       taskProgress.value = task.progress;
-      taskMessage.value = task.message || `处理中... ${task.progress}%`;
+      taskMessage.value = task.message || `Đang xử lý...... ${task.progress}%`;
 
       if (task.status === "completed") {
         // 任务完成
@@ -2047,7 +2047,7 @@ const pollTaskStatus = async (taskId: string) => {
 
         ElMessage.success($t("workflow.splitSuccess"));
 
-        // 跳转到专业编辑器页面
+        // 跳转到专业Chỉnh sửa器页面
         router.push({
           name: "ProfessionalEditor",
           params: {
@@ -2056,29 +2056,29 @@ const pollTaskStatus = async (taskId: string) => {
           },
         });
       } else if (task.status === "failed") {
-        // 任务失败
+        // 任务Thất bại
         if (pollTimer) {
           clearInterval(pollTimer);
           pollTimer = null;
         }
         generatingShots.value = false;
-        ElMessage.error(task.error || "分镜拆分失败");
+        ElMessage.error(task.error || "Phân chia cảnh quay (Storyboard)Thất bại");
       }
-      // 否则继续轮询
+      // 否则继续Polling
     } catch (error: any) {
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
       generatingShots.value = false;
-      ElMessage.error("查询任务状态失败: " + error.message);
+      ElMessage.error("查询tác vụ trạng thái thất bại: " + error.message);
     }
   };
 
   // 立即检查一次
   await checkStatus();
 
-  // 每2秒轮询一次
+  // 每2秒Polling一次
   pollTimer = setInterval(checkStatus, 2000);
 };
 
@@ -2120,10 +2120,10 @@ const saveShotEdit = async () => {
       };
     }
 
-    ElMessage.success("镜头修改成功");
+    ElMessage.success("镜头修改Thành công");
     shotEditDialogVisible.value = false;
   } catch (error: any) {
-    ElMessage.error("保存失败: " + (error.message || "未知错误"));
+    ElMessage.error("LưuThất bại: " + (error.message || "Lỗi không xác định"));
   } finally {
     savingShot.value = false;
   }
@@ -2146,18 +2146,18 @@ const savePrompt = async () => {
       });
       await generateCharacterImage(currentEditItem.value.id);
     } else {
-      // 保存场景提示词和时间（合并到一个 API 调用）
+      // Lưu场景提示词和时间（合并到一个 API 调用）
       await dramaAPI.updateScene(currentEditItem.value.id.toString(), {
         prompt: editPrompt.value,
         time: currentEditItem.value.time || "",
       });
 
-      ElMessage.success("保存成功");
+      ElMessage.success("LưuThành công");
       await loadDramaData();
     }
     promptDialogVisible.value = false;
   } catch (error: any) {
-    ElMessage.error(error.message || "保存失败");
+    ElMessage.error(error.message || "Lưu thất bại");
   }
 };
 
@@ -2215,12 +2215,12 @@ const selectLibraryItem = async (item: any) => {
         currentUploadTarget.value.id.toString(),
         item.id,
       );
-      ElMessage.success("应用角色形象成功！");
+      ElMessage.success("应用角色形象Thành công！");
       await loadDramaData();
       libraryDialogVisible.value = false;
     }
   } catch (error: any) {
-    ElMessage.error(error.message || "应用失败");
+    ElMessage.error(error.message || "应用Thất bại");
   }
 };
 
@@ -2230,7 +2230,7 @@ const handleUploadSuccess = async (response: any) => {
     const localPath = response.local_path || response.data?.local_path;
 
     if (!imageUrl && !localPath) {
-      ElMessage.error("上传失败：未获取到图片地址");
+      ElMessage.error("Tải lênThất bại：未获取到图片地址");
       return;
     }
 
@@ -2242,7 +2242,7 @@ const handleUploadSuccess = async (response: any) => {
           local_path: localPath,
         },
       );
-      ElMessage.success("上传成功！");
+      ElMessage.success("Tải lênThành công！");
     } else if (currentUploadTarget.value?.type === "scene") {
       // 更新场景图片
       await dramaAPI.updateScene(currentUploadTarget.value.id.toString(), {
@@ -2255,12 +2255,12 @@ const handleUploadSuccess = async (response: any) => {
     await loadDramaData();
     uploadDialogVisible.value = false;
   } catch (error: any) {
-    ElMessage.error(error.message || "上传失败");
+    ElMessage.error(error.message || "Tải lênThất bại");
   }
 };
 
 const handleUploadError = () => {
-  ElMessage.error("上传失败，请重试");
+  ElMessage.error("Tải lênThất bại，请重试");
 };
 
 const deleteCharacter = async (characterId: number) => {
@@ -2276,18 +2276,18 @@ const deleteCharacter = async (characterId: number) => {
     );
 
     await characterLibraryAPI.deleteCharacter(characterId);
-    ElMessage.success("角色已删除");
+    ElMessage.success("角色已Xóa");
     await loadDramaData();
   } catch (error: any) {
     if (error !== "cancel") {
-      ElMessage.error(error.message || "删除失败");
+      ElMessage.error(error.message || "XóaThất bại");
     }
   }
 };
 
 const goToProfessionalUI = () => {
   if (!currentEpisode.value?.id) {
-    ElMessage.error("章节信息不存在");
+    ElMessage.error("Thông tin tập không tồn tại");
     return;
   }
 
@@ -2302,7 +2302,7 @@ const goToProfessionalUI = () => {
 
 const goToCompose = () => {
   if (!currentEpisode.value?.id) {
-    ElMessage.error("章节信息不存在");
+    ElMessage.error("Thông tin tập không tồn tại");
     return;
   }
 
@@ -2315,7 +2315,7 @@ const goToCompose = () => {
   });
 };
 
-// 打开添加场景对话框
+// 打开Thêm场景对话框
 const openAddSceneDialog = () => {
   newScene.value = {
     location: "",
@@ -2327,7 +2327,7 @@ const openAddSceneDialog = () => {
   addSceneDialogVisible.value = true;
 };
 
-// 保存场景
+// Lưu场景
 const saveScene = async () => {
   if (!newScene.value.location) {
     ElMessage.warning($t("workflow.pleaseEnterSceneName"));
@@ -2340,7 +2340,7 @@ const saveScene = async () => {
   }
 
   try {
-    // 创建场景，关联到当前章节
+    // Tạo mới场景，关联到当前章节
     await dramaAPI.createScene({
       drama_id: parseInt(dramaId),
       episode_id: parseInt(currentEpisode.value.id),
@@ -2361,9 +2361,9 @@ const saveScene = async () => {
   }
 };
 
-// 处理场景图片上传成功
+// 处理场景图片Tải lênThành công
 const handleSceneImageSuccess = (response: any) => {
-  console.log("场景图片上传响应:", response);
+  console.log("场景图片Tải lên响应:", response);
 
   // 处理不同的响应结构
   const imageUrl = response.url || response.data?.url;
@@ -2385,13 +2385,13 @@ const handleSceneImageSuccess = (response: any) => {
   }
 };
 
-// 图片上传前的校验
+// 图片Tải lên前的校验
 const beforeAvatarUpload = (file: File) => {
   const isImage = file.type.startsWith("image/");
   const isLt10M = file.size / 1024 / 1024 < 10;
 
   if (!isImage) {
-    ElMessage.error("只能上传图片文件!");
+    ElMessage.error("只能Tải lên图片文件!");
     return false;
   }
   if (!isLt10M) {
@@ -2420,7 +2420,7 @@ const handleExtractScenes = async () => {
     ElMessage.success($t("workflow.sceneExtractSubmitted"));
     extractScenesDialogVisible.value = false;
 
-    // 自动刷新几次
+    // 自动Tải lại几次
     let checkCount = 0;
     const maxChecks = 5;
     const checkInterval = setInterval(async () => {
@@ -2438,7 +2438,7 @@ const handleExtractScenes = async () => {
   }
 };
 
-// 监听步骤变化，保存到 localStorage
+// 监听步骤变化，Lưu到 localStorage
 watch(currentStep, (newStep) => {
   localStorage.setItem(getStepStorageKey(), newStep.toString());
 });
@@ -2912,7 +2912,7 @@ onMounted(() => {
   }
 }
 
-// 角色库选择对话框
+// Thư viện nhân vật选择对话框
 .library-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2953,7 +2953,7 @@ onMounted(() => {
   padding: 40px 0;
 }
 
-// 上传区域
+// Tải lên区域
 .upload-area {
   :deep(.el-upload-dragger) {
     width: 100%;

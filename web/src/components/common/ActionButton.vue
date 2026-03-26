@@ -1,6 +1,6 @@
 <template>
   <!-- Minimalist action button with icon and optional tooltip -->
-  <!-- 简约操作按钮，带图标和可选提示 -->
+  <!-- 简约Thao tác按钮，带图标和可选提示 -->
   <el-tooltip
     v-if="tooltip"
     :content="tooltip"
@@ -34,7 +34,7 @@ import type { Component } from 'vue'
 
 /**
  * ActionButton - Minimalist icon button for actions
- * 操作按钮 - 简约图标按钮用于各种操作
+ * Thao tác按钮 - 简约图标按钮用于各种Thao tác
  */
 withDefaults(defineProps<{
   icon: Component

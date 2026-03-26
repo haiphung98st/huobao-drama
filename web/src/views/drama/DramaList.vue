@@ -33,7 +33,7 @@
         class="projects-grid"
         :class="{ 'is-empty': !loading && dramas.length === 0 }"
       >
-        <!-- Empty state / 空状态 -->
+        <!-- Empty state / 空Trạng thái -->
         <EmptyState
           v-if="!loading && dramas.length === 0"
           :title="$t('drama.empty')"
@@ -78,7 +78,7 @@
         </ProjectCard>
       </div>
 
-      <!-- Edit Dialog / 编辑对话框 -->
+      <!-- Edit Dialog / Chỉnh sửa对话框 -->
       <el-dialog
         v-model="editDialogVisible"
         :title="$t('drama.editProject')"
@@ -153,7 +153,7 @@
         </template>
       </el-dialog>
 
-      <!-- Create Drama Dialog / 创建短剧弹窗 -->
+      <!-- Create Drama Dialog / Tạo mới短剧弹窗 -->
       <CreateDramaDialog v-model="createDialogVisible" @created="loadDramas" />
     </div>
 
@@ -229,7 +229,7 @@ const queryParams = ref<DramaListQuery>({
   page_size: 12,
 });
 
-// Create dialog state / 创建弹窗状态
+// Create dialog state / Tạo mới弹窗Trạng thái
 const createDialogVisible = ref(false);
 
 // Load drama list / 加载短剧列表
@@ -240,7 +240,7 @@ const loadDramas = async () => {
     dramas.value = res.items || [];
     total.value = res.pagination?.total || 0;
   } catch (error: any) {
-    ElMessage.error(error.message || "加载失败");
+    ElMessage.error(error.message || "Tải thất bại");
   } finally {
     loading.value = false;
   }
@@ -250,7 +250,7 @@ const loadDramas = async () => {
 const handleCreate = () => (createDialogVisible.value = true);
 const viewDrama = (id: string) => router.push(`/dramas/${id}`);
 
-// Edit dialog state / 编辑对话框状态
+// Edit dialog state / Chỉnh sửa对话框Trạng thái
 const editDialogVisible = ref(false);
 const editLoading = ref(false);
 const editForm = ref({
@@ -260,7 +260,7 @@ const editForm = ref({
   style: "ghibli",
 });
 
-// Open edit dialog / 打开编辑对话框
+// Open edit dialog / 打开Chỉnh sửa对话框
 const editDrama = async (id: string) => {
   editLoading.value = true;
   editDialogVisible.value = true;
@@ -273,17 +273,17 @@ const editDrama = async (id: string) => {
       style: drama.style || "ghibli",
     };
   } catch (error: any) {
-    ElMessage.error(error.message || "加载失败");
+    ElMessage.error(error.message || "Tải thất bại");
     editDialogVisible.value = false;
   } finally {
     editLoading.value = false;
   }
 };
 
-// Save edit changes / 保存编辑更改
+// Save edit changes / LưuChỉnh sửa更改
 const saveEdit = async () => {
   if (!editForm.value.title) {
-    ElMessage.warning("请输入项目名称");
+    ElMessage.warning("Vui lòng nhập tên dự án");
     return;
   }
 
@@ -294,24 +294,24 @@ const saveEdit = async () => {
       description: editForm.value.description,
       style: editForm.value.style,
     });
-    ElMessage.success("保存成功");
+    ElMessage.success("Lưu thành công");
     editDialogVisible.value = false;
     loadDramas();
   } catch (error: any) {
-    ElMessage.error(error.message || "保存失败");
+    ElMessage.error(error.message || "Lưu thất bại");
   } finally {
     editLoading.value = false;
   }
 };
 
-// Delete drama / 删除短剧
+// Delete drama / Xóa短剧
 const deleteDrama = async (id: string) => {
   try {
     await dramaAPI.delete(id);
-    ElMessage.success("删除成功");
+    ElMessage.success("Xóa thành công");
     loadDramas();
   } catch (error: any) {
-    ElMessage.error(error.message || "删除失败");
+    ElMessage.error(error.message || "Xóa thất bại");
   }
 };
 
@@ -531,7 +531,7 @@ onMounted(() => {
 }
 
 /* ========================================
-   Edit Dialog / 编辑对话框
+   Edit Dialog / Chỉnh sửa对话框
    ======================================== */
 .edit-dialog :deep(.el-dialog) {
   border-radius: var(--radius-xl);

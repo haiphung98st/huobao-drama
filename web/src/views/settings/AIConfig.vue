@@ -4,7 +4,7 @@
       <!-- Page Header / 页面头部 -->
       <PageHeader
         :title="$t('aiConfig.title')"
-        :subtitle="$t('aiConfig.subtitle') || '管理 AI 服务配置'"
+        :subtitle="$t('aiConfig.subtitle') || 'Quản lý cấu hình dịch vụ AI'"
         :show-back="true"
         :back-text="$t('common.back')"
       >
@@ -59,7 +59,7 @@
         </el-tabs>
       </div>
 
-      <!-- Edit/Create Dialog / 编辑创建弹窗 -->
+      <!-- Edit/Create Dialog / Chỉnh sửaTạo mới弹窗 -->
       <el-dialog
         v-model="dialogVisible"
         :title="isEdit ? $t('aiConfig.editConfig') : $t('aiConfig.addConfig')"
@@ -212,11 +212,11 @@ const form = reactive<
   base_url: "",
   api_key: "",
   model: [], // 改为数组支持多选
-  priority: 0, // 默认优先级为0
+  priority: 0, // 默认Độ ưu tiên为0
   is_active: true,
 });
 
-// 厂商和模型配置
+// Nhà cung cấp和Mô hình配置
 interface ProviderConfig {
   id: string;
   name: string;
@@ -249,7 +249,7 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
   image: [
     {
       id: "volcengine",
-      name: "火山引擎",
+      name: "VolcEngine (Doubao)",
       models: ["doubao-seedream-4-5-251128", "doubao-seedream-4-0-250828"],
     },
     {
@@ -267,7 +267,7 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
   video: [
     {
       id: "volces",
-      name: "火山引擎",
+      name: "VolcEngine (Doubao)",
       models: [
         "doubao-seedance-1-5-pro-251215",
         "doubao-seedance-1-0-lite-i2v-250428",
@@ -294,7 +294,7 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
   ],
 };
 
-// 当前可用的厂商列表（只显示有激活配置的）
+// 当前可用的Nhà cung cấp列表（只显示有激活配置的）
 const availableProviders = computed(() => {
   // 获取当前service_type下所有激活的配置
   const activeConfigs = configs.value.filter(
@@ -304,16 +304,16 @@ const availableProviders = computed(() => {
   // 提取所有激活配置的provider，去重
   const activeProviderIds = new Set(activeConfigs.map((c) => c.provider));
 
-  // 从providerConfigs中筛选出有激活配置的provider
+  // 从providerConfigs中Lọc出有激活配置的provider
   const allProviders = providerConfigs[form.service_type] || [];
   return allProviders.filter((p) => activeProviderIds.has(p.id));
 });
 
-// 当前可用的模型列表（从已激活的配置中获取）
+// 当前可用的Mô hình列表（从已激活的配置中获取）
 const availableModels = computed(() => {
   if (!form.provider) return [];
 
-  // 从已激活的配置中提取该 provider 的所有模型
+  // 从已激活的配置中提取该 provider 的所有Mô hình
   const activeConfigsForProvider = configs.value.filter(
     (c) =>
       c.provider === form.provider &&
@@ -321,7 +321,7 @@ const availableModels = computed(() => {
       c.is_active,
   );
 
-  // 提取所有模型，去重
+  // 提取所有Mô hình，去重
   const models = new Set<string>();
   activeConfigsForProvider.forEach((config) => {
     config.model.forEach((m) => models.add(m));
@@ -370,17 +370,17 @@ const fullEndpointExample = computed(() => {
 });
 
 const rules: FormRules = {
-  name: [{ required: true, message: "请输入配置名称", trigger: "blur" }],
-  provider: [{ required: true, message: "请选择厂商", trigger: "change" }],
+  name: [{ required: true, message: "Vui lòng nhập tên cấu hình", trigger: "blur" }],
+  provider: [{ required: true, message: "Vui lòng chọn nhà cung cấp", trigger: "change" }],
   base_url: [
-    { required: true, message: "请输入 Base URL", trigger: "blur" },
-    { type: "url", message: "请输入正确的 URL 格式", trigger: "blur" },
+    { required: true, message: "Vui lòng nhập Base URL", trigger: "blur" },
+    { type: "url", message: "Vui lòng nhập URL đúng định dạng", trigger: "blur" },
   ],
-  api_key: [{ required: true, message: "请输入 API Key", trigger: "blur" }],
+  api_key: [{ required: true, message: "Vui lòng nhập API Key", trigger: "blur" }],
   model: [
     {
       required: true,
-      message: "请至少选择一个模型",
+      message: "Vui lòng chọn ít nhất một mô hình",
       trigger: "change",
       validator: (rule: any, value: any, callback: any) => {
         if (Array.isArray(value) && value.length > 0) {
@@ -388,7 +388,7 @@ const rules: FormRules = {
         } else if (typeof value === "string" && value.length > 0) {
           callback();
         } else {
-          callback(new Error("请至少选择一个模型"));
+          callback(new Error("Vui lòng chọn ít nhất một mô hình"));
         }
       },
     },
@@ -400,13 +400,13 @@ const loadConfigs = async () => {
   try {
     configs.value = await aiAPI.list(activeTab.value);
   } catch (error: any) {
-    ElMessage.error(error.message || "加载失败");
+    ElMessage.error(error.message || "Tải thất bại");
   } finally {
     loading.value = false;
   }
 };
 
-// 生成随机配置名称
+// Tạo随机配置Tên
 const generateConfigName = (
   provider: string,
   serviceType: AIServiceType,
@@ -419,9 +419,9 @@ const generateConfigName = (
   };
 
   const serviceNames: Record<AIServiceType, string> = {
-    text: "文本",
-    image: "图片",
-    video: "视频",
+    text: "Văn bản",
+    image: "Hình ảnh",
+    video: "Video",
   };
 
   const randomNum = Math.floor(Math.random() * 10000)
@@ -440,9 +440,9 @@ const showCreateDialog = () => {
   form.service_type = activeTab.value;
   // 默认选择 chatfire
   form.provider = "chatfire";
-  // 设置默认 base_url
+  // Cài đặt默认 base_url
   form.base_url = "https://api.chatfire.site/v1";
-  // 自动生成随机配置名称
+  // 自动Tạo随机配置Tên
   form.name = generateConfigName("chatfire", activeTab.value);
   dialogVisible.value = true;
 };
@@ -466,18 +466,18 @@ const handleEdit = (config: AIServiceConfig) => {
 
 const handleDelete = async (config: AIServiceConfig) => {
   try {
-    await ElMessageBox.confirm("确定要删除该配置吗？", "警告", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
+    await ElMessageBox.confirm("Bạn có chắc muốn xóa cấu hình này?", "Cảnh báo", {
+      confirmButtonText: "Xác nhận",
+      cancelButtonText: "Hủy",
       type: "warning",
     });
 
     await aiAPI.delete(config.id);
-    ElMessage.success("删除成功");
+    ElMessage.success("XóaThành công");
     loadConfigs();
   } catch (error: any) {
     if (error !== "cancel") {
-      ElMessage.error(error.message || "删除失败");
+      ElMessage.error(error.message || "XóaThất bại");
     }
   }
 };
@@ -486,10 +486,10 @@ const handleToggleActive = async (config: AIServiceConfig) => {
   try {
     const newActiveState = !config.is_active;
     await aiAPI.update(config.id, { is_active: newActiveState });
-    ElMessage.success(newActiveState ? "已启用配置" : "已禁用配置");
+    ElMessage.success(newActiveState ? "Đã bật cấu hình" : "Đã tắt cấu hình");
     await loadConfigs();
   } catch (error: any) {
-    ElMessage.error(error.message || "操作失败");
+    ElMessage.error(error.message || "Thao tácThất bại");
   }
 };
 
@@ -507,9 +507,9 @@ const testConnection = async () => {
       model: form.model,
       provider: form.provider,
     });
-    ElMessage.success("连接测试成功！");
+    ElMessage.success("Kết nối thành công!");
   } catch (error: any) {
-    ElMessage.error(error.message || "连接测试失败");
+    ElMessage.error(error.message || "Kết nối thất bại");
   } finally {
     testing.value = false;
   }
@@ -524,9 +524,9 @@ const handleTest = async (config: AIServiceConfig) => {
       model: config.model,
       provider: config.provider,
     });
-    ElMessage.success("连接测试成功！");
+    ElMessage.success("Kết nối thành công!");
   } catch (error: any) {
-    ElMessage.error(error.message || "连接测试失败");
+    ElMessage.error(error.message || "Kết nối thất bại");
   } finally {
     testing.value = false;
   }
@@ -551,16 +551,16 @@ const handleSubmit = async () => {
           is_active: form.is_active,
         };
         await aiAPI.update(editingId.value, updateData);
-        ElMessage.success("更新成功");
+        ElMessage.success("Cập nhật thành công");
       } else {
         await aiAPI.create(form);
-        ElMessage.success("创建成功");
+        ElMessage.success("Tạo mớiThành công");
       }
 
       dialogVisible.value = false;
       loadConfigs();
     } catch (error: any) {
-      ElMessage.error(error.message || "操作失败");
+      ElMessage.error(error.message || "Thao tácThất bại");
     } finally {
       submitting.value = false;
     }
@@ -568,31 +568,31 @@ const handleSubmit = async () => {
 };
 
 const handleTabChange = (tabName: string | number) => {
-  // 标签页切换时重新加载对应服务类型的配置
+  // 标签页切换时重新加载对应Loại dịch vụ的配置
   activeTab.value = tabName as AIServiceType;
   loadConfigs();
 };
 
 const handleProviderChange = () => {
-  // 切换厂商时清空已选模型
+  // 切换Nhà cung cấp时清空已选Mô hình
   form.model = [];
 
-  // 根据厂商自动设置默认 base_url
+  // 根据Nhà cung cấp自动Cài đặt默认 base_url
   if (form.provider === "gemini" || form.provider === "google") {
     form.base_url = "https://api.chatfire.site";
   } else {
-    // openai, chatfire 等其他厂商
+    // openai, chatfire 等其他Nhà cung cấp
     form.base_url = "https://api.chatfire.site/v1";
   }
 
-  // 仅在新建配置时自动更新名称
+  // 仅在新建配置时自动更新Tên
   if (!isEdit.value) {
     form.name = generateConfigName(form.provider, form.service_type);
   }
 };
 
-// getDefaultEndpoint 已移除，端点由后端根据 provider 自动设置
-// 保留该函数定义以避免编译错误
+// getDefaultEndpoint 已Gỡ，端点由后端根据 provider 自动Cài đặt
+// 保留该函数定义以避免编译Lỗi
 const getDefaultEndpoint = (serviceType: AIServiceType): string => {
   switch (serviceType) {
     case "text":

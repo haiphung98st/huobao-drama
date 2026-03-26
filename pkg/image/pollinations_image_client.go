@@ -1,0 +1,125 @@
+package image
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+// PollinationsImageClient implements ImageClient for the Pollinations AI image generation API.
+// API: GET https://gen.pollinations.ai/image/{prompt}?width=W&height=H&model=flux&key=API_KEY
+// Free API key available at https://enter.pollinations.ai
+type PollinationsImageClient struct {
+	BaseURL    string
+	APIKey     string
+	Model      string
+	HTTPClient *http.Client
+}
+
+func NewPollinationsImageClient(baseURL, apiKey, model string) *PollinationsImageClient {
+	if baseURL == "" {
+		baseURL = "https://gen.pollinations.ai"
+	}
+	if model == "" {
+		model = "flux"
+	}
+	return &PollinationsImageClient{
+		BaseURL: baseURL,
+		APIKey:  apiKey,
+		Model:   model,
+		HTTPClient: &http.Client{
+			Timeout: 5 * time.Minute,
+		},
+	}
+}
+
+func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOption) (*ImageResult, error) {
+	options := &ImageOptions{
+		Width:  1280,
+		Height: 720,
+	}
+
+	for _, opt := range opts {
+		opt(options)
+	}
+
+	model := c.Model
+	if options.Model != "" {
+		model = options.Model
+	}
+
+	// Parse dimensions from Size string (e.g. "1920x1080") if Width/Height not set explicitly
+	if options.Size != "" && options.Width == 1280 && options.Height == 720 {
+		var w, h int
+		if _, err := fmt.Sscanf(options.Size, "%dx%d", &w, &h); err == nil && w > 0 && h > 0 {
+			options.Width = w
+			options.Height = h
+		}
+	}
+
+	// Build the URL: https://gen.pollinations.ai/image/{encoded_prompt}?width=W&height=H&model=M&key=K
+	encodedPrompt := url.PathEscape(prompt)
+	params := url.Values{}
+	params.Set("width", fmt.Sprintf("%d", options.Width))
+	params.Set("height", fmt.Sprintf("%d", options.Height))
+	params.Set("model", model)
+	params.Set("nologo", "true")
+
+	if c.APIKey != "" && c.APIKey != "free" {
+		params.Set("key", c.APIKey)
+	}
+
+	if options.Seed > 0 {
+		params.Set("seed", fmt.Sprintf("%d", options.Seed))
+	}
+
+	imageURL := fmt.Sprintf("%s/image/%s?%s", c.BaseURL, encodedPrompt, params.Encode())
+
+	fmt.Printf("[Pollinations] Generating image: %s\n", imageURL)
+
+	// Download the image directly — Pollinations returns the binary image
+	resp, err := c.HTTPClient.Get(imageURL)
+	if err != nil {
+		return nil, fmt.Errorf("send request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusUnauthorized {
+		return nil, fmt.Errorf("Pollinations API yêu cầu API Key. Lấy key miễn phí tại: https://enter.pollinations.ai")
+	}
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("Pollinations API error (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	// Save image to a temp file
+	tmpDir := os.TempDir()
+	tmpFile, err := os.CreateTemp(tmpDir, "pollinations-*.png")
+	if err != nil {
+		return nil, fmt.Errorf("create temp file: %w", err)
+	}
+	defer tmpFile.Close()
+
+	if _, err := io.Copy(tmpFile, resp.Body); err != nil {
+		return nil, fmt.Errorf("save image: %w", err)
+	}
+
+	absPath, _ := filepath.Abs(tmpFile.Name())
+
+	return &ImageResult{
+		Status:    "completed",
+		ImageURL:  "file://" + absPath,
+		Width:     options.Width,
+		Height:    options.Height,
+		Completed: true,
+	}, nil
+}
+
+func (c *PollinationsImageClient) GetTaskStatus(taskID string) (*ImageResult, error) {
+	return nil, fmt.Errorf("not supported for Pollinations AI (synchronous generation)")
+}
+

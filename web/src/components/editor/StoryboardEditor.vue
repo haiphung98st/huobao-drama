@@ -4,10 +4,10 @@
     <div class="left-panel">
       <div class="panel-header">
         <div class="header-left">
-          <el-button :icon="ArrowLeft" size="small" text @click="handleBack">返回</el-button>
-          <h3>分镜列表</h3>
+          <el-button :icon="ArrowLeft" size="small" text @click="handleBack">Quay lại</el-button>
+          <h3>Danh sách phân cảnh</h3>
         </div>
-        <el-tag type="success" size="small">{{ storyboards.length }} 个镜头</el-tag>
+        <el-tag type="success" size="small">{{ storyboards.length }} cảnh</el-tag>
       </div>
       <div class="scene-list">
         <div
@@ -36,14 +36,14 @@
     <div class="center-panel">
       <div class="preview-header">
         <div class="header-info">
-          <el-tag type="info">镜头 {{ currentShot?.storyboard_number || '-' }}</el-tag>
+          <el-tag type="info">Cảnh {{ currentShot?.storyboard_number || '-' }}</el-tag>
           <span class="shot-type">{{ currentShot?.shot_type }}</span>
         </div>
         <div class="header-actions">
           <el-button-group>
-            <el-button :icon="VideoPlay" size="small" v-if="currentShot?.video_url">预览</el-button>
-            <el-button :icon="Refresh" size="small" @click="handleRegenerateShot">重新生成</el-button>
-            <el-button :icon="Download" size="small">导出</el-button>
+            <el-button :icon="VideoPlay" size="small" v-if="currentShot?.video_url">Xem trước</el-button>
+            <el-button :icon="Refresh" size="small" @click="handleRegenerateShot">Tạo lại</el-button>
+            <el-button :icon="Download" size="small">Xuất</el-button>
           </el-button-group>
         </div>
       </div>
@@ -61,8 +61,8 @@
           <!-- 占位符 -->
           <div v-else class="preview-placeholder">
             <el-icon :size="60"><Picture /></el-icon>
-            <p>暂无预览</p>
-            <p class="hint">请先生成背景图或视频</p>
+            <p>Chưa có ảnh xem trước</p>
+            <p class="hint">Cần tạo ảnh nền hoặc video trước</p>
           </div>
         </div>
       </div>
@@ -72,8 +72,8 @@
         <div class="timeline-header">
           <div class="timeline-tools">
             <el-button-group size="small">
-              <el-button :icon="VideoPlay">播放</el-button>
-              <el-button :icon="VideoPause">暂停</el-button>
+              <el-button :icon="VideoPlay">Phát</el-button>
+              <el-button :icon="VideoPause">Dừng</el-button>
             </el-button-group>
             <span class="timecode">00:00:00 / 00:{{ formatDuration(storyboards.length * 3) }}</span>
           </div>
@@ -112,50 +112,50 @@
     <!-- 右侧参数面板 -->
     <div class="right-panel">
       <el-tabs v-model="activeTab" class="panel-tabs">
-        <el-tab-pane label="基础信息" name="info">
+        <el-tab-pane label="Thông tin cơ bản" name="info">
           <div class="param-section" v-if="currentShot">
             <div class="param-group">
-              <label>镜号</label>
+              <label>Số cảnh</label>
               <el-input :model-value="currentShot.storyboard_number" disabled size="small" />
             </div>
             <div class="param-group">
-              <label>景别</label>
+              <label>Loại khung hình</label>
               <el-select v-model="currentShot.shot_type" size="small" @change="handleShotUpdateImmediate">
-                <el-option label="特写" value="特写" />
-                <el-option label="近景" value="近景" />
-                <el-option label="中景" value="中景" />
-                <el-option label="全景" value="全景" />
-                <el-option label="远景" value="远景" />
+                <el-option label="Đặc tả" value="特写" />
+                <el-option label="Cận cảnh" value="近景" />
+                <el-option label="Trung cảnh" value="中景" />
+                <el-option label="Toàn cảnh" value="全景" />
+                <el-option label="Viễn cảnh" value="远景" />
               </el-select>
             </div>
             <div class="param-group">
-              <label>镜头角度</label>
+              <label>Góc máy</label>
               <el-select v-model="currentShot.angle" size="small" @change="handleShotUpdateImmediate">
-                <el-option label="平视" value="平视" />
-                <el-option label="仰视" value="仰视" />
-                <el-option label="俯视" value="俯视" />
-                <el-option label="侧面" value="侧面" />
-                <el-option label="背面" value="背面" />
+                <el-option label="Góc ngang mắt" value="平视" />
+                <el-option label="Góc thấp ngước lên" value="仰视" />
+                <el-option label="Góc cao nhìn xuống" value="俯视" />
+                <el-option label="Góc bên" value="侧面" />
+                <el-option label="Góc sau lưng" value="背面" />
               </el-select>
             </div>
             <div class="param-group">
-              <label>运镜方式</label>
+              <label>Kỹ thuật máy</label>
               <el-select v-model="currentShot.movement" size="small" @change="handleShotUpdateImmediate">
-                <el-option label="固定镜头" value="固定镜头" />
-                <el-option label="推镜" value="推镜" />
-                <el-option label="拉镜" value="拉镜" />
-                <el-option label="摇镜" value="摇镜" />
-                <el-option label="跟镜" value="跟镜" />
-                <el-option label="移镜" value="移镜" />
+                <el-option label="Máy tĩnh" value="固定镜头" />
+                <el-option label="Zoom vào" value="推镜" />
+                <el-option label="Zoom ra" value="拉镜" />
+                <el-option label="Lia ngang" value="摇镜" />
+                <el-option label="Theo chân" value="跟镜" />
+                <el-option label="Di chuyển song song" value="移镜" />
               </el-select>
             </div>
             <div class="param-row">
               <div class="param-group">
-                <label>时间</label>
+                <label>Thời gian</label>
                 <el-input v-model="currentShot.time" size="small" @blur="handleShotUpdateImmediate" />
               </div>
               <div class="param-group">
-                <label>地点</label>
+                <label>Địa điểm</label>
                 <el-input v-model="currentShot.location" size="small" @blur="handleShotUpdateImmediate" />
               </div>
             </div>
@@ -163,18 +163,18 @@
             <el-divider />
             
             <div class="param-group">
-              <label>对角/旁白</label>
+              <label>Thoại / Lời dẫn</label>
               <el-input 
                 v-model="currentShot.dialogue" 
                 type="textarea" 
                 :rows="2"
                 size="small"
-                placeholder="角色对话或旁白"
+                placeholder="Thoại nhân vật hoặc lời dẫn"
                 @blur="handleShotUpdateImmediate"
               />
             </div>
             <div class="param-group">
-              <label>动作</label>
+              <label>Hành động</label>
               <el-input 
                 v-model="currentShot.action" 
                 type="textarea" 
@@ -184,7 +184,7 @@
               />
             </div>
             <div class="param-group">
-              <label>画面结果</label>
+              <label>Kết quả hình ảnh</label>
               <el-input 
                 v-model="currentShot.result" 
                 type="textarea" 
@@ -197,18 +197,18 @@
 <el-divider />
             
             <div class="param-group">
-              <label>环境氛围</label>
+              <label>Không khí cảnh</label>
               <el-input 
                 v-model="currentShot.atmosphere" 
                 type="textarea" 
                 :rows="2"
                 size="small"
-                placeholder="描述光线、色调、声音环境等"
+                placeholder="Ánh sáng, màu sắc, âm thanh..."
                 @blur="handleShotUpdateImmediate"
               />
             </div>
             <div class="param-group">
-              <label>时长（秒）</label>
+              <label>Thời lượng (giây)</label>
               <el-input-number 
                 v-model="currentShot.duration" 
                 :min="4" 
@@ -220,16 +220,16 @@
           </div>
         </el-tab-pane>
 
-        <el-tab-pane label="场景制作" name="scene">
+        <el-tab-pane label="Sản xuất cảnh quay" name="scene">
           <div class="param-section" v-if="currentShot">
             <!-- 人物选择 -->
-            <div class="section-title">人物设置</div>
+            <div class="section-title">Thiết lập nhân vật</div>
             <div class="param-group">
-              <label>场景角色</label>
+              <label>Nhân vật trong cảnh</label>
               <el-select 
                 v-model="selectedCharacters" 
                 multiple 
-                placeholder="选择出现的角色"
+                placeholder="Chọn nhân vật xuất hiện"
                 size="small"
                 style="width: 100%"
               >
@@ -240,7 +240,7 @@
                   :value="char.id"
                 />
               </el-select>
-              <p class="help-text">选择在此镜头中出现的角色</p>
+              <p class="help-text">Chọn nhân vật xuất hiện trong cảnh này</p>
             </div>
             
             <div class="character-list">
@@ -265,9 +265,9 @@
             <el-divider />
             
             <!-- 背景设置 -->
-            <div class="section-title">背景设置</div>
+            <div class="section-title">Thiết lập nền</div>
             <div class="param-group">
-              <label>背景图片</label>
+              <label>Ảnh nền</label>
               <div class="background-compact">
                 <div class="background-preview-small" v-if="currentShot.background_url">
                   <el-image :src="currentShot.background_url" fit="cover" />
@@ -297,12 +297,12 @@
             </div>
             
             <div class="param-group">
-              <label>背景描述</label>
+              <label>Mô tả cảnh nền</label>
               <el-input 
                 v-model="backgroundPrompt" 
                 type="textarea" 
                 :rows="2"
-                placeholder="描述场景背景"
+                placeholder="Mô tả cảnh nền"
                 size="small"
               />
             </div>
@@ -310,24 +310,24 @@
             <el-divider />
             
             <!-- 场景合成 -->
-            <div class="section-title">场景合成</div>
+            <div class="section-title">Ghép ảnh cảnh</div>
             <div class="param-group">
-              <label>合成预览</label>
+              <label>Xem trước kết quả</label>
               <div class="composition-preview">
                 <div v-if="currentShot.composed_url" class="composed-image">
                   <el-image :src="currentShot.composed_url" fit="cover" />
                 </div>
                 <div v-else class="composition-placeholder">
                   <el-icon><Picture /></el-icon>
-                  <p>未合成场景</p>
-                  <p class="hint">需要先生成背景和选择人物</p>
+                  <p>Chưa ghép cảnh</p>
+                  <p class="hint">Cần tạo ảnh nền và chọn nhân vật trước</p>
                 </div>
               </div>
             </div>
             
             <div class="param-group" v-if="!currentShot.background_url">
               <el-alert
-                title="请先生成背景图"
+                title="Cần tạo ảnh nền trước"
                 type="warning"
                 :closable="false"
                 show-icon
@@ -335,7 +335,7 @@
             </div>
             <div class="param-group" v-else-if="selectedCharacters.length === 0">
               <el-alert
-                title="请先选择场景角色"
+                title="Cần chọn nhân vật trước"
                 type="warning"
                 :closable="false"
                 show-icon
@@ -357,10 +357,10 @@
           </div>
         </el-tab-pane>
 
-        <el-tab-pane label="视频生成" name="video">
+        <el-tab-pane label="Tạo Video" name="video">
           <div class="param-section" v-if="currentShot">
             <div class="param-group">
-              <label>视频预览</label>
+              <label>Xem trước Video</label>
               <div class="video-preview" v-if="currentShot.video_url" @click="toggleVideoPlay">
                 <video ref="videoPlayerRef" :src="currentShot.video_url" style="width: 100%;" @ended="videoPlaying = false" />
                 <div class="video-play-overlay" :class="{ hidden: videoPlaying }">
@@ -369,13 +369,13 @@
               </div>
               <div v-else class="video-placeholder">
                 <el-icon><VideoCamera /></el-icon>
-                <p>未生成视频</p>
+                <p>Chưa tạo video</p>
               </div>
             </div>
             
             <div class="param-group" v-if="!currentShot.background_url">
               <el-alert
-                title="请先生成背景图"
+                title="Cần tạo ảnh nền trước"
                 type="warning"
                 :closable="false"
                 show-icon
@@ -383,7 +383,7 @@
             </div>
             <div class="param-group" v-else-if="selectedCharacters.length === 0">
               <el-alert
-                title="建议选择场景角色以生成更完整的视频"
+                title="Nên chọn nhân vật để video đầy đủ hơn"
                 type="info"
                 :closable="false"
                 show-icon

@@ -100,6 +100,9 @@ func (s *AIService) CreateConfig(req *CreateAIConfigRequest) (*models.AIServiceC
 					queryEndpoint = "/generations/tasks/{taskId}"
 				}
 			}
+		case "pollinations":
+			// Pollinations AI does not need an endpoint — it's built into the client
+			endpoint = ""
 		default:
 			// 默认使用 OpenAI 格式
 			if req.ServiceType == "text" {
@@ -215,14 +218,11 @@ func (s *AIService) UpdateConfig(configID uint, req *UpdateAIConfigRequest) (*mo
 				updates["endpoint"] = "/videos"
 				updates["query_endpoint"] = "/videos/{taskId}"
 			}
-		case "chatfire":
+		case "pollinations":
 			if serviceType == "text" {
-				updates["endpoint"] = "/chat/completions"
+				updates["endpoint"] = "/openai"
 			} else if serviceType == "image" {
-				updates["endpoint"] = "/images/generations"
-			} else if serviceType == "video" {
-				updates["endpoint"] = "/video/generations"
-				updates["query_endpoint"] = "/video/task/{taskId}"
+				updates["endpoint"] = ""
 			}
 		}
 	} else if req.Endpoint != "" {
@@ -382,6 +382,13 @@ func (s *AIService) GetAIClient(serviceType string) (ai.AIClient, error) {
 	switch config.Provider {
 	case "gemini", "google":
 		return ai.NewGeminiClient(config.BaseURL, config.APIKey, model, endpoint), nil
+	case "pollinations":
+		if config.ServiceType == "text" {
+			// Pollinations text is OpenAI-compatible at /openai
+			return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, "/openai"), nil
+		}
+		// Image is already handled via special logic or default
+		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	default:
 		// openai, chatfire 等其他厂商都使用 OpenAI 格式
 		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, endpoint), nil
@@ -410,6 +417,11 @@ func (s *AIService) GetAIClientForModel(serviceType string, modelName string) (a
 	switch config.Provider {
 	case "gemini", "google":
 		return ai.NewGeminiClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
+	case "pollinations":
+		if config.ServiceType == "text" {
+			return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, "/openai"), nil
+		}
+		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
 	default:
 		// openai, chatfire 等其他厂商都使用 OpenAI 格式
 		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, endpoint), nil

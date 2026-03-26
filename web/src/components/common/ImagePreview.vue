@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <!-- 放大预览对话框 -->
+    <!-- 放大Xem trước对话框 -->
     <el-dialog
       v-model="previewVisible"
       :width="dialogWidth"
@@ -24,7 +24,7 @@
     >
       <template #header>
         <div class="preview-header">
-          <span class="preview-title">{{ alt || "图片预览" }}</span>
+          <span class="preview-title">{{ alt || "图片Xem trước" }}</span>
         </div>
       </template>
 
@@ -124,7 +124,7 @@ const handleClose = () => {
   font-size: 12px;
 }
 
-/* 预览对话框样式 */
+/* Xem trước对话框样式 */
 .image-preview-dialog :deep(.el-dialog) {
   border-radius: var(--radius-xl);
   background: var(--bg-primary);

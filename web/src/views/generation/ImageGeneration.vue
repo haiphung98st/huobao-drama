@@ -80,7 +80,7 @@
 
             <div v-else class="image-placeholder">
               <el-icon><Picture /></el-icon>
-              <span>等待生成</span>
+              <span>等待Tạo</span>
             </div>
 
             <div class="image-overlay">
@@ -113,16 +113,16 @@
                 @click="downloadImage(image)"
               >
                 <el-icon><Download /></el-icon>
-                下载
+                Tải xuống
               </el-button>
               <el-popconfirm
-                title="确定删除该图片吗？"
+                title="Xác nhậnXóa该图片吗？"
                 @confirm="deleteImage(image.id)"
               >
                 <template #reference>
                   <el-button text size="small" type="danger">
                     <el-icon><Delete /></el-icon>
-                    删除
+                    Xóa
                   </el-button>
                 </template>
               </el-popconfirm>
@@ -132,7 +132,7 @@
       </el-col>
     </el-row>
 
-    <el-empty v-if="!loading && images.length === 0" description="暂无图片，开始生成吧！" />
+    <el-empty v-if="!loading && images.length === 0" description="暂无图片，开始Tạo吧！" />
 
     <el-pagination
       v-if="total > 0"
@@ -207,7 +207,7 @@ const loadImages = async () => {
     images.value = result.items
     total.value = result.pagination.total
   } catch (error: any) {
-    ElMessage.error(error.message || '加载失败')
+    ElMessage.error(error.message || '加载Thất bại')
   } finally {
     loading.value = false
   }
@@ -242,10 +242,10 @@ const downloadImage = (image: ImageGeneration) => {
 const deleteImage = async (id: number) => {
   try {
     await imageAPI.deleteImage(id)
-    ElMessage.success('删除成功')
+    ElMessage.success('XóaThành công')
     loadImages()
   } catch (error: any) {
-    ElMessage.error(error.message || '删除失败')
+    ElMessage.error(error.message || 'XóaThất bại')
   }
 }
 
@@ -261,10 +261,10 @@ const getStatusType = (status: ImageStatus) => {
 
 const getStatusText = (status: ImageStatus) => {
   const texts: Record<ImageStatus, string> = {
-    pending: '等待中',
-    processing: '生成中',
-    completed: '已完成',
-    failed: '失败'
+    pending: 'Đang chờ',
+    processing: 'Tạo中',
+    completed: 'Hoàn thành',
+    failed: 'Thất bại'
   }
   return texts[status]
 }

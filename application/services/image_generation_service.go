@@ -340,21 +340,33 @@ func (s *ImageGenerationService) completeImageGeneration(imageGenID uint, result
 
 	// 下载图片到本地存储并保存相对路径到数据库
 	var localPath *string
-	if s.localStorage != nil && result.ImageURL != "" &&
-		(strings.HasPrefix(result.ImageURL, "http://") || strings.HasPrefix(result.ImageURL, "https://")) {
-		downloadResult, err := s.localStorage.DownloadFromURLWithPath(result.ImageURL, "images")
+	if s.localStorage != nil && result.ImageURL != "" {
+		var downloadResult *storage.DownloadResult
+		var err error
+
+		if strings.HasPrefix(result.ImageURL, "http://") || strings.HasPrefix(result.ImageURL, "https://") {
+			downloadResult, err = s.localStorage.DownloadFromURLWithPath(result.ImageURL, "images")
+		} else if strings.HasPrefix(result.ImageURL, "file://") {
+			filePath := strings.TrimPrefix(result.ImageURL, "file://")
+			downloadResult, err = s.localStorage.SaveLocalFileWithPath(filePath, "images")
+		}
+
 		if err != nil {
 			errStr := err.Error()
 			if len(errStr) > 200 {
-				errStr = errStr[:200] + "..."
+				errStr = errStr[:200] + "... "
 			}
-			s.log.Warnw("Failed to download image to local storage",
+			s.log.Warnw("Failed to save image to local storage",
 				"error", errStr,
 				"id", imageGenID,
 				"original_url", truncateImageURL(result.ImageURL))
-		} else {
+		} else if downloadResult != nil {
 			localPath = &downloadResult.RelativePath
-			s.log.Infow("Image downloaded to local storage",
+			// 如果是本地文件生成的 url (file://), 这里的 result.ImageURL 也需要替换成可访问的 localURL
+			if strings.HasPrefix(result.ImageURL, "file://") {
+				result.ImageURL = downloadResult.URL
+			}
+			s.log.Infow("Image saved to local storage",
 				"id", imageGenID,
 				"original_url", truncateImageURL(result.ImageURL),
 				"local_path", downloadResult.RelativePath)
@@ -521,6 +533,8 @@ func (s *ImageGenerationService) getImageClient(provider string) (image.ImageCli
 	case "gemini", "google":
 		endpoint = "/v1beta/models/{model}:generateContent"
 		return image.NewGeminiImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
+	case "pollinations":
+		return image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model), nil
 	default:
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
@@ -579,6 +593,8 @@ func (s *ImageGenerationService) getImageClientWithModel(provider string, modelN
 	case "gemini", "google":
 		endpoint = "/v1beta/models/{model}:generateContent"
 		return image.NewGeminiImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
+	case "pollinations":
+		return image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model), nil
 	default:
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil

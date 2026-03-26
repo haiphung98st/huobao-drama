@@ -130,7 +130,7 @@
               >
             </div>
 
-            <!-- 空状态引导 -->
+            <!-- 空Trạng thái引导 -->
             <el-empty
               v-if="episodesCount === 0"
               :description="$t('drama.management.noEpisodes')"
@@ -253,10 +253,10 @@
                       >
                         {{
                           character.role === "main"
-                            ? "Main"
+                            ? $t("dramaWorkflow.main")
                             : character.role === "supporting"
-                              ? "Supporting"
-                              : "Minor"
+                              ? $t("dramaWorkflow.supporting")
+                              : $t("dramaWorkflow.minor")
                         }}
                       </el-tag>
                     </div>
@@ -406,7 +406,7 @@
         </el-tabs>
       </div>
 
-      <!-- 添加/编辑角色对话框 -->
+      <!-- Thêm/Chỉnh sửa角色对话框 -->
       <el-dialog
         v-model="addCharacterDialogVisible"
         :title="editingCharacter ? $t('character.edit') : $t('character.add')"
@@ -458,9 +458,9 @@
               v-model="newCharacter.role"
               :placeholder="$t('common.pleaseSelect')"
             >
-              <el-option label="Main" value="main" />
-              <el-option label="Supporting" value="supporting" />
-              <el-option label="Minor" value="minor" />
+              <el-option :label="$t('dramaWorkflow.main')" value="main" />
+              <el-option :label="$t('dramaWorkflow.supporting')" value="supporting" />
+              <el-option :label="$t('dramaWorkflow.minor')" value="minor" />
             </el-select>
           </el-form-item>
           <el-form-item :label="$t('character.appearance')">
@@ -498,7 +498,7 @@
         </template>
       </el-dialog>
 
-      <!-- 添加/编辑场景对话框 -->
+      <!-- Thêm/Chỉnh sửa场景对话框 -->
       <el-dialog
         v-model="addSceneDialogVisible"
         :title="editingScene ? $t('common.edit') : $t('common.add')"
@@ -564,7 +564,7 @@
         </template>
       </el-dialog>
 
-      <!-- 添加/编辑道具对话框 -->
+      <!-- Thêm/Chỉnh sửa道具对话框 -->
       <el-dialog
         v-model="addPropDialogVisible"
         :title="editingProp ? $t('common.edit') : $t('common.add')"
@@ -881,7 +881,7 @@ const loadDramaData = async () => {
     drama.value = data;
     loadScenes();
   } catch (error: any) {
-    ElMessage.error(error.message || "加载项目数据失败");
+    ElMessage.error(error.message || "Lỗi tải dữ liệu dự án");
   }
 };
 
@@ -905,11 +905,11 @@ const getStatusType = (status?: string) => {
 
 const getStatusText = (status?: string) => {
   const map: Record<string, string> = {
-    draft: "草稿",
-    in_progress: "制作中",
-    completed: "已完成",
+    draft: "Bản nháp",
+    in_progress: "Đang thực hiện",
+    completed: "Hoàn thành",
   };
-  return map[status || "draft"] || "草稿";
+  return map[status || "draft"] || "Bản nháp";
 };
 
 const getEpisodeStatusType = (episode: any) => {
@@ -919,14 +919,14 @@ const getEpisodeStatusType = (episode: any) => {
 };
 
 const getEpisodeStatusText = (episode: any) => {
-  if (episode.shots && episode.shots.length > 0) return "已拆分";
-  if (episode.script_content) return "已创建";
-  return "草稿";
+  if (episode.shots && episode.shots.length > 0) return "Đã xé phân cảnh";
+  if (episode.script_content) return "Đã tạo mới";
+  return "Bản nháp";
 };
 
 const formatDate = (date?: string) => {
   if (!date) return "-";
-  return new Date(date).toLocaleString("zh-CN");
+  return new Date(date).toLocaleString("vi-VN");
 };
 
 const createNewEpisode = () => {
@@ -953,16 +953,16 @@ const enterEpisodeWorkflow = (episode: any) => {
 const deleteEpisode = async (episode: any) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除第${episode.episode_number}章吗？此操作将同时删除该章节的所有相关数据（角色、场景、分镜等）。`,
-      "删除确认",
+      `Xác nhận xóa tập ${episode.episode_number}? Thao tác này sẽ xóa toàn bộ dữ liệu liên quan (nhân vật, phân cảnh, khung hình...).`,
+      "Xác nhận xóa",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Xác nhận",
+        cancelButtonText: "Hủy",
         type: "warning",
       },
     );
 
-    // 过滤掉要删除的章节
+    // 过滤掉要Xóa的章节
     const existingEpisodes = drama.value?.episodes || [];
     const updatedEpisodes = existingEpisodes
       .filter((ep) => ep.episode_number !== episode.episode_number)
@@ -975,14 +975,14 @@ const deleteEpisode = async (episode: any) => {
         status: ep.status,
       }));
 
-    // 保存更新后的章节列表
+    // Lưu更新后的章节列表
     await dramaAPI.saveEpisodes(drama.value!.id, updatedEpisodes);
 
-    ElMessage.success(`第${episode.episode_number}章删除成功`);
+    ElMessage.success(`Xóa tập ${episode.episode_number} thành công`);
     await loadDramaData();
   } catch (error: any) {
     if (error !== "cancel") {
-      ElMessage.error(error.message || "删除失败");
+      ElMessage.error(error.message || "Xóa thất bại");
     }
   }
 };
@@ -1019,10 +1019,10 @@ const beforeAvatarUpload = (file: any) => {
   const isLt10M = file.size / 1024 / 1024 < 10;
 
   if (!isImage) {
-    ElMessage.error("只能上传图片文件!");
+    ElMessage.error("Chỉ hỗ trợ tải lên tệp hình ảnh!");
   }
   if (!isLt10M) {
-    ElMessage.error("图片大小不能超过 10MB!");
+    ElMessage.error("Kích thước ảnh không được vượt quá 10MB!");
   }
   return isImage && isLt10M;
 };
@@ -1030,10 +1030,10 @@ const beforeAvatarUpload = (file: any) => {
 const generateCharacterImage = async (character: any) => {
   try {
     await characterLibraryAPI.generateCharacterImage(character.id);
-    ElMessage.success("图片生成任务已提交");
+    ElMessage.success("Đã gửi yêu cầu tạo ảnh");
     startPolling(loadDramaData);
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "Tạo thất bại");
   }
 };
 
@@ -1053,7 +1053,7 @@ const handleExtractCharacters = async () => {
     );
     extractCharactersDialogVisible.value = false;
 
-    // 自动刷新几次
+    // 自动Tải lại几次
     let checkCount = 0;
     const checkInterval = setInterval(() => {
       loadDramaData();
@@ -1061,17 +1061,17 @@ const handleExtractCharacters = async () => {
       if (checkCount > 10) clearInterval(checkInterval);
     }, 5000);
   } catch (error: any) {
-    ElMessage.error(error.message || "提取失败");
+    ElMessage.error(error.message || "Trích xuất thất bại");
   }
 };
 
 const generateSceneImage = async (scene: any) => {
   try {
     await dramaAPI.generateSceneImage({ scene_id: scene.id });
-    ElMessage.success("图片生成任务已提交");
+    ElMessage.success("Đã gửi yêu cầu tạo ảnh");
     startPolling(loadScenes);
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "Tạo thất bại");
   }
 };
 
@@ -1091,7 +1091,7 @@ const handleExtractScenes = async () => {
     );
     extractScenesDialogVisible.value = false;
 
-    // 自动刷新几次
+    // 自动Tải lại几次
     let checkCount = 0;
     const checkInterval = setInterval(() => {
       loadScenes();
@@ -1099,13 +1099,13 @@ const handleExtractScenes = async () => {
       if (checkCount > 10) clearInterval(checkInterval);
     }, 5000);
   } catch (error: any) {
-    ElMessage.error(error.message || "提取失败");
+    ElMessage.error(error.message || "Trích xuất thất bại");
   }
 };
 
 const saveCharacter = async () => {
   if (!newCharacter.value.name.trim()) {
-    ElMessage.warning("请输入角色名称");
+    ElMessage.warning("Vui lòng nhập tên nhân vật");
     return;
   }
 
@@ -1121,7 +1121,7 @@ const saveCharacter = async () => {
         image_url: newCharacter.value.image_url,
         local_path: newCharacter.value.local_path,
       });
-      ElMessage.success("角色更新成功");
+      ElMessage.success("Cập nhật nhân vật thành công");
     } else {
       // Add new character
       const allCharacters = [
@@ -1138,13 +1138,13 @@ const saveCharacter = async () => {
       ];
 
       await dramaAPI.saveCharacters(drama.value!.id, allCharacters);
-      ElMessage.success("角色添加成功");
+      ElMessage.success("Thêm nhân vật thành công");
     }
 
     addCharacterDialogVisible.value = false;
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.message || "操作失败");
+    ElMessage.error(error.message || "Thao tác thất bại");
   }
 };
 
@@ -1164,28 +1164,28 @@ const editCharacter = (character: any) => {
 
 const deleteCharacter = async (character: any) => {
   if (!character.id) {
-    ElMessage.error("角色ID不存在，无法删除");
+    ElMessage.error("ID nhân vật không tồn tại, không thể xóa");
     return;
   }
 
   try {
     await ElMessageBox.confirm(
-      `确定要删除角色"${character.name}"吗？此操作不可恢复。`,
-      "删除确认",
+      `Xác nhận xóa nhân vật "${character.name}"? Thao tác này không thể hoàn tác.`,
+      "Xác nhận xóa",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Xác nhận",
+        cancelButtonText: "Hủy",
         type: "warning",
       },
     );
 
     await characterLibraryAPI.deleteCharacter(character.id);
-    ElMessage.success("角色已删除");
+    ElMessage.success("Đã xóa nhân vật");
     await loadDramaData();
   } catch (error: any) {
     if (error !== "cancel") {
-      console.error("删除角色失败:", error);
-      ElMessage.error(error.message || "删除失败");
+      console.error("Xóa nhân vật thất bại:", error);
+      ElMessage.error(error.message || "Xóa thất bại");
     }
   }
 };
@@ -1202,7 +1202,7 @@ const openAddSceneDialog = () => {
 
 const saveScene = async () => {
   if (!newScene.value.location.trim()) {
-    ElMessage.warning("请输入场景名称");
+    ElMessage.warning("Vui lòng nhập tên phân cảnh");
     return;
   }
 
@@ -1263,11 +1263,11 @@ const saveScene = async () => {
       });
     }
 
-    ElMessage.success(editingScene.value ? "场景更新成功" : "场景添加成功");
+    ElMessage.success(editingScene.value ? "Cập nhật phân cảnh thành công" : "Thêm phân cảnh thành công");
     addSceneDialogVisible.value = false;
     await loadScenes();
   } catch (error: any) {
-    ElMessage.error(error.message || "操作失败");
+    ElMessage.error(error.message || "Thao tác thất bại");
   }
 };
 
@@ -1284,28 +1284,28 @@ const editScene = (scene: any) => {
 
 const deleteScene = async (scene: any) => {
   if (!scene.id) {
-    ElMessage.error("场景ID不存在，无法删除");
+    ElMessage.error("ID phân cảnh không tồn tại, không thể xóa");
     return;
   }
 
   try {
     await ElMessageBox.confirm(
-      `确定要删除场景"${scene.name || scene.location}"吗？此操作不可恢复。`,
-      "删除确认",
+      `Xác nhận xóa phân cảnh "${scene.name || scene.location}"? Thao tác này không thể hoàn tác.`,
+      "Xác nhận xóa",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Xác nhận",
+        cancelButtonText: "Hủy",
         type: "warning",
       },
     );
 
     await dramaAPI.deleteScene(scene.id.toString());
-    ElMessage.success("场景已删除");
+    ElMessage.success("Đã xóa phân cảnh");
     await loadScenes();
   } catch (error: any) {
     if (error !== "cancel") {
-      console.error("删除场景失败:", error);
-      ElMessage.error(error.message || "删除失败");
+      console.error("Xóa phân cảnh thất bại:", error);
+      ElMessage.error(error.message || "Xóa thất bại");
     }
   }
 };
@@ -1325,7 +1325,7 @@ const openAddPropDialog = () => {
 
 const saveProp = async () => {
   if (!newProp.value.name.trim()) {
-    ElMessage.warning("请输入道具名称");
+    ElMessage.warning("Vui lòng nhập tên đạo cụ");
     return;
   }
 
@@ -1341,17 +1341,16 @@ const saveProp = async () => {
     };
 
     if (editingProp.value) {
-      await propAPI.update(editingProp.value.id, propData);
-      ElMessage.success("道具更新成功");
+      ElMessage.success("Cập nhật đạo cụ thành công");
     } else {
       await propAPI.create(propData as any);
-      ElMessage.success("道具添加成功");
+      ElMessage.success("Thêm đạo cụ thành công");
     }
 
     addPropDialogVisible.value = false;
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.message || "操作失败");
+    ElMessage.error(error.message || "Thao tác thất bại");
   }
 };
 
@@ -1371,38 +1370,38 @@ const editProp = (prop: any) => {
 const deleteProp = async (prop: any) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除道具"${prop.name}"吗？此操作不可恢复。`,
-      "删除确认",
+      `Xác nhận xóa đạo cụ "${prop.name}"? Thao tác này không thể hoàn tác.`,
+      "Xác nhận xóa",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Xác nhận",
+        cancelButtonText: "Hủy",
         type: "warning",
       },
     );
 
     await propAPI.delete(prop.id);
-    ElMessage.success("道具已删除");
+    ElMessage.success("Đã xóa đạo cụ");
     await loadDramaData();
   } catch (error: any) {
     if (error !== "cancel") {
-      ElMessage.error(error.message || "删除失败");
+      ElMessage.error(error.message || "Xóa thất bại");
     }
   }
 };
 
 const generatePropImage = async (prop: any) => {
   if (!prop.prompt) {
-    ElMessage.warning("请先设置道具的图片提示词");
+    ElMessage.warning("Vui lòng cài đặt câu lệnh prompt cho đạo cụ trước");
     editProp(prop);
     return;
   }
 
   try {
     await propAPI.generateImage(prop.id);
-    ElMessage.success("图片生成任务已提交");
+    ElMessage.success("Đã gửi yêu cầu tạo ảnh");
     startPolling(loadDramaData);
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "Tạo thất bại");
   }
 };
 
@@ -1427,7 +1426,7 @@ const handleExtractProps = async () => {
     const res = await propAPI.extractFromScript(selectedExtractEpisodeId.value);
     extractPropsDialogVisible.value = false;
 
-    // 自动刷新几次
+    // 自动Tải lại几次
     let checkCount = 0;
     const checkInterval = setInterval(() => {
       loadDramaData();

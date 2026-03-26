@@ -65,18 +65,18 @@
 
             <div v-else-if="video.status === 'processing'" class="video-placeholder processing">
               <el-icon class="loading-icon"><Loading /></el-icon>
-              <span>生成中...</span>
+              <span>Tạo中...</span>
               <div class="progress-text">预计需要 1-3 分钟</div>
             </div>
 
             <div v-else-if="video.status === 'failed'" class="video-placeholder failed">
               <el-icon><CircleClose /></el-icon>
-              <span>生成失败</span>
+              <span>TạoThất bại</span>
             </div>
 
             <div v-else class="video-placeholder">
               <el-icon><VideoCamera /></el-icon>
-              <span>等待生成</span>
+              <span>等待Tạo</span>
             </div>
 
             <div class="video-overlay">
@@ -116,16 +116,16 @@
                 @click="downloadVideo(video)"
               >
                 <el-icon><Download /></el-icon>
-                下载
+                Tải xuống
               </el-button>
               <el-popconfirm
-                title="确定删除该视频吗？"
+                title="Xác nhậnXóa该视频吗？"
                 @confirm="deleteVideo(video.id)"
               >
                 <template #reference>
                   <el-button text size="small" type="danger">
                     <el-icon><Delete /></el-icon>
-                    删除
+                    Xóa
                   </el-button>
                 </template>
               </el-popconfirm>
@@ -135,7 +135,7 @@
       </el-col>
     </el-row>
 
-    <el-empty v-if="!loading && videos.length === 0" description="暂无视频，开始生成吧！" />
+    <el-empty v-if="!loading && videos.length === 0" description="暂无视频，开始Tạo吧！" />
 
     <el-pagination
       v-if="total > 0"
@@ -211,7 +211,7 @@ const loadVideos = async () => {
     videos.value = result.items
     total.value = result.pagination.total
   } catch (error: any) {
-    ElMessage.error(error.message || '加载失败')
+    ElMessage.error(error.message || '加载Thất bại')
   } finally {
     loading.value = false
   }
@@ -246,10 +246,10 @@ const downloadVideo = (video: VideoGeneration) => {
 const deleteVideo = async (id: number) => {
   try {
     await videoAPI.deleteVideo(id)
-    ElMessage.success('删除成功')
+    ElMessage.success('XóaThành công')
     loadVideos()
   } catch (error: any) {
-    ElMessage.error(error.message || '删除失败')
+    ElMessage.error(error.message || 'XóaThất bại')
   }
 }
 
@@ -265,10 +265,10 @@ const getStatusType = (status: VideoStatus) => {
 
 const getStatusText = (status: VideoStatus) => {
   const texts: Record<VideoStatus, string> = {
-    pending: '等待中',
-    processing: '生成中',
-    completed: '已完成',
-    failed: '失败'
+    pending: 'Đang chờ',
+    processing: 'Tạo中',
+    completed: 'Hoàn thành',
+    failed: 'Thất bại'
   }
   return texts[status]
 }

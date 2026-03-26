@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="裁剪动作序列图"
+    title="Cắt ảnh动作序列图"
     width="70vw"
     :close-on-click-modal="false"
     destroy-on-close
@@ -12,7 +12,7 @@
     <div class="crop-container">
       <!-- 下方区域 -->
       <div class="content-area">
-        <!-- 左侧裁剪区域 -->
+        <!-- 左侧Cắt ảnh区域 -->
         <div class="crop-area">
           <div class="crop-canvas-wrapper">
             <cropper-canvas ref="cropperCanvasRef" background class="cropper-canvas-element">
@@ -71,13 +71,13 @@
           </div>
 
           <div class="crop-actions">
-            <!-- 裁剪和重置按钮 -->
-            <el-button :icon="Crop" circle type="primary" @click="cropImage" :disabled="!canCrop" title="裁剪" />
-            <el-button :icon="RefreshLeft" circle @click="resetCrop" title="重置" style="margin: 0" />
+            <!-- Cắt ảnh和Đặt lại按钮 -->
+            <el-button :icon="Crop" circle type="primary" @click="cropImage" :disabled="!canCrop" title="Cắt ảnh" />
+            <el-button :icon="RefreshLeft" circle @click="resetCrop" title="Đặt lại" style="margin: 0" />
           </div>
         </div>
 
-        <!-- 右侧预览区域 -->
+        <!-- 右侧Xem trước区域 -->
         <div class="preview-area">
           <!-- 顶部文件夹区域 -->
           <div class="folder-area">
@@ -99,7 +99,7 @@
               <el-badge :value="folder.count" :hidden="folder.count === 0" />
             </div>
           </div>
-          <div class="preview-title">已裁剪图片 ({{ croppedImages.length }})</div>
+          <div class="preview-title">已Cắt ảnh图片 ({{ croppedImages.length }})</div>
           <div class="preview-grid">
             <div
               v-for="(img, index) in croppedImages"
@@ -125,8 +125,8 @@
     </div>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
-      <el-button type="primary" @click="handleSave" :loading="saving"> 保存 </el-button>
+      <el-button @click="handleClose">Hủy</el-button>
+      <el-button type="primary" @click="handleSave" :loading="saving"> Lưu </el-button>
     </template>
   </el-dialog>
 </template>
@@ -209,7 +209,7 @@ const cropImage = async () => {
   }
 
   try {
-    // 使用 Web Components API 的 $toCanvas 方法获取裁剪后的画布
+    // 使用 Web Components API 的 $toCanvas 方法获取Cắt ảnh后的画布
     const selection = cropperCanvasRef.value.querySelector('cropper-selection')
     if (!selection) {
       console.error('Cropper selection not found')

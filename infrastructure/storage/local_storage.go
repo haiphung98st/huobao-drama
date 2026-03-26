@@ -132,6 +132,55 @@ func (s *LocalStorage) DownloadFromURLWithPath(url, category string) (*DownloadR
 	}, nil
 }
 
+// SaveLocalFileWithPath 将本地文件（如临时文件）保存到本地存储中，并返回详细信息
+func (s *LocalStorage) SaveLocalFileWithPath(srcPath, category string) (*DownloadResult, error) {
+	// 打开源文件
+	src, err := os.Open(srcPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open source file: %w", err)
+	}
+	defer src.Close()
+
+	// 获取文件信息以推断扩展名
+	ext := filepath.Ext(srcPath)
+	if ext == "" {
+		ext = ".png" // 默认扩展名
+	}
+
+	// 创建目录
+	dir := filepath.Join(s.basePath, category)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return nil, fmt.Errorf("failed to create category directory: %w", err)
+	}
+
+	// 生成唯一文件名（时间戳 + UUID 前8位）
+	timestamp := time.Now().Format("20060102_150405")
+	uniqueID := uuid.New().String()[:8]
+	filename := fmt.Sprintf("%s_%s%s", timestamp, uniqueID, ext)
+	filePath := filepath.Join(dir, filename)
+
+	// 保存文件
+	dst, err := os.Create(filePath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create file: %w", err)
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, src); err != nil {
+		return nil, fmt.Errorf("failed to save file: %w", err)
+	}
+
+	// 返回详细信息
+	relativePath := filepath.Join(category, filename)
+	localURL := fmt.Sprintf("%s/%s/%s", s.baseURL, category, filename)
+
+	return &DownloadResult{
+		URL:          localURL,
+		RelativePath: relativePath,
+		AbsolutePath: filePath,
+	}, nil
+}
+
 // GetAbsolutePath 根据相对路径获取绝对路径
 func (s *LocalStorage) GetAbsolutePath(relativePath string) string {
 	return filepath.Join(s.basePath, relativePath)

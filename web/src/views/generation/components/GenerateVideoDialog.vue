@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="AI 视频生成"
+    title="AI 视频Tạo"
     width="700px"
     :close-on-click-modal="false"
     @close="handleClose"
@@ -18,10 +18,10 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="选择图片" prop="image_gen_id">
+      <el-form-item label="Chọn ảnh" prop="image_gen_id">
         <el-select
           v-model="form.image_gen_id"
-          placeholder="选择已生成的图片"
+          placeholder="选择已Tạo的图片"
           clearable
           @change="onImageChange"
         >
@@ -53,7 +53,7 @@
           v-model="form.prompt"
           type="textarea"
           :rows="5"
-          placeholder="描述视频中的动作和运镜&#10;例如：Camera slowly zooms in, wind blowing through hair, cinematic lighting"
+          placeholder="Mô tả视频中的动作和运镜&#10;例如：Camera slowly zooms in, wind blowing through hair, cinematic lighting"
           maxlength="2000"
           show-word-limit
         />
@@ -87,7 +87,7 @@
       </el-form-item>
 
       <el-collapse>
-        <el-collapse-item title="高级设置" name="advanced">
+        <el-collapse-item title="高级Cài đặt" name="advanced">
           <el-form-item label="运动强度">
             <el-slider
               v-model="form.motion_level"
@@ -117,16 +117,16 @@
 
           <el-form-item label="随机种子">
             <el-input-number v-model="form.seed" :min="-1" placeholder="留空随机" />
-            <span class="form-tip">设置相同种子可复现视频</span>
+            <span class="form-tip">Cài đặt相同种子可复现视频</span>
           </el-form-item>
         </el-collapse-item>
       </el-collapse>
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">Hủy</el-button>
       <el-button type="primary" :loading="generating" @click="handleGenerate">
-        生成视频
+        Tạo视频
       </el-button>
     </template>
   </el-dialog>
@@ -265,7 +265,7 @@ const handleGenerate = async () => {
   
   if (!formRef.value) {
     console.error('formRef is null')
-    ElMessage.error('表单初始化失败，请刷新页面重试')
+    ElMessage.error('表单初始化Thất bại，请Tải lại页面重试')
     return
   }
 
@@ -297,7 +297,7 @@ const handleGenerate = async () => {
           params.image_url = form.image_url
           params.reference_mode = 'single'
         } else {
-          // 纯文本生成，无参考图
+          // 纯文本Tạo，无参考图
           params.reference_mode = 'none'
         }
 
@@ -312,12 +312,12 @@ const handleGenerate = async () => {
         await videoAPI.generateVideo(params)
       }
       
-      ElMessage.success('视频生成任务已提交，请稍后查看结果')
+      ElMessage.success('视频Tạo任务已Gửi đi，请稍后查看结果')
       emit('success')
       handleClose()
     } catch (error: any) {
       console.error('Video generation failed:', error)
-      ElMessage.error(error.response?.data?.message || error.message || '生成失败')
+      ElMessage.error(error.response?.data?.message || error.message || 'TạoThất bại')
     } finally {
       generating.value = false
     }

@@ -58,14 +58,14 @@
         </div>
 
         <div class="info-item">
-          <label>优先级：</label>
+          <label>Độ ưu tiên：</label>
           <el-tag size="small" :type="(config.priority || 0) >= 50 ? 'danger' : (config.priority || 0) >= 20 ? 'warning' : 'info'">
             {{ config.priority || 0 }}
           </el-tag>
         </div>
 
         <div class="info-item">
-          <label>模型：</label>
+          <label>Mô hình：</label>
           <template v-if="Array.isArray(config.model)">
             <el-tag 
               v-for="(model, index) in config.model" 
@@ -86,7 +86,7 @@
         </div>
 
         <div class="info-item">
-          <label>创建时间：</label>
+          <label>Ngày tạo:</label>
           <span class="time-text">{{ formatDate(config.created_at) }}</span>
         </div>
       </div>

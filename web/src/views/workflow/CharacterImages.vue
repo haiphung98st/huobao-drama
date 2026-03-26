@@ -186,10 +186,10 @@ const generateImage = async (character: Character) => {
       characters.value[index].image_url = result.image_url;
     }
 
-    ElMessage.success(`${character.name}的形象生成成功`);
+    ElMessage.success(`${character.name}đã tạo ảnh nhân vật thành công`);
   } catch (error: any) {
     ElMessage.error(
-      error.response?.data?.message || `${character.name}生成失败`,
+      error.response?.data?.message || `${character.name}Tạo thất bại`,
     );
   } finally {
     const index = generatingIds.value.indexOf(character.id);
@@ -201,12 +201,12 @@ const generateImage = async (character: Character) => {
 
 const batchGenerate = async () => {
   if (selectedCharacters.value.length === 0) {
-    ElMessage.warning("请选择要生成的角色");
+    ElMessage.warning("Vui lòng chọn nhân vật để tạo");
     return;
   }
 
   if (selectedCharacters.value.length > 10) {
-    ElMessage.warning("单次最多生成10个角色");
+    ElMessage.warning("Mỗi lần tối đa 10 nhân vật");
     return;
   }
 
@@ -219,13 +219,13 @@ const batchGenerate = async () => {
     );
 
     ElMessage.success(
-      `批量生成任务已提交，正在后台生成 ${selectedCharacters.value.length} 个角色形象`,
+      `Đã gửi yêu cầu hàng loạt, đang tạo ${selectedCharacters.value.length} ảnh nhân vật trong nền`,
     );
 
     // 轮询检查生成状态
     startPolling();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "批量生成失败");
+    ElMessage.error(error.response?.data?.message || "批量Tạo thất bại");
     batchGenerating.value = false;
     generatingIds.value = [];
   }
@@ -251,11 +251,11 @@ const startPolling = () => {
 
         if (allGenerated) {
           stopPolling();
-          ElMessage.success("批量生成完成");
+          ElMessage.success("Hoàn tất tạo hàng loạt");
         }
       }
     } catch (error) {
-      console.error("轮询错误:", error);
+      console.error("Lỗi kiểm tra trạng thái:", error);
     }
   }, 5000); // 每5秒检查一次
 };
@@ -281,11 +281,11 @@ onMounted(async () => {
     if (drama.characters && drama.characters.length > 0) {
       characters.value = drama.characters;
     } else {
-      ElMessage.warning("未找到角色信息，请先完成剧本生成");
+      ElMessage.warning("Không tìm thấy nhân vật, vui lòng hoàn thành bước tạo kịch bản");
       router.push(`/dramas/${dramaId}`);
     }
   } catch (error: any) {
-    ElMessage.error(error.message || "加载角色失败");
+    ElMessage.error(error.message || "Không thể tải danh sách nhân vật");
     router.push(`/dramas/${dramaId}`);
   }
 });

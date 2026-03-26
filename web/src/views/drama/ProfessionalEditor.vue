@@ -118,7 +118,7 @@
                 >
                   <img
                     :src="getImageUrl(currentStoryboard.background)"
-                    alt="场景"
+                    alt="Cảnh quay"
                     style="cursor: pointer"
                   />
                   <div class="scene-info">
@@ -227,7 +227,7 @@
                     <div
                       class="cast-remove"
                       @click.stop="togglePropInShot(prop.id)"
-                      title="移除道具"
+                      title="Gỡ đạo cụ"
                     >
                       <el-icon :size="14">
                         <Close />
@@ -260,15 +260,15 @@
                       :placeholder="$t('editor.shotTypePlaceholder')"
                       @change="saveStoryboardField('shot_type')"
                     >
-                      <el-option label="大远景" value="大远景" />
-                      <el-option label="远景" value="远景" />
-                      <el-option label="全景" value="全景" />
-                      <el-option label="中全景" value="中全景" />
-                      <el-option label="中景" value="中景" />
-                      <el-option label="中近景" value="中近景" />
-                      <el-option label="近景" value="近景" />
-                      <el-option label="特写" value="特写" />
-                      <el-option label="大特写" value="大特写" />
+                      <el-option :label="$t('editor.shotTypes.extremeLong')" value="Extreme Long Shot" />
+                      <el-option :label="$t('editor.shotTypes.long')" value="Long Shot" />
+                      <el-option :label="$t('editor.shotTypes.full')" value="Full Shot" />
+                      <el-option :label="$t('editor.shotTypes.mediumFull')" value="Medium Full Shot" />
+                      <el-option :label="$t('editor.shotTypes.medium')" value="Medium Shot" />
+                      <el-option :label="$t('editor.shotTypes.mediumClose')" value="Medium Close-Up" />
+                      <el-option :label="$t('editor.shotTypes.close')" value="Close-Up" />
+                      <el-option :label="$t('editor.shotTypes.closeUp')" value="Close-Up" />
+                      <el-option :label="$t('editor.shotTypes.extremeCloseUp')" value="Extreme Close-Up" />
                     </el-select>
                   </div>
 
@@ -280,20 +280,20 @@
                       :placeholder="$t('editor.movementPlaceholder')"
                       @change="saveStoryboardField('movement')"
                     >
-                      <el-option label="固定镜头" value="固定镜头" />
-                      <el-option label="推镜" value="推镜" />
-                      <el-option label="拉镜" value="拉镜" />
-                      <el-option label="摇镜" value="摇镜" />
-                      <el-option label="移镜" value="移镜" />
-                      <el-option label="跟镜" value="跟镜" />
-                      <el-option label="升降镜头" value="升降镜头" />
-                      <el-option label="环绕" value="环绕" />
-                      <el-option label="甩镜" value="甩镜" />
-                      <el-option label="变焦" value="变焦" />
-                      <el-option label="手持晃动" value="手持晃动" />
-                      <el-option label="稳定器运动" value="稳定器运动" />
-                      <el-option label="轨道推拉" value="轨道推拉" />
-                      <el-option label="航拍" value="航拍" />
+                      <el-option :label="$t('editor.movements.static')" value="Fixed Shot" />
+                      <el-option :label="$t('editor.movements.pushIn')" value="Push In" />
+                      <el-option :label="$t('editor.movements.pullOut')" value="Pull Out" />
+                      <el-option :label="$t('editor.movements.pan')" value="Pan" />
+                      <el-option :label="$t('editor.movements.truck')" value="Truck" />
+                      <el-option :label="$t('editor.movements.follow')" value="Follow" />
+                      <el-option :label="$t('editor.movements.crane')" value="Crane" />
+                      <el-option :label="$t('editor.movements.orbit')" value="Orbit" />
+                      <el-option :label="$t('editor.movements.whipPan')" value="Whip Pan" />
+                      <el-option :label="$t('editor.movements.zoom')" value="Zoom" />
+                      <el-option :label="$t('editor.movements.handheld')" value="Handheld" />
+                      <el-option :label="$t('editor.movements.stabilizer')" value="Stabilizer" />
+                      <el-option :label="$t('editor.movements.dolly')" value="Dolly" />
+                      <el-option :label="$t('editor.movements.drone')" value="Drone" />
                     </el-select>
                   </div>
 
@@ -305,23 +305,23 @@
                       :placeholder="$t('editor.anglePlaceholder')"
                       @change="saveStoryboardField('angle')"
                     >
-                      <el-option label="平视" value="平视" />
-                      <el-option label="俯视" value="俯视" />
-                      <el-option label="仰视" value="仰视" />
+                      <el-option :label="$t('editor.angles.eyeLevel')" value="Eye Level" />
+                      <el-option :label="$t('editor.angles.high')" value="High Angle" />
+                      <el-option :label="$t('editor.angles.low')" value="Low Angle" />
                       <el-option
-                        label="大俯视（鸟瞰）"
-                        value="大俯视（鸟瞰）"
+                        :label="$t('editor.angles.birdEye')"
+                        value="Bird's Eye View"
                       />
-                      <el-option label="大仰视" value="大仰视" />
-                      <el-option label="正侧面" value="正侧面" />
-                      <el-option label="斜侧面" value="斜侧面" />
-                      <el-option label="背面" value="背面" />
+                      <el-option :label="$t('editor.angles.extremeLow')" value="Extreme Low Angle" />
+                      <el-option :label="$t('editor.angles.frontSide')" value="Front Side" />
+                      <el-option :label="$t('editor.angles.diagonal')" value="Diagonal Side" />
+                      <el-option :label="$t('editor.angles.back')" value="Back View" />
                       <el-option
-                        label="倾斜（荷兰角）"
-                        value="倾斜（荷兰角）"
+                        :label="$t('editor.angles.dutch')"
+                        value="Dutch Angle"
                       />
-                      <el-option label="主观视角" value="主观视角" />
-                      <el-option label="过肩" value="过肩" />
+                      <el-option :label="$t('editor.angles.pov')" value="POV" />
+                      <el-option :label="$t('editor.angles.overShoulder')" value="Over the Shoulder" />
                     </el-select>
                   </div>
                 </div>
@@ -620,7 +620,7 @@
                 </div>
               </div>
             </div>
-            <el-empty v-else description="未选择镜头" />
+            <el-empty v-else description="Chưa chọn cảnh nào" />
           </el-tab-pane>
 
           <!-- 视频生成标签 -->
@@ -629,7 +629,7 @@
               <div class="video-generation-section">
                 <!-- 生成提示词展示 -->
                 <div class="video-prompt-box">
-                  {{ currentStoryboard.video_prompt || "暂无提示词" }}
+                  {{ currentStoryboard.video_prompt || $t('editor.videoPromptNone') }}
                 </div>
 
                 <!-- 视频参数设置 -->
@@ -662,20 +662,20 @@
                               size="small"
                               type="success"
                               style="margin-left: 4px"
-                              >多图</el-tag
+                              >{{ $t('editor.multiImage') }}</el-tag
                             >
                             <el-tag
                               v-if="model.supportFirstLastFrame"
                               size="small"
                               type="primary"
                               style="margin-left: 4px"
-                              >首尾帧</el-tag
+                              >{{ $t('editor.firstLastFrame') }}</el-tag
                             >
                             <el-tag
                               size="small"
                               type="info"
                               style="margin-left: 4px"
-                              >最多{{ model.maxImages }}张</el-tag
+                              >{{ $t('editor.maxImages', { count: model.maxImages }) }}</el-tag
                             >
                           </div>
                         </div>
@@ -690,10 +690,10 @@
                     "
                     class="param-row"
                   >
-                    <span class="param-label">参考图</span>
+                    <span class="param-label">{{ $t('editor.referenceImage') }}</span>
                     <el-select
                       v-model="selectedReferenceMode"
-                      placeholder="请选择参考图模式"
+                      :placeholder="$t('editor.selectReferenceMode')"
                       size="default"
                       style="flex: 1"
                     >
@@ -758,11 +758,11 @@
                       v-model="selectedVideoFrameType"
                       size="default"
                     >
-                      <el-radio-button label="first">首帧</el-radio-button>
-                      <el-radio-button label="last">尾帧</el-radio-button>
+                      <el-radio-button label="first">{{ $t('editor.firstFrame') }}</el-radio-button>
+                      <el-radio-button label="last">{{ $t('editor.lastFrame') }}</el-radio-button>
                       <!-- <el-radio-button label="panel">分镜板</el-radio-button> -->
-                      <el-radio-button label="action">动作序列</el-radio-button>
-                      <el-radio-button label="key">关键帧</el-radio-button>
+                      <el-radio-button label="action">{{ $t('editor.actionSequence') }}</el-radio-button>
+                      <el-radio-button label="key">{{ $t('editor.keyFrame') }}</el-radio-button>
                     </el-radio-group>
                   </div>
 
@@ -791,12 +791,9 @@
                           "
                         >
                           <el-tag size="small" type="primary">
-                            上一镜头 #{{
-                              previousStoryboard?.storyboard_number
-                            }}
-                            尾帧
+                            {{ $t('editor.lastFrameOfShot', { number: previousStoryboard?.storyboard_number }) }}
                           </el-tag>
-                          <span class="hint-text">点击添加为首帧参考</span>
+                          <span class="hint-text">{{ $t('editor.clickToAddReference') }}</span>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap">
                           <div
@@ -1573,7 +1570,7 @@
                 </div>
               </div>
             </div>
-            <el-empty v-else description="未选择镜头" />
+            <el-empty v-else description="Chưa chọn cảnh nào" />
           </el-tab-pane>
 
           <!-- 音效与配乐标签 -->
@@ -1794,7 +1791,7 @@
         class="scene-image-preview"
         v-if="currentStoryboard?.background?.image_url"
       >
-        <img :src="currentStoryboard.background.image_url" alt="场景" />
+        <img :src="currentStoryboard.background.image_url" alt="Cảnh quay" />
       </div>
     </el-dialog>
 

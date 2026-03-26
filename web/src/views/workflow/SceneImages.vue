@@ -1,8 +1,8 @@
 <template>
   <div class="scene-images-container">
-    <el-page-header @back="goBack" title="返回项目">
+    <el-page-header @back="goBack" title="Quay lại Dự án">
       <template #content>
-        <h2>场景图片生成</h2>
+        <h2>Tạo ảnh cảnh quay</h2>
       </template>
     </el-page-header>
 
@@ -11,7 +11,7 @@
         <el-tab-pane
           v-for="episode in episodes"
           :key="episode.id"
-          :label="`第${episode.episode_number}集`"
+          :label="`Tập ${episode.episode_number}`"
           :name="episode.id"
         >
           <el-row :gutter="20">
@@ -24,7 +24,7 @@
                 <template #header>
                   <div class="scene-header">
                     <span class="scene-number"
-                      >场景 {{ scene.storyboard_number }}</span
+                      >Cảnh {{ scene.storyboard_number }}</span
                     >
                     <el-tag size="small">{{ scene.location }}</el-tag>
                   </div>
@@ -38,7 +38,7 @@
                   />
                   <div v-else class="placeholder">
                     <el-icon :size="48"><Picture /></el-icon>
-                    <p>未生成</p>
+                    <p>Chưa tạo</p>
                   </div>
                 </div>
 
@@ -54,7 +54,7 @@
                   :disabled="!!generatingId && generatingId !== scene.id"
                   style="width: 100%"
                 >
-                  {{ hasImage(scene) ? "重新生成" : "生成图片" }}
+                  {{ hasImage(scene) ? "Tạo lại" : "Tạo ảnh" }}
                 </el-button>
               </el-card>
             </el-col>
@@ -118,9 +118,9 @@ const generateImage = async (scene: Scene) => {
       prompt: prompt,
     });
 
-    ElMessage.success("场景图片生成任务已提交");
+    ElMessage.success("Đã gửi yêu cầu tạo ảnh cảnh");
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "Tạo thất bại");
   } finally {
     generatingId.value = undefined;
   }

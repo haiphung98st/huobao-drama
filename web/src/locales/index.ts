@@ -1,15 +1,17 @@
 import { createI18n } from 'vue-i18n'
 import zhCN from './zh-CN'
 import enUS from './en-US'
+import viVN from './vi-VN'
 
 // 从 localStorage 获取保存的语言，默认为中文
 const getStoredLanguage = (): string => {
   const stored = localStorage.getItem('language')
   if (stored) return stored
-  
+
   // 自动检测浏览器语言
   const browserLang = navigator.language.toLowerCase()
   if (browserLang.startsWith('zh')) return 'zh-CN'
+  if (browserLang.startsWith('vi')) return 'vi-VN'
   return 'en-US'
 }
 
@@ -19,7 +21,8 @@ const i18n = createI18n({
   fallbackLocale: 'zh-CN',
   messages: {
     'zh-CN': zhCN,
-    'en-US': enUS
+    'en-US': enUS,
+    'vi-VN': viVN
   }
 })
 

@@ -25,12 +25,12 @@
           <!-- Theme Toggle | 主题切换 -->
           <ThemeToggle v-if="showTheme" />
           
-          <!-- AI Config (Model Switch) | AI 配置（模型切换） -->
+          <!-- AI Config (Model Switch) | AI 配置（Mô hình切换） -->
           <el-button v-if="showAIConfig" @click="handleOpenAIConfig" class="header-btn">
             <el-icon><Setting /></el-icon>
             <span class="btn-text">{{ $t('drama.aiConfig') }}</span>
           </el-button>
-          <!-- Right slot for business content (before actions) | 右侧插槽（在操作按钮前） -->
+          <!-- Right slot for business content (before actions) | 右侧插槽（在Thao tác按钮前） -->
           <slot name="right" />
         </div>
       </div>
@@ -54,13 +54,13 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
  * 
  * Features | 功能:
  * - Fixed position at top | 固定在顶部
- * - Model/Theme/Language switch | 模型/主题/语言切换
+ * - Model/Theme/Language switch | Mô hình/主题/语言切换
  * - Slots support for business content | 支持插槽放置业务内容
  * 
  * Slots | 插槽:
  * - left: Content after logo | logo 右侧内容
  * - center: Center content | 中间内容
- * - right: Content before actions | 操作按钮左侧内容
+ * - right: Content before actions | Thao tác按钮左侧内容
  */
 
 interface Props {
@@ -89,7 +89,7 @@ const emit = defineEmits<{
   (e: 'config-updated'): void
 }>()
 
-// AI Config dialog state | AI 配置对话框状态
+// AI Config dialog state | AI 配置对话框Trạng thái
 const showConfigDialog = ref(false)
 
 // Handle open AI config | 处理打开 AI 配置
@@ -193,7 +193,7 @@ defineExpose({
    Common Slot Styles / 插槽通用样式
    ======================================== */
 
-/* Back Button | 返回按钮 */
+/* Back Button | Quay lại按钮 */
 :deep(.back-btn) {
   display: flex;
   align-items: center;

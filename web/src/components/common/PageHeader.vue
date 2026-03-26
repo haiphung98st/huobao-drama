@@ -1,9 +1,9 @@
 <template>
   <!-- Page header component with title, subtitle and action buttons -->
-  <!-- 页面头部组件，包含标题、副标题和操作按钮 -->
+  <!-- 页面头部组件，包含标题、副标题和Thao tác按钮 -->
   <header :class="['page-header', { 'with-back': showBack, 'with-border': showBorder }]">
     <div class="header-content">
-      <!-- Back button section / 返回按钮区域 -->
+      <!-- Back button section / Quay lại按钮区域 -->
       <div v-if="showBack" class="header-nav">
         <button class="back-btn" @click="handleBack">
           <el-icon><ArrowLeft /></el-icon>
@@ -26,7 +26,7 @@
         </div>
       </div>
 
-      <!-- Actions section / 操作区域 -->
+      <!-- Actions section / Thao tác区域 -->
       <div class="header-actions">
         <slot name="actions"></slot>
       </div>
@@ -55,7 +55,7 @@ const props = withDefaults(defineProps<{
   showBorder?: boolean
 }>(), {
   showBack: false,
-  backText: '返回',
+  backText: 'Quay lại',
   showBorder: true
 })
 
@@ -65,7 +65,7 @@ const emit = defineEmits<{
 
 const router = useRouter()
 
-// Handle back navigation / 处理返回导航
+// Handle back navigation / 处理Quay lại导航
 const handleBack = () => {
   emit('back')
   router.back()
@@ -199,7 +199,7 @@ const handleBack = () => {
   white-space: nowrap;
 }
 
-/* Actions / 操作 */
+/* Actions / Thao tác */
 .header-actions {
   display: flex;
   flex-wrap: wrap;

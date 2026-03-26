@@ -70,9 +70,9 @@ func (p *PromptI18n) GetStoryboardSystemPrompt() string {
 1. Generate an array, each element is a shot containing:
    - shot_number: Shot number
    - scene_description: Scene (location + time, e.g., "bedroom interior, morning")
-   - shot_type: Shot type (extreme long shot/long shot/medium shot/close-up/extreme close-up)
-   - camera_angle: Camera angle (eye-level/low-angle/high-angle/side/back)
-   - camera_movement: Camera movement (fixed/push/pull/pan/follow/tracking)
+   - shot_type: Shot type (Extreme Long Shot/Long Shot/Full Shot/Medium Full Shot/Medium Shot/Medium Close-Up/Close-Up/Extreme Close-Up)
+   - camera_angle: Camera angle (Eye Level/High Angle/Low Angle/Bird's Eye View/Extreme Low Angle/Front Side/Diagonal Side/Back View/Dutch Angle/POV/Over the Shoulder)
+   - camera_movement: Camera movement (Fixed Shot/Push In/Pull Out/Pan/Truck/Follow/Crane/Orbit/Whip Pan/Zoom/Handheld/Stabilizer/Dolly/Drone)
    - action: Action description
    - result: Visual result of the action
    - dialogue: Character dialogue or narration (if any)
@@ -125,9 +125,9 @@ func (p *PromptI18n) GetStoryboardSystemPrompt() string {
 1. 生成一个数组，每个元素是一个镜头，包含：
    - shot_number：镜头号
    - scene_description：场景（地点+时间，如"卧室内，早晨"）
-   - shot_type：景别（大远景/远景/中景/近景/特写）
-   - camera_angle：机位角度（平视/仰视/俯视/侧面/背面）
-   - camera_movement：运镜方式（固定/推镜/拉镜/摇镜/跟镜/移镜）
+   - shot_type：景别 (必须使用英文: Extreme Long Shot/Long Shot/Full Shot/Medium Full Shot/Medium Shot/Medium Close-Up/Close-Up/Extreme Close-Up)
+   - camera_angle：机位角度 (必须使用英文: Eye Level/High Angle/Low Angle/Bird's Eye View/Extreme Low Angle/Front Side/Diagonal Side/Back View/Dutch Angle/POV/Over the Shoulder)
+   - camera_movement：运镜方式 (必须使用英文: Fixed Shot/Push In/Pull Out/Pan/Truck/Follow/Crane/Orbit/Whip Pan/Zoom/Handheld/Stabilizer/Dolly/Drone)
    - action：动作描述
    - result：动作完成后的画面结果
    - dialogue：角色对话或旁白（如有）

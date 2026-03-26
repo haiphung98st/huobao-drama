@@ -26,7 +26,7 @@
 
     <!-- 主工作区 -->
     <div class="editor-workspace">
-      <!-- 预览区域 -->
+      <!-- Xem trước区域 -->
       <div class="preview-panel">
         <div class="video-preview" @click="togglePlay">
           <video
@@ -120,7 +120,7 @@
       </div>
     </div>
 
-    <!-- 时间线区域 -->
+    <!-- Timeline区域 -->
     <div class="timeline-panel">
       <div class="timeline-header">
         <div class="zoom-controls">
@@ -155,7 +155,7 @@
           <div class="playhead-handle" @mousedown="startDragPlayhead"></div>
         </div>
 
-        <!-- 视频轨道 -->
+        <!-- Dãy Video道 -->
         <div
           class="timeline-track"
           :style="{ width: timelineWidth + 'px' }"
@@ -216,7 +216,7 @@
           </div>
         </div>
 
-        <!-- 音频轨道 -->
+        <!-- Dãy Âm thanh道 -->
         <div
           v-if="showAudioTrack"
           class="timeline-track audio-track"
@@ -266,8 +266,8 @@
       </div>
     </div>
 
-    <!-- 转场设置对话框 -->
-    <el-dialog v-model="transitionDialogVisible" title="设置转场效果" width="500px">
+    <!-- 转场Cài đặt对话框 -->
+    <el-dialog v-model="transitionDialogVisible" :title="$t('video.transitionSettings')" width="500px">
       <el-form label-width="100px">
         <el-form-item :label="$t('video.transitionType')">
           <el-select v-model="editingTransition.type" :placeholder="$t('video.selectTransition')">
@@ -294,9 +294,9 @@
             <el-option label="溶解" value="dissolve" />
             <el-option label="距离" value="distance" />
             <el-option label="水平打开" value="horzopen" />
-            <el-option label="水平关闭" value="horzclose" />
+            <el-option label="水平Đóng" value="horzclose" />
             <el-option label="垂直打开" value="vertopen" />
-            <el-option label="垂直关闭" value="vertclose" />
+            <el-option label="垂直Đóng" value="vertclose" />
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('video.transitionDuration')" v-if="editingTransition.type !== 'none'">
@@ -311,22 +311,22 @@
         </el-form-item>
         <el-alert
           v-if="editingTransition.type !== 'none'"
-          title="注意：添加转场效果需要重新编码视频，处理时间会更长"
+          title="注意：Thêm转场效果需要重新编码视频，处理时间会更长"
           type="warning"
           :closable="false"
           show-icon
         />
       </el-form>
       <template #footer>
-        <el-button @click="transitionDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="applyTransition">确定</el-button>
+        <el-button @click="transitionDialogVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="applyTransition">{{ $t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 合并进度对话框 -->
     <el-dialog
       v-model="mergeDialogVisible"
-      title="视频合并中"
+      :title="$t('video.merging')"
       width="500px"
       :close-on-click-modal="false"
       :close-on-press-escape="false"
@@ -351,7 +351,7 @@
         <div class="progress-tips">
           <p v-if="mergeProgressDetail.phase === 'loading'">
             <el-icon><Loading /></el-icon>
-            正在加载FFmpeg引擎（首次需要下载约30MB）...
+            正在加载FFmpeg引擎（首次需要Tải xuống约30MB）...
           </p>
           <p v-else-if="mergeProgressDetail.phase === 'processing'">
             <el-icon><Download /></el-icon>
@@ -363,13 +363,13 @@
           </p>
           <p v-else-if="mergeProgressDetail.phase === 'completed'">
             <el-icon><Check /></el-icon>
-            合并完成！视频已自动下载。
+            合并完成！视频已自动Tải xuống。
           </p>
         </div>
       </div>
 
       <template #footer v-if="!merging">
-        <el-button @click="mergeDialogVisible = false">关闭</el-button>
+        <el-button @click="mergeDialogVisible = false">{{ $t('video.actions.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -377,6 +377,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   VideoPlay,
@@ -426,7 +427,7 @@ interface TimelineClip {
   start_time: number
   end_time: number
   duration: number
-  position: number // 在时间线上的位置（秒）
+  position: number // 在Timeline上的位置（秒）
   order: number
   transition?: {
     type:
@@ -481,7 +482,9 @@ const emit = defineEmits<{
   (e: 'asset-deleted'): void
 }>()
 
-// 基础状态
+const { t } = useI18n()
+
+// 基础Trạng thái
 const availableStoryboards = computed(() => {
   const assets = (props.assets || [])
     .filter((a) => {
@@ -514,16 +517,16 @@ const selectedAudioClipId = ref<string | null>(null)
 const previewPlayer = ref<HTMLVideoElement | null>(null)
 const audioPlayer = ref<HTMLAudioElement | null>(null)
 const timelineContainer = ref<HTMLElement | null>(null)
-const showAudioTrack = ref(true) // 是否显示音频轨道
+const showAudioTrack = ref(true) // 是否显示Dãy Âm thanh道
 
-// 时间线状态
+// TimelineTrạng thái
 const currentTime = ref(0)
 const zoom = ref(1) // 缩放级别
 const pixelsPerSecond = computed(() => 50 * zoom.value) // 每秒对应的像素数
 const isPlaying = ref(false)
 const playbackTimer = ref<number | null>(null)
 
-// 转场预览状态（必须在模板使用前定义）
+// 转场Xem trướcTrạng thái（必须在模板使用前定义）
 const transitionState = ref({
   active: false,
   type: 'fade',
@@ -531,7 +534,7 @@ const transitionState = ref({
   duration: 1.0,
 })
 
-// 导出状态
+// 导出Trạng thái
 const merging = ref(false)
 const serverMerging = ref(false)
 const mergeProgress = ref(0)
@@ -542,7 +545,7 @@ const mergeProgressDetail = ref<MergeProgress>({
   message: '',
 })
 
-// 转场设置状态
+// 转场Cài đặtTrạng thái
 const transitionDialogVisible = ref(false)
 const editingTransitionClipId = ref<string | null>(null)
 const editingTransition = ref({
@@ -590,10 +593,10 @@ const getSceneDesc = (scene: Scene) => {
   const parts = []
   if (scene.location) parts.push(scene.location)
   if (scene.time) parts.push(scene.time)
-  return parts.join(' · ') || scene.description?.slice(0, 15) + '...' || '无描述'
+  return parts.join(' · ') || scene.description?.slice(0, 15) + '...' || t('common.noDescription')
 }
 
-// 预览相关
+// Xem trước相关
 const currentPreviewUrl = computed(() => {
   if (timelineClips.value.length === 0) return ''
   // 根据当前时间找到应该播放的片段
@@ -658,7 +661,7 @@ const handleAudioEnded = () => {
 
     if (nextAudio && isPlaying.value) {
       // 有下一个音频片段且正在播放，继续
-      // 时间线会自动更新到下一个片段
+      // Timeline会自动更新到下一个片段
     }
   }
 }
@@ -676,7 +679,7 @@ const handlePreviewTimeUpdate = () => {
     return
   }
 
-  // 计算时间线上的当前位置
+  // 计算Timeline上的当前位置
   const videoTime = previewPlayer.value.currentTime
   const clipOffset = videoTime - currentClip.start_time
   currentTime.value = currentClip.position + clipOffset
@@ -760,7 +763,7 @@ const switchToClip = async (clip: TimelineClip) => {
       previewPlayer.value.addEventListener('error', onError)
     })
 
-    // 设置起始时间并播放
+    // Cài đặt起始时间并播放
     previewPlayer.value.currentTime = clip.start_time
 
     if (hasTransition) {
@@ -784,13 +787,13 @@ const switchToClip = async (clip: TimelineClip) => {
         if (audioClip && audioPlayer.value.src) {
           audioPlayer.value.currentTime = audioClip.start_time
           audioPlayer.value.play().catch((err) => {
-            console.warn('音频播放失败:', err)
+            console.warn('音频播放Thất bại:', err)
           })
         }
       }
     }
   } catch (error) {
-    console.error('切换视频片段失败:', error)
+    console.error('切换视频片段Thất bại:', error)
     transitionState.value.active = false
     pauseTimeline()
   }
@@ -815,7 +818,7 @@ const handlePreviewEnded = () => {
   }
 }
 
-// 时间线计算
+// Timeline计算
 const timelineWidth = computed(() => {
   const duration = Math.max(totalDuration.value, 30)
   const contentWidth = duration * pixelsPerSecond.value
@@ -850,7 +853,7 @@ const getClipStyle = (clip: TimelineClip) => {
   }
 }
 
-// 拖拽场景到时间线
+// 拖拽场景到Timeline
 const handleDragStart = (event: DragEvent, scene: Scene) => {
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy'
@@ -865,7 +868,7 @@ const handleTrackDrop = (event: DragEvent) => {
 
   const scene = JSON.parse(sceneData) as Scene
 
-  // 默认添加到末尾，不使用拖拽位置（避免产生空隙）
+  // 默认Thêm到末尾，不使用拖拽位置（避免产生空隙）
   addClipToTimeline(scene)
 }
 
@@ -915,16 +918,16 @@ const addClipToTimeline = async (scene: Scene, insertAtPosition?: number) => {
       clipPosition = selectedClip.position + selectedClip.duration
       insertAfterIndex = selectedIndex
     } else {
-      // 选中的片段不存在，添加到末尾
+      // 选中的片段不存在，Thêm到末尾
       const lastClip = timelineClips.value[timelineClips.value.length - 1]
       clipPosition = lastClip.position + lastClip.duration
     }
   } else {
-    // 默认添加到末尾（紧密连接）
+    // 默认Thêm到末尾（紧密连接）
     if (timelineClips.value.length === 0) {
       clipPosition = 0 // 第一个片段从0开始
     } else {
-      // 添加到最后一个片段的结尾
+      // Thêm到最后一个片段的结尾
       const lastClip = timelineClips.value[timelineClips.value.length - 1]
       clipPosition = lastClip.position + lastClip.duration
     }
@@ -935,7 +938,7 @@ const addClipToTimeline = async (scene: Scene, insertAtPosition?: number) => {
     storyboard_id: scene.storyboard_id,
     storyboard_number: scene.storyboard_number,
     video_url: scene.video_url,
-    asset_id: scene.asset_id, // 保存素材库ID
+    asset_id: scene.asset_id, // Lưu素材库ID
     start_time: 0,
     end_time: videoDuration,
     duration: videoDuration,
@@ -960,14 +963,14 @@ const addClipToTimeline = async (scene: Scene, insertAtPosition?: number) => {
   timelineClips.value.sort((a, b) => a.position - b.position)
   updateClipOrders()
 
-  // 选中新添加的片段
+  // 选中新Thêm的片段
   selectedClipId.value = newClip.id
 
   const insertInfo = insertAfterIndex !== null ? '（已插入到选中片段后）' : ''
-  ElMessage.success(`已添加到时间线${insertInfo}`)
+  ElMessage.success(`已Thêm到Timeline${insertInfo}`)
 }
 
-// 一键添加全部场景
+// 一键ThêmTất cả场景
 const addAllScenesInOrder = async () => {
   if (availableStoryboards.value.length === 0) {
     ElMessage.warning('没有可用的场景')
@@ -977,36 +980,36 @@ const addAllScenesInOrder = async () => {
   // 按场景编号排序
   const sortedScenes = [...availableStoryboards.value].sort((a, b) => a.storyboard_number - b.storyboard_number)
 
-  // 清空当前选中，让所有场景都添加到末尾
+  // 清空当前选中，让所有场景都Thêm到末尾
   selectedClipId.value = null
 
-  // 批量添加（顺序添加以确保正确的时长）
+  // 批量Thêm（顺序Thêm以确保正确的时长）
   for (const scene of sortedScenes) {
     await addClipToTimeline(scene)
   }
 
-  ElMessage.success(`已批量添加 ${sortedScenes.length} 个场景到时间线`)
+  ElMessage.success(`已批量Thêm ${sortedScenes.length} 个场景到Timeline`)
 }
 
-// 删除素材
+// Xóa素材
 const deleteAsset = async (scene: any) => {
   if (!scene.isAsset) {
-    ElMessage.warning('只能删除素材库中的视频')
+    ElMessage.warning('只能Xóa素材库中的视频')
     return
   }
 
   try {
-    // 直接调用API删除
+    // 直接调用APIXóa
     const { assetAPI } = await import('@/api/asset')
     await assetAPI.deleteAsset(scene.asset_id)
 
-    ElMessage.success('删除成功')
+    ElMessage.success('XóaThành công')
 
-    // 通知父组件刷新素材列表
+    // 通知父组件Tải lại素材列表
     emit('asset-deleted')
   } catch (error: any) {
-    console.error('删除素材失败:', error)
-    ElMessage.error(error.message || '删除失败')
+    console.error('Xóa素材Thất bại:', error)
+    ElMessage.error(error.message || 'XóaThất bại')
   }
 }
 
@@ -1020,35 +1023,35 @@ const getTransitionStyle = (clip: TimelineClip) => {
 
 const getTransitionLabel = (clip: TimelineClip) => {
   if (!clip.transition || clip.transition.type === 'none') {
-    return '无'
+    return t('video.shortTransitions.none')
   }
   const labels: Record<string, string> = {
-    fade: '淡入',
-    fadeblack: '黑场',
-    fadewhite: '白场',
-    fadegrays: '灰场',
-    slideleft: '左滑',
-    slideright: '右滑',
-    slideup: '上滑',
-    slidedown: '下滑',
-    wipeleft: '左擦',
-    wiperight: '右擦',
-    wipeup: '上擦',
-    wipedown: '下擦',
-    circleopen: '圆开',
-    circleclose: '圆关',
-    dissolve: '溶解',
-    distance: '距离',
-    horzopen: '水平开',
-    horzclose: '水平关',
-    vertopen: '垂直开',
-    vertclose: '垂直关',
+    fade: t('video.shortTransitions.fade'),
+    fadeblack: t('video.shortTransitions.fadeblack'),
+    fadewhite: t('video.shortTransitions.fadewhite'),
+    fadegrays: t('video.shortTransitions.fadegrays'),
+    slideleft: t('video.shortTransitions.slideleft'),
+    slideright: t('video.shortTransitions.slideright'),
+    slideup: t('video.shortTransitions.slideup'),
+    slidedown: t('video.shortTransitions.slidedown'),
+    wipeleft: t('video.shortTransitions.wipeleft'),
+    wiperight: t('video.shortTransitions.wiperight'),
+    wipeup: t('video.shortTransitions.wipeup'),
+    wipedown: t('video.shortTransitions.wipedown'),
+    circleopen: t('video.shortTransitions.circleopen'),
+    circleclose: t('video.shortTransitions.circleclose'),
+    dissolve: t('video.shortTransitions.dissolve'),
+    distance: t('video.shortTransitions.distance'),
+    horzopen: t('video.shortTransitions.horzopen'),
+    horzclose: t('video.shortTransitions.horzclose'),
+    vertopen: t('video.shortTransitions.vertopen'),
+    vertclose: t('video.shortTransitions.vertclose'),
   }
-  return labels[clip.transition.type] || '转场'
+  return labels[clip.transition.type] || t('video.shortTransitions.default')
 }
 
 const openTransitionDialog = (clip: TimelineClip) => {
-  console.log('🎬 打开转场设置对话框:', {
+  console.log('🎬 打开转场Cài đặt对话框:', {
     clip_id: clip.id,
     storyboard_id: clip.storyboard_id,
     order: clip.order,
@@ -1069,20 +1072,20 @@ const applyTransition = () => {
       type: editingTransition.value.type,
       duration: editingTransition.value.duration,
     }
-    console.log('✅ 转场效果已设置:', {
+    console.log('✅ 转场效果已Cài đặt:', {
       clip_id: clip.id,
       storyboard_id: clip.storyboard_id,
       order: clip.order,
       transition: clip.transition,
     })
-    ElMessage.success('转场效果已设置')
+    ElMessage.success('转场效果已Cài đặt')
   } else {
     console.error('❌ 未找到目标片段:', editingTransitionClipId.value)
   }
   transitionDialogVisible.value = false
 }
 
-// 选择和删除片段
+// 选择和Xóa片段
 const selectClip = (clip: TimelineClip) => {
   selectedClipId.value = clip.id
 }
@@ -1093,7 +1096,7 @@ const removeClip = (clip: TimelineClip) => {
     timelineClips.value.splice(index, 1)
     updateClipOrders()
 
-    // 同时移除关联的音频片段
+    // 同时Gỡ关联的音频片段
     const audioIndex = audioClips.value.findIndex((a) => a.source_clip_id === clip.id)
     if (audioIndex !== -1) {
       audioClips.value.splice(audioIndex, 1)
@@ -1122,12 +1125,12 @@ const updateClipOrders = () => {
 // 音频片段管理
 const extractAllAudio = async () => {
   if (timelineClips.value.length === 0) {
-    ElMessage.warning('时间线上没有视频片段')
+    ElMessage.warning('Timeline上没有视频片段')
     return
   }
 
   const loadingMessage = ElMessage.info({
-    message: '正在从视频中提取音频轨道，请稍候...',
+    message: '正在从视频中提取Dãy Âm thanh道，请稍候...',
     duration: 0,
   })
 
@@ -1143,10 +1146,10 @@ const extractAllAudio = async () => {
     const response = await audioAPI.batchExtractAudio(videoUrls)
 
     if (!response.results || response.results.length === 0) {
-      throw new Error('音频提取失败，未返回结果')
+      throw new Error('音频提取Thất bại，未Quay lại结果')
     }
 
-    // 为每个视频片段创建对应的音频片段
+    // 为每个视频片段Tạo mới对应的音频片段
     timelineClips.value.forEach((clip, index) => {
       const extractedAudio = response.results[index]
       if (!extractedAudio) {
@@ -1185,11 +1188,11 @@ const extractAllAudio = async () => {
 
     updateAudioClipOrders()
     loadingMessage.close()
-    ElMessage.success(`已成功提取 ${audioClips.value.length} 个音频片段`)
+    ElMessage.success(`已Thành công提取 ${audioClips.value.length} 个音频片段`)
   } catch (error: any) {
-    console.error('提取音频失败:', error)
+    console.error('提取音频Thất bại:', error)
     loadingMessage.close()
-    ElMessage.error(error.message || '音频提取失败，请重试')
+    ElMessage.error(error.message || '音频提取Thất bại，请重试')
     // 清空部分提取的音频
     audioClips.value = []
   }
@@ -1197,7 +1200,7 @@ const extractAllAudio = async () => {
 
 const selectAudioClip = (audio: AudioClip) => {
   selectedAudioClipId.value = audio.id
-  // 取消选中视频片段
+  // Hủy选中视频片段
   selectedClipId.value = null
 }
 
@@ -1431,7 +1434,7 @@ const handleResizeMove = (event: MouseEvent, clip: TimelineClip) => {
   const deltaTime = deltaX / pixelsPerSecond.value
 
   if (dragState.value.resizeSide === 'left') {
-    // 调整开始时间（不改变位置，只改变裁剪点）
+    // 调整开始时间（不改变位置，只改变Cắt ảnh点）
     const newStartTime = Math.max(0, dragState.value.startTime + deltaTime)
     const maxStartTime = clip.end_time - 0.1 // 至少保留0.1秒
 
@@ -1559,7 +1562,7 @@ const handlePlayheadDragEnd = () => {
   document.removeEventListener('mouseup', handlePlayheadDragEnd)
 }
 
-// 时间线点击跳转
+// Timeline点击跳转
 const clickTimeline = (event: MouseEvent) => {
   if (dragState.value.isDragging || dragState.value.isResizing) return
 
@@ -1606,7 +1609,7 @@ const seekToTime = (time: number) => {
 
       if (isPlaying.value) {
         audioPlayer.value.play().catch((err) => {
-          console.warn('音频播放失败:', err)
+          console.warn(t('video.audioPlayFailed'), err)
         })
       }
     } else {
@@ -1619,7 +1622,7 @@ const seekToTime = (time: number) => {
 // 播放控制
 const playTimeline = () => {
   if (timelineClips.value.length === 0) {
-    ElMessage.warning('时间线中没有视频片段')
+    ElMessage.warning(t('video.noClipsOnTimeline'))
     return
   }
 
@@ -1657,7 +1660,7 @@ const playTimeline = () => {
       const offsetInAudioClip = currentTime.value - audioClip.position
       audioPlayer.value.currentTime = audioClip.start_time + offsetInAudioClip
       audioPlayer.value.play().catch((err) => {
-        console.warn('音频播放失败:', err)
+        console.warn('音频播放Thất bại:', err)
       })
     }
   }
@@ -1755,22 +1758,22 @@ const getPhaseType = (phase: string) => {
 const getPhaseText = (phase: string) => {
   switch (phase) {
     case 'loading':
-      return '初始化'
+      return t('video.phaseLoading')
     case 'processing':
-      return '处理中'
+      return t('video.phaseProcessing')
     case 'encoding':
-      return '编码中'
+      return t('video.phaseEncoding')
     case 'completed':
-      return '完成'
+      return t('video.phaseCompleted')
     default:
-      return '准备中'
+      return t('video.phasePreparing')
   }
 }
 
 // 导出功能
 const handleExport = async () => {
   if (timelineClips.value.length === 0) {
-    ElMessage.warning('请至少添加一个视频片段')
+    ElMessage.warning(t('video.addAtLeastOneClip'))
     return
   }
 
@@ -1780,14 +1783,15 @@ const handleExport = async () => {
     const estimatedTime = Math.ceil(totalSize / 50) // 每50MB约1分钟
 
     await ElMessageBox.confirm(
-      `即将在浏览器中合并 ${timelineClips.value.length} 个视频片段。\n\n` +
-        `预计处理时间：${estimatedTime}-${estimatedTime + 1} 分钟\n` +
-        `预计内存占用：约 ${Math.round(totalSize * 1.5)}MB\n\n` +
-        `处理期间请勿关闭页面。`,
-      '确认导出',
+      t('video.exportConfirmMessage', {
+        count: timelineClips.value.length,
+        time: estimatedTime,
+        size: Math.round(totalSize * 1.5),
+      }),
+      t('video.exportConfirmTitle'),
       {
-        confirmButtonText: '开始合并',
-        cancelButtonText: '取消',
+        confirmButtonText: t('video.startMerge'),
+        cancelButtonText: t('common.cancel'),
         type: 'warning',
         dangerouslyUseHTMLString: true,
       },
@@ -1813,7 +1817,7 @@ const handleExport = async () => {
     // 执行合并
     const mergedBlob = await videoMerger.mergeVideos(clips)
 
-    // 下载合并后的视频
+    // Tải xuống合并后的视频
     const url = URL.createObjectURL(mergedBlob)
     const a = document.createElement('a')
     a.href = url
@@ -1823,33 +1827,33 @@ const handleExport = async () => {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
 
-    ElMessage.success('视频合并完成，已开始下载！')
+    ElMessage.success('视频合并完成，已开始Tải xuống！')
     mergeDialogVisible.value = false
   } catch (error: any) {
     if (error !== 'cancel') {
-      console.error('视频合并失败:', error)
-      ElMessage.error(error.message || '视频合并失败')
+      console.error('视频合并Thất bại:', error)
+      ElMessage.error(error.message || '视频合并Thất bại')
     }
   } finally {
     merging.value = false
   }
 }
 
-// 提交时间线数据到后端进行合成
+// Gửi điTimeline数据到后端进行合成
 // 浏览器端FFmpeg合成
 const mergeVideoInBrowser = async () => {
   if (timelineClips.value.length === 0) {
-    ElMessage.warning('时间线上没有视频片段')
+    ElMessage.warning(t('video.noClipsOnTimeline'))
     return
   }
 
   try {
     await ElMessageBox.confirm(
-      '将在浏览器中使用FFmpeg合成视频。\n注意：处理时间较长，且会占用浏览器资源，请勿关闭页面。\n适合少量视频场景（1-5个）。\n是否继续？',
-      '浏览器合成视频',
+      t('video.browserMergeConfirmMessage'),
+      t('video.browserMergeConfirmTitle'),
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
         type: 'warning',
       },
     )
@@ -1857,7 +1861,7 @@ const mergeVideoInBrowser = async () => {
     merging.value = true
     mergeProgress.value = 0
 
-    ElMessage.info('开始加载FFmpeg引擎...')
+    ElMessage.info(t('video.phaseLoading'))
 
     // 准备剪辑数据
     const clips = timelineClips.value.map((clip) => ({
@@ -1867,12 +1871,12 @@ const mergeVideoInBrowser = async () => {
     }))
 
     // 使用FFmpeg合成
-    ElMessage.info('正在合成视频，请稍候...')
+    ElMessage.info(t('video.phaseProcessing'))
     const mergedBlob = await trimAndMergeVideos(clips, (progress) => {
       mergeProgress.value = Math.round(progress)
     })
 
-    // 创建下载链接
+    // Tạo mớiTải xuống链接
     const url = URL.createObjectURL(mergedBlob)
     const link = document.createElement('a')
     link.href = url
@@ -1882,12 +1886,12 @@ const mergeVideoInBrowser = async () => {
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
 
-    ElMessage.success('视频合成完成并已下载！')
+    ElMessage.success(t('video.mergeComplete'))
     emit('merge-completed', 0)
   } catch (error: any) {
     if (error !== 'cancel') {
       ElMessage.error({
-        message: `合成失败: ${error.message || '未知错误'}。请检查控制台或尝试服务器合成`,
+        message: `${t('video.mergeFailed')}: ${error.message || t('common.unknownError')}。${t('video.checkConsoleOrServer')}`,
         duration: 5000,
       })
     }
@@ -1900,17 +1904,17 @@ const mergeVideoInBrowser = async () => {
 // 服务器端合成
 const submitTimelineForMerge = async () => {
   if (timelineClips.value.length === 0) {
-    ElMessage.warning('时间线上没有视频片段')
+    ElMessage.warning(t('video.noClipsOnTimeline'))
     return
   }
 
   try {
     await ElMessageBox.confirm(
-      '将根据时间线编排的顺序和转场效果合成最终视频。\n注意：未生成视频的场景将被跳过，只合成已有视频的场景。\n适合大量场景合成。\n是否继续？',
-      '服务器合成视频',
+      t('video.serverMergeConfirmMessage'),
+      t('video.serverMergeConfirmTitle'),
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
         type: 'warning',
         dangerouslyUseHTMLString: false,
       },
@@ -1918,7 +1922,7 @@ const submitTimelineForMerge = async () => {
 
     serverMerging.value = true
 
-    // 准备时间线数据
+    // 准备Timeline数据
     const timelineData = {
       episode_id: props.episodeId,
       clips: timelineClips.value.map((clip, index) => {
@@ -1938,27 +1942,27 @@ const submitTimelineForMerge = async () => {
         }
       }),
     }
-    console.log('📤 提交时间线数据:', JSON.stringify(timelineData, null, 2))
+    console.log('📤 Gửi điTimeline数据:', JSON.stringify(timelineData, null, 2))
 
     // 调用后端API
     const { dramaAPI } = await import('@/api/drama')
     const result = await dramaAPI.finalizeEpisode(props.episodeId, timelineData)
 
-    // 如果有跳过的场景，显示警告
+    // 如果有跳过的场景，显示Cảnh báo
     if (result.warning) {
       ElMessage.warning({
         message: result.warning,
         duration: 5000,
       })
     } else {
-      ElMessage.success('视频合成任务已提交，正在后台处理...')
+      ElMessage.success(t('video.mergeTaskSubmitted'))
     }
 
     emit('merge-completed', result.merge_id || 0)
   } catch (error: any) {
     if (error !== 'cancel') {
-      console.error('提交合成任务失败:', error)
-      ElMessage.error(error.response?.data?.message || '提交失败')
+      console.error('Gửi đi合成任务Thất bại:', error)
+      ElMessage.error(error.response?.data?.message || t('common.submitFailed'))
     }
   } finally {
     serverMerging.value = false
@@ -1970,7 +1974,7 @@ const updateClipsByStoryboardId = (storyboardId: string | number, newVideoUrl: s
   console.log('=== updateClipsByStoryboardId 调用 ===')
   console.log('目标 storyboard_id:', storyboardId, '类型:', typeof storyboardId)
   console.log('新视频 URL:', newVideoUrl)
-  console.log('当前时间线片段数量:', timelineClips.value.length)
+  console.log('当前Timeline片段数量:', timelineClips.value.length)
 
   let updated = false
   const targetId = String(storyboardId) // 统一转换为字符串进行比较
@@ -1978,7 +1982,7 @@ const updateClipsByStoryboardId = (storyboardId: string | number, newVideoUrl: s
   timelineClips.value.forEach((clip, index) => {
     console.log(`片段 ${index}: storyboard_id=${clip.storyboard_id} (类型: ${typeof clip.storyboard_id})`)
     if (String(clip.storyboard_id) === targetId) {
-      console.log(`✅ 匹配成功！更新片段 ${index} 的视频URL`)
+      console.log(`✅ 匹配Thành công！更新片段 ${index} 的视频URL`)
       console.log('  旧URL:', clip.video_url)
       console.log('  新URL:', newVideoUrl)
       clip.video_url = newVideoUrl
@@ -1987,10 +1991,10 @@ const updateClipsByStoryboardId = (storyboardId: string | number, newVideoUrl: s
   })
 
   if (updated) {
-    console.log('✅ 时间线视频已更新')
-    ElMessage.success('时间线中的视频已自动更新')
+    console.log('✅ Timeline视频已更新')
+    ElMessage.success(t('video.timelineUpdated'))
   } else {
-    console.log('⚠️ 没有找到匹配的时间线片段')
+    console.log('⚠️ 没有找到匹配的Timeline片段')
   }
 }
 
@@ -2739,7 +2743,7 @@ defineExpose({
         }
       }
 
-      // 音频轨道特殊样式
+      // Dãy Âm thanh道特殊样式
       .audio-track {
         .track-label {
           display: flex;

@@ -15,7 +15,7 @@
       </el-radio-group>
     </div>
 
-    <!-- 宫格图片编辑区域 -->
+    <!-- 宫格图片Chỉnh sửa区域 -->
     <div class="grid-editor">
       <div class="section-label">{{ $t("editor.editGridImage") }}</div>
       <div class="grid-container" :class="`grid-${gridType}`">
@@ -87,7 +87,7 @@
       </template>
     </el-dialog>
 
-    <!-- 宫格图片预览对话框 -->
+    <!-- 宫格图片Xem trước对话框 -->
     <el-dialog v-model="showGridImagePreview" :title="$t('editor.preview')" width="800px" append-to-body align-center>
       <div v-if="previewGridImage" class="grid-preview-container">
         <img :src="previewGridImage.url" style="width: 100%; display: block" />
@@ -185,7 +185,7 @@ const selectImageForGrid = (img: ImageGeneration) => {
   }
 };
 
-// 处理上传图片用于宫格
+// 处理Tải lên图片用于宫格
 const handleUploadForGrid = (file: any) => {
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -204,7 +204,7 @@ const handleUploadForGrid = (file: any) => {
   reader.readAsDataURL(file.raw);
 };
 
-// 预览宫格单元格
+// Xem trước宫格单元格
 const previewGridCell = (index: number) => {
   const item = gridImages.value[index];
   if (item.url) {
@@ -222,7 +222,7 @@ const replaceGridImage = () => {
   }
 };
 
-// 移除宫格单元格图片
+// Gỡ宫格单元格图片
 const removeGridCell = (index: number) => {
   gridImages.value[index] = {};
 };
@@ -244,7 +244,7 @@ const getFrameTypeText = (frameType: string) => {
   return typeMap[frameType] || frameType;
 };
 
-// 创建宫格图片
+// Tạo mới宫格图片
 const createGridImage = async () => {
   if (!isGridComplete.value) {
     ElMessage.warning($t("editor.allCellsRequired"));
@@ -253,12 +253,12 @@ const createGridImage = async () => {
 
   creating.value = true;
   try {
-    // 创建 canvas 来合成宫格图片
+    // Tạo mới canvas 来合成宫格图片
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("无法创建 canvas 上下文");
+    if (!ctx) throw new Error("无法Tạo mới canvas 上下文");
 
-    // 根据宫格类型设置画布尺寸和布局
+    // 根据宫格类型Cài đặt画布尺寸和布局
     const cellSize = 512; // 每个图片的尺寸
     const gap = 6; // 图片之间的间隙
     let cols = 2,
@@ -308,7 +308,7 @@ const createGridImage = async () => {
       canvas.toBlob((b) => resolve(b!), "image/jpeg", 0.9);
     });
 
-    // 上传合成的图片
+    // Tải lên合成的图片
     const formData = new FormData();
     formData.append("file", blob, "grid-image.jpg");
 
@@ -318,14 +318,14 @@ const createGridImage = async () => {
     });
 
     if (!response.ok) {
-      throw new Error("上传失败");
+      throw new Error("Tải lênThất bại");
     }
 
     const result = await response.json();
     const imageUrl = result.data?.url;
 
     if (imageUrl) {
-      // 创建图片生成记录（关联到动作序列帧类型）
+      // Tạo mới图片Tạo记录（关联到动作序列帧类型）
       await imageAPI.uploadImage({
         storyboard_id: props.storyboardId,
         drama_id: props.dramaId,
@@ -339,14 +339,14 @@ const createGridImage = async () => {
       handleClose();
     }
   } catch (error: any) {
-    console.error("制作宫格图片失败:", error);
+    console.error("制作宫格图片Thất bại:", error);
     ElMessage.error(error.message || $t("editor.createFailed"));
   } finally {
     creating.value = false;
   }
 };
 
-// 关闭对话框
+// Đóng对话框
 const handleClose = () => {
   clearGrid();
   visible.value = false;

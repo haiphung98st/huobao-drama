@@ -1,5 +1,5 @@
 <template>
-  <!-- Drama Create Page / 创建短剧页面 -->
+  <!-- Drama Create Page / Tạo mới短剧页面 -->
   <div class="page-container">
     <div class="content-wrapper animate-fade-in">
       <!-- Header / 头部 -->
@@ -7,11 +7,11 @@
         <template #left>
           <el-button text @click="goBack" class="back-btn">
             <el-icon><ArrowLeft /></el-icon>
-            <span>返回</span>
+            <span>{{ $t("common.back") }}</span>
           </el-button>
           <div class="page-title">
-            <h1>创建新项目</h1>
-            <span class="subtitle">填写基本信息来创建你的短剧项目</span>
+            <h1>{{ $t("drama.createNew") }}</h1>
+            <span class="subtitle">{{ $t("drama.createDesc") }}</span>
           </div>
         </template>
       </AppHeader>
@@ -27,22 +27,22 @@
           class="create-form"
           @submit.prevent="handleSubmit"
         >
-          <el-form-item label="项目标题" prop="title" required>
+          <el-form-item :label="$t('drama.projectName')" prop="title" required>
             <el-input 
               v-model="form.title" 
-              placeholder="给你的短剧起个名字"
+              :placeholder="$t('drama.projectNamePlaceholder')"
               size="large"
               maxlength="100"
               show-word-limit
             />
           </el-form-item>
 
-          <el-form-item label="项目描述" prop="description">
+          <el-form-item :label="$t('drama.projectDesc')" prop="description">
             <el-input 
               v-model="form.description" 
               type="textarea" 
               :rows="5"
-              placeholder="简要描述你的短剧内容、风格或创意（可选）"
+              :placeholder="$t('drama.projectDescPlaceholder')"
               maxlength="500"
               show-word-limit
               resize="none"
@@ -50,7 +50,7 @@
           </el-form-item>
 
           <div class="form-actions">
-            <el-button size="large" @click="goBack">取消</el-button>
+            <el-button size="large" @click="goBack">{{ $t("common.cancel") }}</el-button>
             <el-button 
               type="primary" 
               size="large"
@@ -58,7 +58,7 @@
               @click="handleSubmit"
             >
               <el-icon v-if="!loading"><Plus /></el-icon>
-              创建项目
+              {{ $t("drama.createNew") }}
             </el-button>
           </div>
         </el-form>
@@ -71,11 +71,13 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { dramaAPI } from '@/api/drama'
 import type { CreateDramaRequest } from '@/types/drama'
 import { AppHeader } from '@/components/common'
 
+const { t } = useI18n()
 const router = useRouter()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -87,12 +89,12 @@ const form = reactive<CreateDramaRequest>({
 
 const rules: FormRules = {
   title: [
-    { required: true, message: '请输入项目标题', trigger: 'blur' },
-    { min: 1, max: 100, message: '标题长度在 1 到 100 个字符', trigger: 'blur' }
+    { required: true, message: t('drama.projectNamePlaceholder'), trigger: 'blur' },
+    { min: 1, max: 100, message: 'Tiêu đề phải từ 1 đến 100 ký tự', trigger: 'blur' }
   ]
 }
 
-// Submit form / 提交表单
+// Submit form / Gửi đi表单
 const handleSubmit = async () => {
   if (!formRef.value) return
   
@@ -101,10 +103,10 @@ const handleSubmit = async () => {
       loading.value = true
       try {
         const drama = await dramaAPI.create(form)
-        ElMessage.success('创建成功')
+        ElMessage.success("Tạo mới thành công")
         router.push(`/dramas/${drama.id}`)
       } catch (error: any) {
-        ElMessage.error(error.message || '创建失败')
+        ElMessage.error(error.message || "Tạo mới thất bại")
       } finally {
         loading.value = false
       }
@@ -112,7 +114,7 @@ const handleSubmit = async () => {
   })
 }
 
-// Go back / 返回上一页
+// Go back / Quay lại上一页
 const goBack = () => {
   router.back()
 }
@@ -163,7 +165,7 @@ const goBack = () => {
 }
 
 /* ========================================
-   Form Actions / 表单操作区
+   Form Actions / 表单Thao tác区
    ======================================== */
 .form-actions {
   display: flex;

@@ -1,6 +1,6 @@
 <template>
   <!-- Project card component - Compact design with hover actions -->
-  <!-- 项目卡片组件 - 紧凑设计，悬停显示操作 -->
+  <!-- 项目卡片组件 - 紧凑设计，悬停显示Thao tác -->
   <article 
     class="project-card"
     @click="$emit('click')"
@@ -10,7 +10,7 @@
     <!-- Gradient header with icon / 渐变头部区域 -->
     <div class="card-header">
       <el-icon class="header-icon"><Film /></el-icon>
-      <!-- Hover actions / 悬停操作区 -->
+      <!-- Hover actions / 悬停Thao tác区 -->
       <div class="hover-actions" @click.stop>
         <slot name="actions"></slot>
       </div>
@@ -104,7 +104,7 @@ const formattedDate = computed(() => {
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* Hover Actions / 悬停操作区 */
+/* Hover Actions / 悬停Thao tác区 */
 .hover-actions {
   position: absolute;
   top: 8px;

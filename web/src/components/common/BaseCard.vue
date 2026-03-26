@@ -106,7 +106,7 @@ defineEmits<{
   box-shadow: none;
 }
 
-/* Hover & Clickable States / 悬停和可点击状态 */
+/* Hover & Clickable States / 悬停和可点击Trạng thái */
 .is-hoverable:hover {
   box-shadow: var(--shadow-card-hover);
   border-color: var(--border-secondary);

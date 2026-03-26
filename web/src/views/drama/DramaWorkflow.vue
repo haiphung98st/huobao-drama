@@ -88,14 +88,14 @@
                 @click="generateScriptByAI"
                 :loading="generatingScript"
               >
-                {{ generatingScript ? "AI生成中..." : "随机生成" }}
+                {{ generatingScript ? $t("dramaWorkflow.generatingScript") : $t("dramaWorkflow.randomGenerate") }}
               </el-button>
             </div>
 
             <el-input
               v-model="scriptContent"
               type="textarea"
-              placeholder="请输入剧本内容..."
+              :placeholder="$t('dramaWorkflow.scriptPlaceholder')"
               class="script-textarea script-textarea-fullscreen"
               :disabled="generatingScript"
             />
@@ -108,7 +108,7 @@
                 :disabled="!scriptContent.trim() || generatingScript"
               >
                 <el-icon><Check /></el-icon>
-                <span>保存章节</span>
+                <span>{{ $t("dramaWorkflow.save") }}</span>
               </el-button>
             </div>
           </div>
@@ -117,8 +117,8 @@
             <el-divider />
 
             <div class="episode-info">
-              <h3>第{{ currentEpisodeNumber }}集剧本内容</h3>
-              <el-tag type="success" size="large">当前正在制作</el-tag>
+              <h3>{{ $t("dramaWorkflow.chapterContent", { number: currentEpisodeNumber }) }}</h3>
+              <el-tag type="success" size="large">{{ $t("dramaWorkflow.currentProduction") }}</el-tag>
             </div>
             <div class="overview-content">
               <div class="overview-item script-content-display">
@@ -136,7 +136,7 @@
 
             <div class="action-buttons">
               <el-button type="success" size="large" @click="nextStep">
-                开始分镜拆解
+                {{ $t("dramaWorkflow.startSplitShot") }}
                 <el-icon><ArrowRight /></el-icon>
               </el-button>
             </div>
@@ -151,8 +151,8 @@
             <div class="header-left">
               <el-icon :size="48" color="#409eff"><Film /></el-icon>
               <div class="header-info">
-                <h2>分镜拆解</h2>
-                <p>将第{{ currentEpisodeNumber }}集剧本拆分为多个镜头</p>
+                <h2>{{ $t("dramaWorkflow.splitShot") }}</h2>
+                <p>{{ $t("dramaWorkflow.splitShotDesc", { number: currentEpisodeNumber }) }}</p>
               </div>
             </div>
             <el-tag
@@ -160,7 +160,7 @@
               type="success"
               size="large"
             >
-              已拆分 {{ currentEpisode.shots.length }} 个镜头
+              {{ $t("dramaWorkflow.shotCount", { count: currentEpisode.shots.length }) }}
             </el-tag>
           </div>
         </template>
@@ -172,14 +172,14 @@
             class="shots-list"
           >
             <div class="shots-header">
-              <h3>镜头列表</h3>
+              <h3>{{ $t("dramaWorkflow.shotList") }}</h3>
               <el-button
                 type="primary"
                 @click="parseShotsToCharacters"
                 :loading="parsingCharacters"
                 :icon="User"
               >
-                解析角色
+                {{ $t("dramaWorkflow.parseCharacters") }}
               </el-button>
             </div>
 
@@ -189,25 +189,25 @@
               stripe
               style="margin-top: 16px"
             >
-              <el-table-column type="index" label="镜头" width="80" />
+              <el-table-column type="index" :label="$t('dramaWorkflow.shotNumber')" width="80" />
               <el-table-column
                 prop="content"
-                label="镜头内容"
+                :label="$t('dramaWorkflow.shotContent')"
                 show-overflow-tooltip
               />
-              <el-table-column label="时长" width="100">
+              <el-table-column :label="$t('dramaWorkflow.duration')" width="100">
                 <template #default="{ row }">
-                  {{ row.duration || "-" }}秒
+                  {{ row.duration || "-" }}{{ $t("professionalEditor.seconds") }}
                 </template>
               </el-table-column>
-              <el-table-column label="操作" width="100" fixed="right">
+              <el-table-column :label="$t('dramaWorkflow.operations')" width="100" fixed="right">
                 <template #default="{ row, $index }">
                   <el-button
                     type="primary"
                     size="small"
                     @click="editShot(row, $index)"
                   >
-                    划分
+                    {{ $t("dramaWorkflow.divide") }}
                   </el-button>
                 </template>
               </el-table-column>
@@ -341,10 +341,10 @@
                     >
                       {{
                         character.role === "main"
-                          ? "主角"
+                          ? $t("dramaWorkflow.main")
                           : character.role === "supporting"
-                            ? "配角"
-                            : "次要"
+                            ? $t("dramaWorkflow.supporting")
+                            : $t("dramaWorkflow.minor")
                       }}
                     </el-tag>
                     <p class="desc">
@@ -357,7 +357,7 @@
                       @click="editCharacterDescription(character)"
                       :icon="Edit"
                     >
-                      编辑描述
+                      {{ $t("dramaWorkflow.editDesc") }}
                     </el-button>
                   </div>
 
@@ -367,7 +367,7 @@
                     style="margin-bottom: 10px"
                   >
                     <el-alert type="error" :closable="false" show-icon>
-                      <template #title> 生成失败 </template>
+                      <template #title> Tạo thất bại </template>
                       <template
                         #default
                         v-if="character.image_generation_error"
@@ -386,29 +386,29 @@
                       :icon="MagicStick"
                     >
                       <span v-if="generatingCharacterIds.includes(character.id)"
-                        >生成中...</span
+                        >{{ $t("dramaWorkflow.generating") }}</span
                       >
                       <span
                         v-else-if="
                           character.image_generation_status === 'failed'
                         "
-                        >重新生成</span
+                        >{{ $t("dramaWorkflow.regenerate") }}</span
                       >
-                      <span v-else>AI生成形象</span>
+                      <span v-else>{{ $t("dramaWorkflow.aiGenCharacter") }}</span>
                     </el-button>
                     <el-button
                       size="small"
                       @click="openUploadDialog(character)"
                       :icon="UploadFilled"
                     >
-                      上传图片
+                      {{ $t("dramaWorkflow.uploadImage") }}
                     </el-button>
                     <el-button
                       size="small"
                       @click="openCharacterLibrary(character)"
                       :icon="FolderOpened"
                     >
-                      从角色库选择
+                      {{ $t("dramaWorkflow.selectFromLibrary") }}
                     </el-button>
                     <el-button
                       v-if="hasImage(character)"
@@ -418,7 +418,7 @@
                       @click="addToCharacterLibrary(character)"
                       :icon="Plus"
                     >
-                      添加到角色库
+                      {{ $t("dramaWorkflow.addToLibrary") }}
                     </el-button>
                     <el-button
                       size="small"
@@ -427,7 +427,7 @@
                       @click="deleteCharacter(character)"
                       :icon="Delete"
                     >
-                      删除角色
+                      {{ $t("dramaWorkflow.deleteCharacter") }}
                     </el-button>
                   </div>
                 </el-card>
@@ -442,7 +442,7 @@
                 >
                   <div class="add-character-content">
                     <el-icon :size="40" color="#909399"><Plus /></el-icon>
-                    <span class="add-text">添加角色</span>
+                    <span class="add-text">{{ $t("dramaWorkflow.addCharacter") }}</span>
                   </div>
                 </el-card>
               </el-col>
@@ -458,8 +458,8 @@
             <div class="header-left">
               <el-icon :size="48" color="#409eff"><Film /></el-icon>
               <div class="header-info">
-                <h2>剧集制作</h2>
-                <p>对每一集进行分镜、图片、视频、剪辑</p>
+                <h2>{{ $t("dramaWorkflow.episodeProduction") }}</h2>
+                <p>{{ $t("dramaWorkflow.episodeProductionDesc") }}</p>
               </div>
             </div>
             <el-tag
@@ -470,7 +470,7 @@
               {{ completedEpisodesCount }}/{{
                 drama?.episodes?.length || 0
               }}
-              已完成
+              {{ $t("dramaWorkflow.completed") }}
             </el-tag>
           </div>
         </template>
@@ -478,22 +478,22 @@
         <div class="stage-body">
           <div class="stats-row">
             <div class="stat-box">
-              <div class="stat-label">总剧集数</div>
+              <div class="stat-label">{{ $t("dramaWorkflow.totalEpisodes") }}</div>
               <div class="stat-value">{{ drama?.episodes?.length || 0 }}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">已完成</div>
+              <div class="stat-label">{{ $t("dramaWorkflow.completed") }}</div>
               <div class="stat-value">{{ completedEpisodesCount || 0 }}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">总进度</div>
+              <div class="stat-label">{{ $t("dramaWorkflow.totalProgress") }}</div>
               <div class="stat-value">{{ overallProgress }}%</div>
             </div>
           </div>
 
           <el-divider />
 
-          <h3>剧集列表</h3>
+          <h3>{{ $t("dramaWorkflow.episodeList") }}</h3>
           <el-table
             :data="sortedEpisodes"
             border
@@ -503,48 +503,48 @@
           >
             <el-table-column
               prop="episode_number"
-              label="集数"
+              :label="$t('dramaWorkflow.number')"
               width="80"
               sortable
             />
-            <el-table-column prop="title" label="标题" width="200" />
+            <el-table-column prop="title" :label="$t('dramaWorkflow.title')" width="200" />
             <el-table-column
               prop="description"
-              label="简介"
+              :label="$t('dramaWorkflow.summary')"
               show-overflow-tooltip
             />
-            <el-table-column label="状态" width="100">
+            <el-table-column :label="$t('dramaWorkflow.status')" width="100">
               <template #default="{ row }">
                 <el-tag
                   :type="row.status === 'completed' ? 'success' : 'info'"
                   size="small"
                 >
-                  {{ row.status === "completed" ? "已完成" : "制作中" }}
+                  {{ row.status === "completed" ? $t("dramaWorkflow.completed") : $t("dramaWorkflow.inProgress") }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="时长" width="100">
               <template #default="{ row }">
-                {{ row.duration ? `${row.duration}秒` : "-" }}
+                {{ row.duration ? `${row.duration}${$t("professionalEditor.seconds")}` : "-" }}
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="120" fixed="right">
+            <el-table-column :label="$t('dramaWorkflow.actions')" width="120" fixed="right">
               <template #default="{ row }">
                 <el-button
                   type="primary"
                   size="small"
                   @click="goToEpisodeDetail(row.id)"
                 >
-                  进入制作
+                  {{ $t("dramaWorkflow.enterProduction") }}
                 </el-button>
               </template>
             </el-table-column>
           </el-table>
 
           <div class="action-area">
-            <h3>操作</h3>
+            <h3>{{ $t("dramaWorkflow.actions") }}</h3>
             <p class="hint-text">
-              点击进入剧集列表，对每一集进行分镜、背景、合成、视频、剪辑
+              {{ $t("dramaWorkflow.clickToEnterProduction") }}
             </p>
             <el-button
               type="primary"
@@ -553,7 +553,7 @@
               class="main-action-btn"
             >
               <el-icon :size="20"><Film /></el-icon>
-              <span>进入剧集制作</span>
+              <span>{{ $t("dramaWorkflow.enterProduction") }}</span>
             </el-button>
           </div>
         </div>
@@ -563,51 +563,51 @@
     <!-- 编辑角色描述对话框 -->
     <el-dialog
       v-model="editDescDialogVisible"
-      title="编辑角色描述"
+      :title="$t('dramaWorkflow.editCharacterDesc')"
       width="600px"
     >
       <el-form v-if="editingCharacter" label-width="100px">
-        <el-form-item label="角色名称">
+        <el-form-item :label="$t('dramaWorkflow.characterName')">
           <el-input v-model="editingCharacter.name" disabled />
         </el-form-item>
-        <el-form-item label="外貌描述">
+        <el-form-item :label="$t('dramaWorkflow.appearanceDesc')">
           <el-input
             v-model="editingCharacter.appearance"
             type="textarea"
             :rows="4"
-            placeholder="描述角色的外貌特征，如身高、体型、发型、穿着等"
+            :placeholder="$t('dramaWorkflow.appearancePlaceholder')"
             maxlength="500"
             show-word-limit
           />
         </el-form-item>
-        <el-form-item label="性格描述">
+        <el-form-item :label="$t('dramaWorkflow.personalityDesc')">
           <el-input
             v-model="editingCharacter.personality"
             type="textarea"
             :rows="3"
-            placeholder="描述角色的性格特点"
+            :placeholder="$t('dramaWorkflow.personalityPlaceholder')"
             maxlength="300"
             show-word-limit
           />
         </el-form-item>
-        <el-form-item label="角色简介">
+        <el-form-item :label="$t('dramaWorkflow.characterSummary')">
           <el-input
             v-model="editingCharacter.description"
             type="textarea"
             :rows="3"
-            placeholder="角色的背景故事或简介"
+            :placeholder="$t('dramaWorkflow.characterSummaryPlaceholder')"
             maxlength="500"
             show-word-limit
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="editDescDialogVisible = false">取消</el-button>
+        <el-button @click="editDescDialogVisible = false">{{ $t("dramaWorkflow.cancel") }}</el-button>
         <el-button
           type="primary"
           @click="saveCharacterDescription"
           :loading="saving"
-          >保存</el-button
+          >{{ $t("dramaWorkflow.save") }}</el-button
         >
       </template>
     </el-dialog>
@@ -615,49 +615,49 @@
     <!-- 添加角色对话框 -->
     <el-dialog
       v-model="addCharacterDialogVisible"
-      title="添加新角色"
+      :title="$t('dramaWorkflow.addNewCharacter')"
       width="600px"
     >
       <el-form :model="newCharacter" label-width="80px">
-        <el-form-item label="角色名称" required>
-          <el-input v-model="newCharacter.name" placeholder="请输入角色名称" />
+        <el-form-item :label="$t('dramaWorkflow.characterName')" required>
+          <el-input v-model="newCharacter.name" placeholder="Vui lòng nhập tên nhân vật" />
         </el-form-item>
-        <el-form-item label="角色类型">
-          <el-select v-model="newCharacter.role" placeholder="请选择角色类型">
-            <el-option label="主角" value="main" />
-            <el-option label="配角" value="supporting" />
-            <el-option label="次要" value="minor" />
+        <el-form-item :label="$t('dramaWorkflow.selectCharacterType')">
+          <el-select v-model="newCharacter.role" :placeholder="$t('dramaWorkflow.selectCharacterType')">
+            <el-option :label="$t('dramaWorkflow.main')" value="main" />
+            <el-option :label="$t('dramaWorkflow.supporting')" value="supporting" />
+            <el-option :label="$t('dramaWorkflow.minor')" value="minor" />
           </el-select>
         </el-form-item>
-        <el-form-item label="外貌描述">
+        <el-form-item :label="$t('dramaWorkflow.appearanceDesc')">
           <el-input
             v-model="newCharacter.appearance"
             type="textarea"
             :rows="3"
-            placeholder="描述角色的外貌特征，如身高、体型、发型、穿着等"
+            :placeholder="$t('dramaWorkflow.appearancePlaceholder')"
           />
         </el-form-item>
-        <el-form-item label="性格特点">
+        <el-form-item :label="$t('dramaWorkflow.personalityDesc')">
           <el-input
             v-model="newCharacter.personality"
             type="textarea"
             :rows="3"
-            placeholder="描述角色的性格特点、行为习惯等"
+            :placeholder="$t('dramaWorkflow.personalityPlaceholder')"
           />
         </el-form-item>
-        <el-form-item label="角色描述" required>
+        <el-form-item :label="$t('dramaWorkflow.characterSummary')" required>
           <el-input
             v-model="newCharacter.description"
             type="textarea"
             :rows="4"
-            placeholder="请输入角色的详细描述，包括背景故事、角色关系等"
+            :placeholder="$t('dramaWorkflow.characterDescPlaceholder')"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="addCharacterDialogVisible = false">取消</el-button>
+        <el-button @click="addCharacterDialogVisible = false">{{ $t("dramaWorkflow.cancel") }}</el-button>
         <el-button type="primary" @click="addCharacter" :loading="saving"
-          >添加</el-button
+          >{{ $t("dramaWorkflow.add") }}</el-button
         >
       </template>
     </el-dialog>
@@ -665,7 +665,7 @@
     <!-- 角色库选择对话框 -->
     <el-dialog
       v-model="libraryDialogVisible"
-      title="从角色库选择"
+      :title="$t('dramaWorkflow.selectFromLibrary')"
       width="800px"
     >
       <div class="library-grid" v-if="characterLibrary.length > 0">
@@ -684,13 +684,13 @@
               />
               <div class="library-info">
                 <div class="library-name">{{ item.name }}</div>
-                <el-tag size="small">{{ item.category || "未分类" }}</el-tag>
+                <el-tag size="small">{{ item.category || $t("dramaWorkflow.unclassified") }}</el-tag>
               </div>
             </el-card>
           </el-col>
         </el-row>
       </div>
-      <el-empty v-else description="角色库为空，生成形象后可添加到角色库" />
+      <el-empty v-else :description="$t('dramaWorkflow.emptyLibraryPrompt')" />
     </el-dialog>
   </div>
 </template>
@@ -940,7 +940,7 @@ const generateScriptByAI = async () => {
     });
 
     if (!response.ok) {
-      throw new Error("生成失败");
+      throw new Error("Tạo thất bại");
     }
 
     const reader = response.body?.getReader();
@@ -960,7 +960,7 @@ const generateScriptByAI = async () => {
 
     ElMessage.success("剧本生成完成");
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "Tạo thất bại");
     scriptContent.value = "";
   } finally {
     generatingScript.value = false;
@@ -1132,19 +1132,19 @@ const regenerateShots = async () => {
 // 编辑镜头
 const editShot = (shot: any, index: number) => {
   // TODO: 打开镜头编辑对话框
-  ElMessage.info("镜头编辑功能开发中");
+  ElMessage.info("Chức năng chỉnh sửa cảnh đang phát triển");
 };
 
 // 从分镜解析角色
 const parseShotsToCharacters = async () => {
   if (!currentEpisode.value?.shots || currentEpisode.value.shots.length === 0) {
-    ElMessage.warning("请先进行分镜拆分");
+    ElMessage.warning("Vui lòng thực hiện phân cảnh trước");
     return;
   }
 
   parsingCharacters.value = true;
   try {
-    ElMessage.info("正在解析角色...");
+    ElMessage.info("Đang trích xuất nhân vật...");
 
     // 从所有镜头内容中提取角色
     const shotsContent = currentEpisode.value.shots
@@ -1178,17 +1178,17 @@ const parseShotsToCharacters = async () => {
           ...newCharacters,
         ];
         await dramaAPI.saveCharacters(drama.value!.id, allCharacters);
-        ElMessage.success(`成功解析 ${newCharacters.length} 个新角色`);
+        ElMessage.success(`Trích xuất thành công ${newCharacters.length} nhân vật mới`);
       } else {
-        ElMessage.info("未发现新角色");
+        ElMessage.info("Không tìm thấy nhân vật mới");
       }
     } else {
-      ElMessage.warning("未解析到角色信息");
+      ElMessage.warning("Không trích xuất được thông tin nhân vật");
     }
 
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "解析失败");
+    ElMessage.error(error.response?.data?.message || "Trích xuất thất bại");
   } finally {
     parsingCharacters.value = false;
   }
@@ -1209,12 +1209,12 @@ const openAddCharacterDialog = () => {
 // 添加角色
 const addCharacter = async () => {
   if (!newCharacter.value.name.trim()) {
-    ElMessage.warning("请输入角色名称");
+    ElMessage.warning("Vui lòng nhập tên nhân vật");
     return;
   }
 
   if (!newCharacter.value.description.trim()) {
-    ElMessage.warning("请输入角色描述");
+    ElMessage.warning("Vui lòng nhập mô tả nhân vật");
     return;
   }
 
@@ -1241,11 +1241,11 @@ const addCharacter = async () => {
 
     await dramaAPI.saveCharacters(drama.value!.id, allCharacters);
 
-    ElMessage.success("角色添加成功");
+    ElMessage.success("Thêm nhân vật thành công");
     addCharacterDialogVisible.value = false;
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "添加失败");
+    ElMessage.error(error.response?.data?.message || "Thêm thất bại");
   } finally {
     saving.value = false;
   }
@@ -1256,16 +1256,16 @@ const deleteCharacter = async (character: any) => {
   try {
     // 检查角色是否在角色库中
     if (character.library_id) {
-      ElMessage.warning("该角色来自角色库，请到角色库中删除");
+      ElMessage.warning("Nhân vật này từ Thư viện, vui lòng xóa tại Thư viện");
       return;
     }
 
     await ElMessageBox.confirm(
-      `确定要删除角色 "${character.name}" 吗？此操作不可恢复。`,
-      "删除角色",
+      `Bạn có chắc muốn xóa nhân vật "${character.name}"? Thao tác không thể hoàn tác.`,
+      "Xóa Nhân vật",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Xác nhận",
+        cancelButtonText: "Hủy",
         type: "warning",
       },
     );
@@ -1284,11 +1284,11 @@ const deleteCharacter = async (character: any) => {
 
     await dramaAPI.saveCharacters(drama.value!.id, remainingCharacters);
 
-    ElMessage.success("角色已删除");
+    ElMessage.success("Đã xóa nhân vật");
     await loadDramaData();
   } catch (error: any) {
     if (error !== "cancel") {
-      ElMessage.error(error.response?.data?.message || "删除失败");
+      ElMessage.error(error.response?.data?.message || "Xóa thất bại");
     }
   } finally {
     saving.value = false;
@@ -1301,11 +1301,11 @@ const generateCharacterImage = async (character: any) => {
   generatingCharacterIds.value.push(character.id);
   try {
     const res = await characterLibraryAPI.generateCharacterImage(character.id);
-    ElMessage.success(`${character.name}的形象生成成功`);
+    ElMessage.success(`${character.name} đã tạo ảnh thành công`);
     await loadDramaData();
   } catch (error: any) {
     ElMessage.error(
-      error.response?.data?.message || `${character.name}生成失败`,
+      error.response?.data?.message || `${character.name}Tạo thất bại`,
     );
   } finally {
     const index = generatingCharacterIds.value.indexOf(character.id);
@@ -1317,12 +1317,12 @@ const generateCharacterImage = async (character: any) => {
 
 const batchGenerateCharacterImages = async () => {
   if (selectedCharacterIds.value.length === 0) {
-    ElMessage.warning("请选择要生成的角色");
+    ElMessage.warning("Vui lòng chọn nhân vật để tạo");
     return;
   }
 
   if (selectedCharacterIds.value.length > 10) {
-    ElMessage.warning("单次最多生成10个角色");
+    ElMessage.warning("Tối đa 10 nhân vật mỗi lần");
     return;
   }
 
@@ -1335,13 +1335,13 @@ const batchGenerateCharacterImages = async () => {
     );
 
     ElMessage.success(
-      `批量生成任务已提交，正在后台生成 ${selectedCharacterIds.value.length} 个角色形象`,
+      `Đã gửi tác vụ hàng loạt, đang tạo ${selectedCharacterIds.value.length} 个角色形象`,
     );
 
     // 轮询检查生成状态
     startCharacterPolling();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "批量生成失败");
+    ElMessage.error(error.response?.data?.message || "批量Tạo thất bại");
     batchGenerating.value = false;
     generatingCharacterIds.value = [];
   }
@@ -1381,14 +1381,14 @@ const startCharacterPolling = () => {
 
         if (failedCount > 0) {
           ElMessage.warning(
-            `批量生成完成：${completedCount}个成功，${failedCount}个失败（${failedCharacters.join("、")}）`,
+            `Kết quả hàng loạt: ${completedCount} thành công, ${failedCount} thất bại (${failedCharacters.join("、")}）`,
           );
         } else {
-          ElMessage.success("批量生成完成");
+          ElMessage.success("Hoàn tất tạo hàng loạt");
         }
       }
     } catch (error) {
-      console.error("轮询错误:", error);
+      console.error("Lỗi kiểm tra trạng thái:", error);
     }
   }, 5000); // 每5秒检查一次
 };
@@ -1418,7 +1418,7 @@ const openUploadDialog = (character: any) => {
 
     // 验证文件大小（10MB）
     if (file.size > 10 * 1024 * 1024) {
-      ElMessage.error("图片大小不能超过10MB");
+      ElMessage.error("Ảnh không được vượt quá 10MB");
       return;
     }
 
@@ -1427,7 +1427,7 @@ const openUploadDialog = (character: any) => {
       const formData = new FormData();
       formData.append("file", file);
 
-      ElMessage.info("正在上传图片...");
+      ElMessage.info("Đang tải ảnh lên...");
 
       // 上传到后端MinIO（后端会自动更新数据库）
       await request.post<{ url: string }>(
@@ -1440,10 +1440,10 @@ const openUploadDialog = (character: any) => {
         },
       );
 
-      ElMessage.success("图片上传成功");
+      ElMessage.success("Upload ảnh thành công");
       await loadDramaData();
     } catch (error: any) {
-      ElMessage.error(error.message || "上传失败");
+      ElMessage.error(error.message || "Upload thất bại");
     }
   };
 
@@ -1469,20 +1469,20 @@ const selectFromLibrary = async (libraryItem: any) => {
       selectedCharacter.value.id,
       libraryItem.id,
     );
-    ElMessage.success("已应用角色库形象");
+    ElMessage.success("Đã áp dụng ảnh từ Thư viện");
     libraryDialogVisible.value = false;
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.message || "应用失败");
+    ElMessage.error(error.message || "Áp dụng thất bại");
   }
 };
 
 const addToCharacterLibrary = async (character: any) => {
   try {
     await characterLibraryAPI.addCharacterToLibrary(character.id);
-    ElMessage.success(`${character.name}已添加到角色库`);
+    ElMessage.success(`${character.name} đã được thêm vào Thư viện`);
   } catch (error: any) {
-    ElMessage.error(error.message || "添加失败");
+    ElMessage.error(error.message || "Thêm vào thư viện thất bại");
   }
 };
 
@@ -1499,7 +1499,7 @@ const loadDramaData = async () => {
   try {
     drama.value = await dramaAPI.get(dramaId);
   } catch (error: any) {
-    ElMessage.error(error.message || "获取剧本信息失败");
+    ElMessage.error(error.message || "Không thể tải thông tin kịch bản");
     router.push("/dramas");
   }
 };

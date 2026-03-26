@@ -1,52 +1,45 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="上传剧本"
+    :title="$t('scriptUpload.title')"
     width="800px"
     :close-on-click-modal="false"
     @close="handleClose"
   >
     <el-form :model="form" label-width="100px">
-      <el-form-item label="剧本内容" required>
+      <el-form-item :label="$t('scriptUpload.content')" required>
         <el-input
           v-model="form.script_content"
           type="textarea"
           :rows="15"
-          placeholder="粘贴您的剧本内容&#10;系统将自动识别并拆分为剧集和场景"
+          :placeholder="$t('scriptUpload.placeholder')"
           maxlength="50000"
           show-word-limit
         />
-        <div class="form-tip">
-          支持多种剧本格式，系统会智能识别剧集、场景、对话等内容
-        </div>
+          {{ $t('scriptUpload.tip') }}
       </el-form-item>
 
-      <el-form-item label="拆分选项">
-        <el-checkbox v-model="form.auto_split">自动拆分剧集</el-checkbox>
-        <div class="form-tip">
-          启用后将自动识别剧集分界点，否则作为单集处理
-        </div>
+      <el-form-item :label="$t('scriptUpload.splitOptions')">
+        <el-checkbox v-model="form.auto_split">{{ $t('scriptUpload.autoSplit') }}</el-checkbox>
+          {{ $t('scriptUpload.autoSplitTip') }}
       </el-form-item>
     </el-form>
 
     <template v-if="parseResult">
-      <el-divider>解析结果</el-divider>
+      <el-divider>{{ $t('scriptUpload.parseResult') }}</el-divider>
       
       <div class="parse-result">
         <el-alert
-          title="解析完成"
+          :title="$t('scriptUpload.parseSuccess')"
           type="success"
           :closable="false"
           show-icon
         >
-          <template #default>
-            共识别 {{ parseResult.episodes.length }} 个剧集，
-            {{ totalScenes }} 个场景
-          </template>
+            {{ $t('scriptUpload.recognizeStatus', { episodes: parseResult.episodes.length, scenes: totalScenes }) }}
         </el-alert>
 
         <div class="summary-box" v-if="parseResult.summary">
-          <h4>剧本概要</h4>
+          <h4>{{ $t('scriptUpload.summary') }}</h4>
           <p>{{ parseResult.summary }}</p>
         </div>
 
@@ -54,19 +47,19 @@
           <el-collapse-item
             v-for="episode in parseResult.episodes"
             :key="episode.episode_number"
-            :title="`第${episode.episode_number}集: ${episode.title}`"
+            :title="$t('scriptUpload.episodeInfo', { number: episode.episode_number, title: episode.title })"
             :name="episode.episode_number"
           >
             <div class="episode-info">
-              <p><strong>场景数：</strong>{{ episode.scenes.length }}</p>
+              <p><strong>{{ $t('scriptUpload.sceneCount', { count: episode.scenes.length }) }}</strong></p>
               
               <el-table :data="episode.scenes" size="small" border>
-                <el-table-column prop="storyboard_number" label="场景号" width="80" />
-                <el-table-column prop="title" label="标题" width="150" />
-                <el-table-column prop="location" label="地点" width="120" />
-                <el-table-column prop="time" label="时间" width="100" />
-                <el-table-column prop="characters" label="角色" width="150" />
-                <el-table-column label="对话">
+                <el-table-column prop="storyboard_number" :label="$t('scriptUpload.sceneNumber')" width="80" />
+                <el-table-column prop="title" :label="$t('scriptUpload.sceneTitle')" width="150" />
+                <el-table-column prop="location" :label="$t('scriptUpload.location')" width="120" />
+                <el-table-column prop="time" :label="$t('scriptUpload.time')" width="100" />
+                <el-table-column prop="characters" :label="$t('scriptUpload.characters')" width="150" />
+                <el-table-column :label="$t('scriptUpload.dialogue')">
                   <template #default="{ row }">
                     <div class="dialogue-preview">{{ row.dialogue }}</div>
                   </template>
@@ -79,12 +72,12 @@
     </template>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ $t('common.cancel') }}</el-button>
       <el-button v-if="!parseResult" type="primary" @click="handleParse" :loading="parsing">
-        解析剧本
+        {{ $t('scriptUpload.parseAction') }}
       </el-button>
       <el-button v-else type="success" @click="handleSave" :loading="saving">
-        保存到项目
+        {{ $t('scriptUpload.saveToProject') }}
       </el-button>
     </template>
   </el-dialog>
@@ -129,7 +122,7 @@ const totalScenes = computed(() => {
 
 const handleParse = async () => {
   if (!form.script_content.trim()) {
-    ElMessage.warning('请输入剧本内容')
+    ElMessage.warning(t('scriptUpload.inputPrompt'))
     return
   }
 
@@ -140,9 +133,9 @@ const handleParse = async () => {
       script_content: form.script_content,
       auto_split: form.auto_split
     })
-    ElMessage.success('剧本解析成功')
+    ElMessage.success(t('scriptUpload.parseSuccessMsg'))
   } catch (error: any) {
-    ElMessage.error(error.message || '解析失败')
+    ElMessage.error(error.message || t('common.actionFailed'))
   } finally {
     parsing.value = false
   }
@@ -153,12 +146,12 @@ const handleSave = async () => {
 
   saving.value = true
   try {
-    // TODO: 调用保存接口将解析结果保存到数据库
-    ElMessage.success('保存成功')
+    // TODO: 调用Lưu接口将解析结果Lưu到数据库
+    ElMessage.success(t('scriptUpload.saveSuccessMsg'))
     emit('success')
     handleClose()
   } catch (error: any) {
-    ElMessage.error(error.message || '保存失败')
+    ElMessage.error(error.message || t('scriptUpload.saveFailedMsg'))
   } finally {
     saving.value = false
   }

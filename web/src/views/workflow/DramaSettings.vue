@@ -82,7 +82,7 @@ const goBack = () => {
 const saveSettings = async () => {
   try {
     await dramaAPI.update(dramaId, form)
-    ElMessage.success('设置保存成功')
+    ElMessage.success('Lưu cài đặt thành công')
   } catch (error: any) {
     ElMessage.error(error.message || '保存失败')
   }
@@ -91,7 +91,7 @@ const saveSettings = async () => {
 const deleteProject = async () => {
   try {
     await ElMessageBox.confirm(
-      '确定要删除此项目吗？此操作不可恢复！',
+      'Bạn chắc chắn muốn xóa dự án này? Thao tác không thể hoàn tác!',
       '警告',
       {
         confirmButtonText: '确定删除',
@@ -101,7 +101,7 @@ const deleteProject = async () => {
     )
     
     await dramaAPI.delete(dramaId)
-    ElMessage.success('项目已删除')
+    ElMessage.success('Đã xóa dự án')
     router.push('/dramas')
   } catch (error: any) {
     if (error !== 'cancel') {
