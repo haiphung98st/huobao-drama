@@ -578,7 +578,29 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 	var err error
 
 	if modelName != "" {
-		config, err = s.aiService.GetConfigForModel("video", modelName)
+		// Try to find config for this provider and model
+		configs, err := s.aiService.ListConfigs("video")
+		if err == nil {
+			for _, c := range configs {
+				if c.Provider == provider && c.IsActive {
+					for _, m := range c.Model {
+						if m == modelName {
+							config = &c
+							break
+						}
+					}
+				}
+				if config != nil {
+					break
+				}
+			}
+		}
+
+		// Fallback to highest priority config for this model if provider-specific one not found
+		if config == nil {
+			config, err = s.aiService.GetConfigForModel("video", modelName)
+		}
+
 		if err != nil {
 			s.log.Warnw("Failed to get config for model, using default", "model", modelName, "error", err)
 			config, err = s.aiService.GetDefaultConfig("video")
@@ -625,6 +647,10 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 		// Pollinations video client needs the base storage path to save temporary downloads
 		storagePath := s.localStorage.GetAbsolutePath("")
 		return video.NewPollinationsVideoClient(baseURL, apiKey, model, storagePath), nil
+	case "huggingface":
+		return video.NewHuggingFaceVideoClient(baseURL, apiKey, model, s.localStorage.GetAbsolutePath("")), nil
+	case "json2video":
+		return video.NewJSON2VideoClient(baseURL, apiKey, model), nil
 	default:
 		return nil, fmt.Errorf("unsupported video provider: %s", provider)
 	}

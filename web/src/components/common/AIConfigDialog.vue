@@ -207,7 +207,13 @@
             show-password
             :placeholder="$t('aiConfig.form.apiKeyPlaceholder')"
           />
-          <div class="form-tip">{{ $t("aiConfig.form.apiKeyTip") }}</div>
+          <div class="form-tip">
+            {{ $t("aiConfig.form.apiKeyTip") }}
+            <br />
+            <span v-if="form.provider === 'huggingface'">
+              🤗 Lấy Access Token miễn phí tại: <a href="https://huggingface.co/settings/tokens" target="_blank">HF Settings</a>
+            </span>
+          </div>
         </el-form-item>
 
         <el-form-item v-if="isEdit" :label="$t('aiConfig.form.isActive')">
@@ -401,8 +407,28 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
     { id: "openai", name: "OpenAI", models: ["sora-2", "sora-2-pro"] },
     {
       id: "pollinations",
-      name: "🆓 Pollinations AI (Miễn phí)",
-      models: ["seedance-pro", "video"],
+      name: "🆓 Pollinations AI (Miễn phí & Trả phí)",
+      models: [
+        "wan-fast",
+        "ltx-2",
+        "nova-reel",
+        "seedance",
+        "seedance-pro",
+        "p-video",
+        "grok-video-pro",
+        "wan",
+        "veo",
+      ],
+    },
+    {
+      id: "huggingface",
+      name: "🤗 Hugging Face (Free Inference)",
+      models: ["genmo/mochi-1-preview", "stabilityai/stable-video-diffusion-img2vid-xt"],
+    },
+    {
+      id: "json2video",
+      name: "🎞️ JSON2Video (Render API)",
+      models: ["default"],
     },
   ],
 };
@@ -457,6 +483,10 @@ const fullEndpointExample = computed(() => {
       endpoint = "/video_generation";
     } else if (provider === "pollinations") {
       endpoint = serviceType === "text" ? "/openai" : "/video/{prompt}";
+    } else if (provider === "huggingface") {
+      endpoint = "/{model}";
+    } else if (provider === "json2video") {
+      endpoint = "/render";
     } else {
       endpoint = "/video/generations";
     }
@@ -699,8 +729,14 @@ const handleProviderChange = () => {
       form.base_url = "https://text.pollinations.ai";
     } else {
       form.base_url = "https://gen.pollinations.ai";
+      // Set a defaults for Pollinations video to avoid 402 errors
+      form.model = ["wan-fast"]; 
     }
     form.api_key = "free";
+  } else if (form.provider === "huggingface") {
+    form.base_url = "https://api-inference.huggingface.co/models";
+  } else if (form.provider === "json2video") {
+    form.base_url = "https://api.json2video.com/v1";
   } else {
     // chatfire 和其他Nhà cung cấp
     form.base_url = "https://api.chatfire.site/v1";
