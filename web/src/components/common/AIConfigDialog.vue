@@ -369,6 +369,11 @@ const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
       name: "🆓 Pollinations AI (Miễn phí)",
       models: ["flux", "nanobanana-pro", "gpt-image", "seedream", "z-image-turbo"],
     },
+    {
+      id: "aihorde",
+      name: "🆓 AI Horde (Miễn phí - Cộng đồng)",
+      models: ["SDXL", "stable_diffusion", "Deliberate", "DreamShaper"],
+    },
   ],
   video: [
     {
@@ -599,6 +604,7 @@ const handleEdit = (config: AIServiceConfig) => {
     model: Array.isArray(config.model) ? config.model : [config.model],
     priority: config.priority || 0,
     is_active: config.is_active,
+    endpoint: config.endpoint || "",
   });
   editDialogVisible.value = true;
 };
@@ -645,6 +651,7 @@ const testConnection = async () => {
       api_key: form.api_key,
       model: form.model,
       provider: form.provider,
+      endpoint: form.endpoint,
     });
     ElMessage.success("Kết nối thành công!");
   } catch (error: any) {
@@ -662,6 +669,7 @@ const handleTest = async (config: AIServiceConfig) => {
       api_key: config.api_key,
       model: config.model,
       provider: config.provider,
+      endpoint: config.endpoint,
     });
     ElMessage.success("Kết nối thành công!");
   } catch (error: any) {
@@ -733,8 +741,11 @@ const handleProviderChange = () => {
       form.model = ["wan-fast"]; 
     }
     form.api_key = "free";
+  } else if (form.provider === "aihorde") {
+    form.base_url = "https://aihorde.net/api/v2";
+    form.api_key = "0000000000";
   } else if (form.provider === "huggingface") {
-    form.base_url = "https://api-inference.huggingface.co/models";
+    form.base_url = "https://router.huggingface.co/hf-inference/models";
   } else if (form.provider === "json2video") {
     form.base_url = "https://api.json2video.com/v1";
   } else {
@@ -758,6 +769,7 @@ const resetForm = () => {
     model: [],
     priority: 0,
     is_active: true,
+    endpoint: "",
   });
   formRef.value?.resetFields();
 };

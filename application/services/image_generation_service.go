@@ -535,6 +535,8 @@ func (s *ImageGenerationService) getImageClient(provider string) (image.ImageCli
 		return image.NewGeminiImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "pollinations":
 		return image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model), nil
+	case "aihorde":
+		return image.NewAIHordeImageClient(config.BaseURL, config.APIKey, model), nil
 	default:
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
@@ -595,6 +597,8 @@ func (s *ImageGenerationService) getImageClientWithModel(provider string, modelN
 		return image.NewGeminiImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "pollinations":
 		return image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model), nil
+	case "aihorde":
+		return image.NewAIHordeImageClient(config.BaseURL, config.APIKey, model), nil
 	default:
 		endpoint = "/images/generations"
 		return image.NewOpenAIImageClient(config.BaseURL, config.APIKey, model, endpoint), nil

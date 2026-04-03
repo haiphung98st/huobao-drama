@@ -10,7 +10,7 @@ import (
 func (s *StoryboardService) UpdateStoryboard(storyboardID string, updates map[string]interface{}) error {
 	// 查找分镜
 	var storyboard models.Storyboard
-	if err := s.db.First(&storyboard, storyboardID).Error; err != nil {
+	if err := s.db.Preload("Episode").First(&storyboard, storyboardID).Error; err != nil {
 		return fmt.Errorf("storyboard not found: %w", err)
 	}
 
@@ -125,7 +125,8 @@ func (s *StoryboardService) UpdateStoryboard(storyboardID string, updates map[st
 
 	// 只重新生成video_prompt
 	// image_prompt不自动更新，因为可能对应多张已生成的帧图片
-	videoPrompt := s.generateVideoPrompt(sb)
+	charMap, sceneMap := s.getDramaContextMaps(storyboard.Episode.DramaID)
+	videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap)
 
 	updateData["video_prompt"] = videoPrompt
 

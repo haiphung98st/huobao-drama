@@ -29,7 +29,7 @@ type HuggingFaceRequest struct {
 
 func NewHuggingFaceVideoClient(baseURL, apiKey, model, storageDir string) *HuggingFaceVideoClient {
 	if baseURL == "" {
-		baseURL = "https://api-inference.huggingface.co/models"
+		baseURL = "https://router.huggingface.co/hf-inference/models"
 	}
 	return &HuggingFaceVideoClient{
 		BaseURL:    baseURL,

@@ -220,7 +220,7 @@ func (s *AIService) UpdateConfig(configID uint, req *UpdateAIConfigRequest) (*mo
 			}
 		case "pollinations":
 			if serviceType == "text" {
-				updates["endpoint"] = "/openai"
+				updates["endpoint"] = "/v1/chat/completions"
 			} else if serviceType == "image" {
 				updates["endpoint"] = ""
 			}
@@ -384,10 +384,8 @@ func (s *AIService) GetAIClient(serviceType string) (ai.AIClient, error) {
 		return ai.NewGeminiClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "pollinations":
 		if config.ServiceType == "text" {
-			// Pollinations text is OpenAI-compatible at /openai
-			return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, "/openai"), nil
+			return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, endpoint), nil
 		}
-		// Image is already handled via special logic or default
 		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	default:
 		// openai, chatfire 等其他厂商都使用 OpenAI 格式
@@ -419,7 +417,7 @@ func (s *AIService) GetAIClientForModel(serviceType string, modelName string) (a
 		return ai.NewGeminiClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
 	case "pollinations":
 		if config.ServiceType == "text" {
-			return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, "/openai"), nil
+			return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
 		}
 		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
 	default:

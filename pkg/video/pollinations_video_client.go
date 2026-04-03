@@ -49,6 +49,9 @@ func (c *PollinationsVideoClient) GenerateVideo(imageURL, prompt string, opts ..
 	// Construct the URL: https://gen.pollinations.ai/video/{prompt}?model={model}
 	encodedPrompt := url.PathEscape(prompt)
 	endpoint := fmt.Sprintf("%s/video/%s?model=%s", c.BaseURL, encodedPrompt, model)
+	if imageURL != "" {
+		endpoint = fmt.Sprintf("%s&image=%s", endpoint, url.QueryEscape(imageURL))
+	}
 
 	if options.Seed != 0 {
 		endpoint = fmt.Sprintf("%s&seed=%d", endpoint, options.Seed)
@@ -59,7 +62,7 @@ func (c *PollinationsVideoClient) GenerateVideo(imageURL, prompt string, opts ..
 		return nil, fmt.Errorf("create request: %w", err)
 	}
 
-	if c.APIKey != "" && c.APIKey != "free" {
+	if c.APIKey != "" {
 		req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
 
@@ -97,10 +100,10 @@ func (c *PollinationsVideoClient) GenerateVideo(imageURL, prompt string, opts ..
 		return nil, fmt.Errorf("save file: %w", err)
 	}
 
-	// Return the relative path as VideoURL
+	// Return the relative path as VideoURL with forward slashes for web compatibility
 	return &VideoResult{
 		Status:    "succeeded",
-		VideoURL:  filepath.Join("videos", filename), // Using relative path
+		VideoURL:  "videos/" + filename,
 		Completed: true,
 	}, nil
 }

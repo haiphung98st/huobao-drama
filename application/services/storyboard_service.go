@@ -35,6 +35,37 @@ func NewStoryboardService(db *gorm.DB, cfg *config.Config, log *logger.Logger) *
 	}
 }
 
+func (s *StoryboardService) getDramaContextMaps(dramaID uint) (map[uint]string, map[uint]string) {
+	charMap := make(map[uint]string)
+	sceneMap := make(map[uint]string)
+
+	var characters []models.Character
+	if err := s.db.Where("drama_id = ?", dramaID).Find(&characters).Error; err == nil {
+		for _, c := range characters {
+			appearance := ""
+			if c.Appearance != nil && *c.Appearance != "" {
+				appearance = *c.Appearance
+			} else if c.Description != nil && *c.Description != "" {
+				appearance = *c.Description
+			}
+			if appearance != "" {
+				charMap[c.ID] = appearance
+			}
+		}
+	}
+
+	var scenes []models.Scene
+	if err := s.db.Where("drama_id = ?", dramaID).Find(&scenes).Error; err == nil {
+		for _, sc := range scenes {
+			if sc.Prompt != "" {
+				sceneMap[sc.ID] = sc.Prompt
+			}
+		}
+	}
+
+	return charMap, sceneMap
+}
+
 type Storyboard struct {
 	ShotNumber  int    `json:"shot_number"`
 	Title       string `json:"title"`        // 镜头标题
@@ -474,11 +505,13 @@ func (s *StoryboardService) processStoryboardGeneration(taskID, episodeID, model
 }
 
 // generateImagePrompt 生成专门用于图片生成的提示词（首帧静态画面）
-func (s *StoryboardService) generateImagePrompt(sb Storyboard) string {
+func (s *StoryboardService) generateImagePrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string) string {
 	var parts []string
 
-	// 1. 完整的场景背景描述
-	if sb.Location != "" {
+	// 1. 场景背景描述
+	if sb.SceneID != nil && sceneMap[*sb.SceneID] != "" {
+		parts = append(parts, sceneMap[*sb.SceneID])
+	} else if sb.Location != "" {
 		locationDesc := sb.Location
 		if sb.Time != "" {
 			locationDesc += ", " + sb.Time
@@ -486,7 +519,14 @@ func (s *StoryboardService) generateImagePrompt(sb Storyboard) string {
 		parts = append(parts, locationDesc)
 	}
 
-	// 2. 角色初始静态姿态（去除动作过程，只保留起始状态）
+	// 2. 角色外观描述
+	for _, charID := range sb.Characters {
+		if appearance, ok := charMap[charID]; ok && appearance != "" {
+			parts = append(parts, appearance)
+		}
+	}
+
+	// 3. 角色初始静态姿态
 	if sb.Action != "" {
 		initialPose := extractInitialPose(sb.Action)
 		if initialPose != "" {
@@ -494,12 +534,12 @@ func (s *StoryboardService) generateImagePrompt(sb Storyboard) string {
 		}
 	}
 
-	// 3. 情绪氛围
+	// 4. 情绪氛围
 	if sb.Emotion != "" {
 		parts = append(parts, sb.Emotion)
 	}
 
-	// 4. 动漫风格
+	// 5. 动漫风格
 	parts = append(parts, "anime style, first frame")
 
 	if len(parts) > 0 {
@@ -618,25 +658,44 @@ func extractCompositionType(shotType string) string {
 }
 
 // generateVideoPrompt 生成专门用于视频生成的提示词（包含运镜和动态元素）
-func (s *StoryboardService) generateVideoPrompt(sb Storyboard) string {
+func (s *StoryboardService) generateVideoPrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string) string {
 	var parts []string
 	videoRatio := "16:9"
-	// 1. 人物动作
+
+	// 1. 场景环境 (优先使用场景库中的Prompt)
+	if sb.SceneID != nil && sceneMap[*sb.SceneID] != "" {
+		parts = append(parts, fmt.Sprintf("Scene Context: %s", sceneMap[*sb.SceneID]))
+	} else if sb.Location != "" {
+		locationDesc := sb.Location
+		if sb.Time != "" {
+			locationDesc += ", " + sb.Time
+		}
+		parts = append(parts, fmt.Sprintf("Location: %s", locationDesc))
+	}
+
+	// 2. 角色外观 (增加一致性)
+	for _, charID := range sb.Characters {
+		if appearance, ok := charMap[charID]; ok && appearance != "" {
+			parts = append(parts, fmt.Sprintf("Character Appearance: %s", appearance))
+		}
+	}
+
+	// 3. 人物动作
 	if sb.Action != "" {
 		parts = append(parts, fmt.Sprintf("Action: %s", sb.Action))
 	}
 
-	// 2. 对话
+	// 4. 对话
 	if sb.Dialogue != "" {
 		parts = append(parts, fmt.Sprintf("Dialogue: %s", sb.Dialogue))
 	}
 
-	// 3. 镜头运动（视频特有）
+	// 5. 镜头运动
 	if sb.Movement != "" {
 		parts = append(parts, fmt.Sprintf("Camera movement: %s", sb.Movement))
 	}
 
-	// 4. 镜头类型和角度
+	// 6. 镜头类型和角度
 	if sb.ShotType != "" {
 		parts = append(parts, fmt.Sprintf("Shot type: %s", sb.ShotType))
 	}
@@ -644,21 +703,12 @@ func (s *StoryboardService) generateVideoPrompt(sb Storyboard) string {
 		parts = append(parts, fmt.Sprintf("Camera angle: %s", sb.Angle))
 	}
 
-	// 5. 场景环境
-	if sb.Location != "" {
-		locationDesc := sb.Location
-		if sb.Time != "" {
-			locationDesc += ", " + sb.Time
-		}
-		parts = append(parts, fmt.Sprintf("Scene: %s", locationDesc))
-	}
-
-	// 6. 环境氛围
+	// 7. 环境氛围
 	if sb.Atmosphere != "" {
 		parts = append(parts, fmt.Sprintf("Atmosphere: %s", sb.Atmosphere))
 	}
 
-	// 7. 情绪和结果
+	// 8. 情绪和结果
 	if sb.Emotion != "" {
 		parts = append(parts, fmt.Sprintf("Mood: %s", sb.Emotion))
 	}
@@ -666,7 +716,7 @@ func (s *StoryboardService) generateVideoPrompt(sb Storyboard) string {
 		parts = append(parts, fmt.Sprintf("Result: %s", sb.Result))
 	}
 
-	// 8. 音频元素
+	// 9. 音频元素
 	if sb.BgmPrompt != "" {
 		parts = append(parts, fmt.Sprintf("BGM: %s", sb.BgmPrompt))
 	}
@@ -674,7 +724,7 @@ func (s *StoryboardService) generateVideoPrompt(sb Storyboard) string {
 		parts = append(parts, fmt.Sprintf("Sound effects: %s", sb.SoundEffect))
 	}
 
-	// 9. 视频比例
+	// 10. 视频比例
 	parts = append(parts, fmt.Sprintf("=VideoRatio: %s", videoRatio))
 	if len(parts) > 0 {
 		return strings.Join(parts, ". ")
@@ -766,9 +816,12 @@ func (s *StoryboardService) saveStoryboards(episodeID string, storyboards []Stor
 			description := fmt.Sprintf("【镜头类型】%s\n【运镜】%s\n【动作】%s\n【对话】%s\n【结果】%s\n【情绪】%s",
 				sb.ShotType, sb.Movement, sb.Action, sb.Dialogue, sb.Result, sb.Emotion)
 
+			// 获取此剧集的背景和角色提示词
+			charMap, sceneMap := s.getDramaContextMaps(episode.DramaID)
+
 			// 生成两种专用提示词
-			imagePrompt := s.generateImagePrompt(sb) // 专用于图片生成
-			videoPrompt := s.generateVideoPrompt(sb) // 专用于视频生成
+			imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap) // 专用于图片生成
+			videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap) // 专用于视频生成
 
 			// 处理 dialogue 字段
 			var dialoguePtr *string
@@ -916,9 +969,14 @@ func (s *StoryboardService) CreateStoryboard(req *CreateStoryboardRequest) (*mod
 		sb.Title = *req.Title
 	}
 
+	// 获取此剧集的背景和角色提示词
+	var episode models.Episode
+	s.db.First(&episode, req.EpisodeID)
+	charMap, sceneMap := s.getDramaContextMaps(episode.DramaID)
+
 	// 生成提示词
-	imagePrompt := s.generateImagePrompt(sb)
-	videoPrompt := s.generateVideoPrompt(sb)
+	imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap)
+	videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap)
 
 	// 构建 description
 	desc := ""
