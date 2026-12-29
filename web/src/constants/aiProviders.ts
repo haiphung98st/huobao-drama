@@ -54,8 +54,20 @@ export const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
     { id: "openai", name: "OpenAI", models: ["dall-e-3", "dall-e-2"] },
     {
       id: "pollinations",
-      name: "🆓 Pollinations AI (Free)",
-      models: ["flux", "nanobanana-pro", "gpt-image", "seedream", "z-image-turbo"],
+      name: "🆓 Pollinations AI (Free & Ref-Image)",
+      models: [
+        "flux",
+        "black-forest-labs/flux-3-image-klein",
+        "qwen/qwen-image-2.1",
+        "meta/muse-image-2",
+        "black-forest-labs/flux-3-1-image",
+        "qwen/qwen-image-2.1-turbo",
+        "bytedance/seedream-5.0-flash",
+        "nanobanana-pro",
+        "gpt-image",
+        "seedream",
+        "z-image-turbo",
+      ],
     },
     {
       id: "aihorde",

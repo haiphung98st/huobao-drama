@@ -125,8 +125,10 @@ func (s *StoryboardService) UpdateStoryboard(storyboardID string, updates map[st
 
 	// 只重新生成video_prompt
 	// image_prompt不自动更新，因为可能对应多张已生成的帧图片
+	var drama models.Drama
+	_ = s.db.Select("style").First(&drama, storyboard.Episode.DramaID).Error
 	charMap, sceneMap := s.getDramaContextMaps(storyboard.Episode.DramaID)
-	videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap)
+	videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap, drama.Style)
 
 	updateData["video_prompt"] = videoPrompt
 

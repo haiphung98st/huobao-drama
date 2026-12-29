@@ -280,9 +280,9 @@ func (s *ImageGenerationService) ProcessImageGeneration(imageGenID uint) {
 
 	prompt += ", imageRatio:" + imageRatio
 
-	// 如果有参考图，在提示词末尾添加参考图一致性说明
+	// Add reference-image consistency instruction when reference images are provided.
 	if len(referenceImages) > 0 {
-		prompt += "\n\n**重要：**\n**必须严格**遵守参考图内的内容元素，保持场景和角色的**一致性**"
+		prompt += "\n\n**Important:**\n**Strictly follow** the visual elements from the reference images to maintain consistent characters, outfits, faces, and scene backgrounds."
 		s.log.Infow("Added reference image consistency instruction to prompt",
 			"id", imageGenID,
 			"reference_count", len(referenceImages))
@@ -534,7 +534,11 @@ func (s *ImageGenerationService) getImageClient(provider string) (image.ImageCli
 		endpoint = "/v1beta/models/{model}:generateContent"
 		return image.NewGeminiImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "pollinations":
-		return image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model), nil
+		c := image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model)
+		if s.localStorage != nil {
+			c.StorageDir = s.localStorage.GetAbsolutePath("")
+		}
+		return c, nil
 	case "aihorde":
 		return image.NewAIHordeImageClient(config.BaseURL, config.APIKey, model), nil
 	default:
@@ -596,7 +600,11 @@ func (s *ImageGenerationService) getImageClientWithModel(provider string, modelN
 		endpoint = "/v1beta/models/{model}:generateContent"
 		return image.NewGeminiImageClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	case "pollinations":
-		return image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model), nil
+		c := image.NewPollinationsImageClient(config.BaseURL, config.APIKey, model)
+		if s.localStorage != nil {
+			c.StorageDir = s.localStorage.GetAbsolutePath("")
+		}
+		return c, nil
 	case "aihorde":
 		return image.NewAIHordeImageClient(config.BaseURL, config.APIKey, model), nil
 	default:

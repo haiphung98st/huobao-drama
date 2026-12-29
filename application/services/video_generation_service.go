@@ -73,8 +73,9 @@ type GenerateVideoRequest struct {
 	AspectRatio  *string `json:"aspect_ratio"`
 	Style        *string `json:"style"`
 	MotionLevel  *int    `json:"motion_level"`
-	CameraMotion *string `json:"camera_motion"`
-	Seed         *int64  `json:"seed"`
+	CameraMotion  *string `json:"camera_motion"`
+	Seed          *int64  `json:"seed"`
+	GenerateAudio *bool   `json:"generate_audio"`
 }
 
 func (s *VideoGenerationService) GenerateVideo(request *GenerateVideoRequest) (*models.VideoGeneration, error) {
@@ -126,9 +127,10 @@ func (s *VideoGenerationService) GenerateVideo(request *GenerateVideoRequest) (*
 		AspectRatio:  request.AspectRatio,
 		Style:        request.Style,
 		MotionLevel:  request.MotionLevel,
-		CameraMotion: request.CameraMotion,
-		Seed:         request.Seed,
-		Status:       models.VideoStatusPending,
+		CameraMotion:  request.CameraMotion,
+		Seed:          request.Seed,
+		GenerateAudio: request.GenerateAudio,
+		Status:        models.VideoStatusPending,
 	}
 
 	// 根据参考图模式处理不同的参数
@@ -249,6 +251,9 @@ func (s *VideoGenerationService) ProcessVideoGeneration(videoGenID uint) {
 	}
 	if videoGen.Seed != nil {
 		opts = append(opts, video.WithSeed(*videoGen.Seed))
+	}
+	if videoGen.GenerateAudio != nil && *videoGen.GenerateAudio {
+		opts = append(opts, video.WithGenerateAudio(true))
 	}
 
 	// 根据参考图模式添加相应的选项，并将本地图片转换为base64

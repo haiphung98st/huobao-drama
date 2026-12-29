@@ -740,6 +740,16 @@
                       >
                     </div>
                   </div>
+
+                  <div class="param-row">
+                    <span class="param-label">Audio</span>
+                    <div style="flex: 1; display: flex; align-items: center; gap: 10px">
+                      <el-switch v-model="videoGenerateAudio" />
+                      <span style="font-size: 12px; color: var(--text-muted)">
+                        Enable native audio (for audio-capable models like heygen-video-1, happywan, ltx-2.5-fast, wan-3.0)
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- 选择参考图片 -->
@@ -2133,6 +2143,7 @@ const cropImageData = ref<ImageGeneration | null>(null);
 
 // 视频生成相关状态
 const videoDuration = ref(5); // 默认5秒，会根据镜头duration自动更新
+const videoGenerateAudio = ref(false);
 const selectedVideoFrameType = ref<FrameType>("first");
 const selectedImagesForVideo = ref<number[]>([]);
 const selectedLastImageForVideo = ref<number | null>(null);
@@ -3405,6 +3416,7 @@ const generateVideo = async () => {
         currentStoryboard.value.description ||
         "",
       duration: videoDuration.value,
+      generate_audio: videoGenerateAudio.value,
       provider: provider,
       model: selectedVideoModel.value,
       reference_mode: selectedReferenceMode.value,

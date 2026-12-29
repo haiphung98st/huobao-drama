@@ -16,6 +16,7 @@ func TestPollinationsVideoClientUploadsAndGenerates(t *testing.T) {
 	var gotRefs string
 	var gotDuration string
 	var gotAspect string
+	var gotAudio string
 	var uploadedFile bool
 
 	mediaServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -48,6 +49,7 @@ func TestPollinationsVideoClientUploadsAndGenerates(t *testing.T) {
 		gotRefs = q.Get("reference_images")
 		gotDuration = q.Get("duration")
 		gotAspect = q.Get("aspectRatio")
+		gotAudio = q.Get("audio")
 		w.Header().Set("Content-Type", "video/mp4")
 		w.Write([]byte("fake-pollinations-mp4"))
 	}))
@@ -63,6 +65,7 @@ func TestPollinationsVideoClientUploadsAndGenerates(t *testing.T) {
 		"sunset over ocean",
 		WithDuration(5),
 		WithAspectRatio("16:9"),
+		WithGenerateAudio(true),
 		WithReferenceImages([]string{"https://example.com/ref1.png"}),
 	)
 	if err != nil {
@@ -80,8 +83,8 @@ func TestPollinationsVideoClientUploadsAndGenerates(t *testing.T) {
 	if gotRefs != "https://example.com/ref1.png" {
 		t.Fatalf("unexpected reference_images param: %q", gotRefs)
 	}
-	if gotDuration != "5" || gotAspect != "16:9" {
-		t.Fatalf("unexpected duration/aspectRatio: %q / %q", gotDuration, gotAspect)
+	if gotDuration != "5" || gotAspect != "16:9" || gotAudio != "true" {
+		t.Fatalf("unexpected duration/aspectRatio/audio: %q / %q / %q", gotDuration, gotAspect, gotAudio)
 	}
 	if !res.Completed || !strings.HasPrefix(res.VideoURL, "videos/pollinations_") {
 		t.Fatalf("unexpected result: %+v", res)

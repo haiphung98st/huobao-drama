@@ -39,8 +39,9 @@ type VideoGeneration struct {
 	AspectRatio  *string `gorm:"type:varchar(20)" json:"aspect_ratio,omitempty"`
 	Style        *string `gorm:"type:varchar(100)" json:"style,omitempty"`
 	MotionLevel  *int    `json:"motion_level,omitempty"`
-	CameraMotion *string `gorm:"type:varchar(100)" json:"camera_motion,omitempty"`
-	Seed         *int64  `json:"seed,omitempty"`
+	CameraMotion  *string `gorm:"type:varchar(100)" json:"camera_motion,omitempty"`
+	Seed          *int64  `json:"seed,omitempty"`
+	GenerateAudio *bool   `json:"generate_audio,omitempty"`
 
 	VideoURL  *string `gorm:"type:varchar(1000)" json:"video_url,omitempty"`
 	MinioURL  *string `gorm:"type:varchar(1000)" json:"minio_url,omitempty"`

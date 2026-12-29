@@ -7,17 +7,21 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/drama-generator/backend/pkg/media"
 )
 
 // PollinationsImageClient implements ImageClient for the Pollinations AI image generation API.
-// API: GET https://gen.pollinations.ai/image/{prompt}?width=W&height=H&model=flux&key=API_KEY
-// Free API key available at https://enter.pollinations.ai
+// Supports text-to-image and reference-image generation (uploading local/base64 refs via media.pollinations.ai).
 type PollinationsImageClient struct {
-	BaseURL    string
-	APIKey     string
-	Model      string
-	HTTPClient *http.Client
+	BaseURL      string
+	MediaBaseURL string
+	APIKey       string
+	Model        string
+	StorageDir   string
+	HTTPClient   *http.Client
 }
 
 func NewPollinationsImageClient(baseURL, apiKey, model string) *PollinationsImageClient {
@@ -28,9 +32,10 @@ func NewPollinationsImageClient(baseURL, apiKey, model string) *PollinationsImag
 		model = "flux"
 	}
 	return &PollinationsImageClient{
-		BaseURL: baseURL,
-		APIKey:  apiKey,
-		Model:   model,
+		BaseURL:      strings.TrimRight(baseURL, "/"),
+		MediaBaseURL: media.DefaultPollinationsMediaBaseURL,
+		APIKey:       apiKey,
+		Model:        model,
 		HTTPClient: &http.Client{
 			Timeout: 5 * time.Minute,
 		},
@@ -52,7 +57,6 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 		model = options.Model
 	}
 
-	// Parse dimensions from Size string (e.g. "1920x1080") if Width/Height not set explicitly
 	if options.Size != "" && options.Width == 1280 && options.Height == 720 {
 		var w, h int
 		if _, err := fmt.Sscanf(options.Size, "%dx%d", &w, &h); err == nil && w > 0 && h > 0 {
@@ -61,7 +65,6 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 		}
 	}
 
-	// Build the URL: https://gen.pollinations.ai/image/{encoded_prompt}?width=W&height=H&model=M
 	encodedPrompt := url.PathEscape(prompt)
 	params := url.Values{}
 	params.Set("width", fmt.Sprintf("%d", options.Width))
@@ -73,9 +76,27 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 		params.Set("seed", fmt.Sprintf("%d", options.Seed))
 	}
 
+	// Upload reference images (up to 3) to Pollinations Media Storage for character/scene consistency.
+	if len(options.ReferenceImages) > 0 {
+		var refURLs []string
+		for _, ref := range options.ReferenceImages {
+			if ref == "" || len(refURLs) >= 3 {
+				continue
+			}
+			uploaded, err := media.EnsurePublicMediaURL(c.HTTPClient, c.MediaBaseURL, c.APIKey, c.StorageDir, ref)
+			if err != nil {
+				return nil, fmt.Errorf("upload reference image to Pollinations media storage: %w", err)
+			}
+			refURLs = append(refURLs, uploaded)
+		}
+		if len(refURLs) > 0 {
+			params.Set("image", strings.Join(refURLs, "|"))
+		}
+	}
+
 	imageURL := fmt.Sprintf("%s/image/%s?%s", c.BaseURL, encodedPrompt, params.Encode())
 
-	fmt.Printf("[Pollinations] Generating image with model %s (%dx%d)\n", model, options.Width, options.Height)
+	fmt.Printf("[Pollinations] Generating image with model %s (%dx%d, refs=%d)\n", model, options.Width, options.Height, len(options.ReferenceImages))
 
 	req, err := http.NewRequest("GET", imageURL, nil)
 	if err != nil {
@@ -85,7 +106,6 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 		req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
 
-	// Download the image directly — Pollinations returns the binary image
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("send request: %w", err)
@@ -97,7 +117,6 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 		return nil, fmt.Errorf("Pollinations API error (status %d): %s", resp.StatusCode, string(body))
 	}
 
-	// Save image to a temp file
 	tmpDir := os.TempDir()
 	tmpFile, err := os.CreateTemp(tmpDir, "pollinations-*.png")
 	if err != nil {
@@ -128,4 +147,3 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 func (c *PollinationsImageClient) GetTaskStatus(taskID string) (*ImageResult, error) {
 	return nil, fmt.Errorf("not supported for Pollinations AI (synchronous generation)")
 }
-

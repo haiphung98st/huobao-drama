@@ -394,11 +394,46 @@ func (s *StoryboardService) processStoryboardGeneration(taskID, episodeID, model
 	s.log.Infow("Storyboard generation completed", "task_id", taskID, "episode_id", episodeID)
 }
 
-// generateImagePrompt 生成专门用于图片生成的提示词（首帧静态画面）
-func (s *StoryboardService) generateImagePrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string) string {
+// generateImagePrompt builds a static first-frame image prompt.
+// Framing, character appearance, and action come BEFORE the scene background
+// to avoid empty-room frames and repetitive wide establishing shots.
+func (s *StoryboardService) generateImagePrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string, dramaStyle string) string {
 	var parts []string
 
-	// 1. 场景背景描述
+	// 1. Visual style from drama config (never hardcode unrelated style).
+	if strings.TrimSpace(dramaStyle) != "" {
+		parts = append(parts, fmt.Sprintf("%s style", strings.TrimSpace(dramaStyle)))
+	}
+
+	// 2. Shot framing & camera angle FIRST so close-ups/medium shots stay framed properly.
+	if sb.ShotType != "" {
+		parts = append(parts, sb.ShotType)
+	}
+	if sb.Angle != "" {
+		parts = append(parts, fmt.Sprintf("%s angle", sb.Angle))
+	}
+
+	// 3. Subject / character appearance (keeps outfit, age, and hairstyle consistent).
+	for _, charID := range sb.Characters {
+		if appearance, ok := charMap[charID]; ok && appearance != "" {
+			parts = append(parts, appearance)
+		}
+	}
+
+	// 4. Initial pose / action (so subjects are present in frame doing the action).
+	if sb.Action != "" {
+		initialPose := extractInitialPose(sb.Action)
+		if initialPose != "" {
+			parts = append(parts, initialPose)
+		}
+	}
+
+	// 5. Emotion / mood.
+	if sb.Emotion != "" {
+		parts = append(parts, sb.Emotion)
+	}
+
+	// 6. Scene background LAST (provides setting without hijacking composition).
 	if sb.SceneID != nil && sceneMap[*sb.SceneID] != "" {
 		parts = append(parts, sceneMap[*sb.SceneID])
 	} else if sb.Location != "" {
@@ -409,55 +444,32 @@ func (s *StoryboardService) generateImagePrompt(sb Storyboard, charMap map[uint]
 		parts = append(parts, locationDesc)
 	}
 
-	// 2. 角色外观描述
-	for _, charID := range sb.Characters {
-		if appearance, ok := charMap[charID]; ok && appearance != "" {
-			parts = append(parts, appearance)
-		}
-	}
-
-	// 3. 角色初始静态姿态
-	if sb.Action != "" {
-		initialPose := extractInitialPose(sb.Action)
-		if initialPose != "" {
-			parts = append(parts, initialPose)
-		}
-	}
-
-	// 4. 情绪氛围
-	if sb.Emotion != "" {
-		parts = append(parts, sb.Emotion)
-	}
-
-	// 5. 动漫风格
-	parts = append(parts, "anime style, first frame")
-
 	if len(parts) > 0 {
 		return strings.Join(parts, ", ")
 	}
-	return "anime scene"
+	return "cinematic film still, first frame"
 }
 
-// extractInitialPose 提取初始静态姿态（去除动作过程）
+// extractInitialPose trims transition phrases so the first-frame prompt captures the starting pose.
 func extractInitialPose(action string) string {
-	// 去除动作过程关键词，保留初始状态描述
 	processWords := []string{
 		"然后", "接着", "接下来", "随后", "紧接着",
 		"向下", "向上", "向前", "向后", "向左", "向右",
 		"开始", "继续", "逐渐", "慢慢", "快速", "突然", "猛然",
+		" and then ", " then ", " after that ", " before ", " slowly ", " suddenly ", " gradually ",
 	}
 
 	result := action
+	lower := strings.ToLower(result)
 	for _, word := range processWords {
-		if idx := strings.Index(result, word); idx > 0 {
-			// 在动作过程词之前截断
+		if idx := strings.Index(lower, word); idx > 0 {
 			result = result[:idx]
+			lower = lower[:idx]
 			break
 		}
 	}
 
-	// 清理末尾标点
-	result = strings.TrimRight(result, "，。,. ")
+	result = strings.TrimRight(result, "，。,. ;")
 	return strings.TrimSpace(result)
 }
 
@@ -547,12 +559,38 @@ func extractCompositionType(shotType string) string {
 	return comp
 }
 
-// generateVideoPrompt 生成专门用于视频生成的提示词（包含运镜和动态元素）
-func (s *StoryboardService) generateVideoPrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string) string {
+// generateVideoPrompt builds a motion-focused video generation prompt.
+func (s *StoryboardService) generateVideoPrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string, dramaStyle string) string {
 	var parts []string
 	videoRatio := "16:9"
 
-	// 1. 场景环境 (优先使用场景库中的Prompt)
+	if strings.TrimSpace(dramaStyle) != "" {
+		parts = append(parts, fmt.Sprintf("Style: %s", strings.TrimSpace(dramaStyle)))
+	}
+
+	if sb.ShotType != "" {
+		parts = append(parts, fmt.Sprintf("Shot type: %s", sb.ShotType))
+	}
+	if sb.Angle != "" {
+		parts = append(parts, fmt.Sprintf("Camera angle: %s", sb.Angle))
+	}
+	if sb.Movement != "" {
+		parts = append(parts, fmt.Sprintf("Camera movement: %s", sb.Movement))
+	}
+
+	for _, charID := range sb.Characters {
+		if appearance, ok := charMap[charID]; ok && appearance != "" {
+			parts = append(parts, fmt.Sprintf("Character Appearance: %s", appearance))
+		}
+	}
+
+	if sb.Action != "" {
+		parts = append(parts, fmt.Sprintf("Action: %s", sb.Action))
+	}
+	if sb.Dialogue != "" {
+		parts = append(parts, fmt.Sprintf("Dialogue: %s", sb.Dialogue))
+	}
+
 	if sb.SceneID != nil && sceneMap[*sb.SceneID] != "" {
 		parts = append(parts, fmt.Sprintf("Scene Context: %s", sceneMap[*sb.SceneID]))
 	} else if sb.Location != "" {
@@ -563,50 +601,15 @@ func (s *StoryboardService) generateVideoPrompt(sb Storyboard, charMap map[uint]
 		parts = append(parts, fmt.Sprintf("Location: %s", locationDesc))
 	}
 
-	// 2. 角色外观 (增加一致性)
-	for _, charID := range sb.Characters {
-		if appearance, ok := charMap[charID]; ok && appearance != "" {
-			parts = append(parts, fmt.Sprintf("Character Appearance: %s", appearance))
-		}
-	}
-
-	// 3. 人物动作
-	if sb.Action != "" {
-		parts = append(parts, fmt.Sprintf("Action: %s", sb.Action))
-	}
-
-	// 4. 对话
-	if sb.Dialogue != "" {
-		parts = append(parts, fmt.Sprintf("Dialogue: %s", sb.Dialogue))
-	}
-
-	// 5. 镜头运动
-	if sb.Movement != "" {
-		parts = append(parts, fmt.Sprintf("Camera movement: %s", sb.Movement))
-	}
-
-	// 6. 镜头类型和角度
-	if sb.ShotType != "" {
-		parts = append(parts, fmt.Sprintf("Shot type: %s", sb.ShotType))
-	}
-	if sb.Angle != "" {
-		parts = append(parts, fmt.Sprintf("Camera angle: %s", sb.Angle))
-	}
-
-	// 7. 环境氛围
 	if sb.Atmosphere != "" {
 		parts = append(parts, fmt.Sprintf("Atmosphere: %s", sb.Atmosphere))
 	}
-
-	// 8. 情绪和结果
 	if sb.Emotion != "" {
 		parts = append(parts, fmt.Sprintf("Mood: %s", sb.Emotion))
 	}
 	if sb.Result != "" {
 		parts = append(parts, fmt.Sprintf("Result: %s", sb.Result))
 	}
-
-	// 9. 音频元素
 	if sb.BgmPrompt != "" {
 		parts = append(parts, fmt.Sprintf("BGM: %s", sb.BgmPrompt))
 	}
@@ -614,12 +617,11 @@ func (s *StoryboardService) generateVideoPrompt(sb Storyboard, charMap map[uint]
 		parts = append(parts, fmt.Sprintf("Sound effects: %s", sb.SoundEffect))
 	}
 
-	// 10. 视频比例
 	parts = append(parts, fmt.Sprintf("=VideoRatio: %s", videoRatio))
 	if len(parts) > 0 {
 		return strings.Join(parts, ". ")
 	}
-	return "Anime style video scene"
+	return "Cinematic video scene"
 }
 
 func (s *StoryboardService) saveStoryboards(episodeID string, storyboards []Storyboard) error {
@@ -701,6 +703,8 @@ func (s *StoryboardService) saveStoryboards(episodeID string, storyboards []Stor
 		// AI会直接返回scene_id，不需要在这里做字符串匹配
 
 		// Load character and scene context once using tx to avoid SQLite write-lock deadlock.
+		var drama models.Drama
+		_ = tx.Select("style").First(&drama, episode.DramaID).Error
 		charMap, sceneMap := s.getDramaContextMapsWithDB(tx, episode.DramaID)
 
 		// 保存新的分镜头
@@ -710,8 +714,8 @@ func (s *StoryboardService) saveStoryboards(episodeID string, storyboards []Stor
 				sb.ShotType, sb.Movement, sb.Action, sb.Dialogue, sb.Result, sb.Emotion)
 
 			// 生成两种专用提示词
-			imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap) // 专用于图片生成
-			videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap) // 专用于视频生成
+			imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap, drama.Style) // 专用于图片生成
+			videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap, drama.Style) // 专用于视频生成
 
 			// 处理 dialogue 字段
 			var dialoguePtr *string
@@ -862,11 +866,13 @@ func (s *StoryboardService) CreateStoryboard(req *CreateStoryboardRequest) (*mod
 	// 获取此剧集的背景和角色提示词
 	var episode models.Episode
 	s.db.First(&episode, req.EpisodeID)
+	var drama models.Drama
+	_ = s.db.Select("style").First(&drama, episode.DramaID).Error
 	charMap, sceneMap := s.getDramaContextMaps(episode.DramaID)
 
 	// 生成提示词
-	imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap)
-	videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap)
+	imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap, drama.Style)
+	videoPrompt := s.generateVideoPrompt(sb, charMap, sceneMap, drama.Style)
 
 	// 构建 description
 	desc := ""

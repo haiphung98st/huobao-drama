@@ -39,6 +39,7 @@ type VideoOptions struct {
 	FirstFrameURL      string
 	LastFrameURL       string
 	ReferenceImageURLs []string
+	GenerateAudio      bool
 }
 
 type VideoOption func(*VideoOptions)
@@ -112,6 +113,12 @@ func WithLastFrame(url string) VideoOption {
 func WithReferenceImages(urls []string) VideoOption {
 	return func(o *VideoOptions) {
 		o.ReferenceImageURLs = urls
+	}
+}
+
+func WithGenerateAudio(enabled bool) VideoOption {
+	return func(o *VideoOptions) {
+		o.GenerateAudio = enabled
 	}
 }
 

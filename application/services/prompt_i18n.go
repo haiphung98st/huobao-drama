@@ -453,15 +453,21 @@ func (p *PromptI18n) GetCharacterExtractionPrompt(style string) string {
 Your task is to extract and organize detailed character settings for all characters appearing in the script based on the provided script content.
 
 Requirements:
-1. Extract all characters with names (ignore unnamed passersby or background characters)
-2. For each character, extract:
+1. Extract all named characters (ignore unnamed passersby or background extras).
+2. Keep "name" in the original script language; write "appearance", "personality", and "description" in **English** (do NOT output Chinese unless the script is Chinese).
+3. For each character, extract:
    - name: Character name
    - role: Character role (main/supporting/minor)
-   - appearance: Physical appearance description (150-300 words)
-   - personality: Personality traits (100-200 words)
-   - description: Background story and character relationships (100-200 words)
-3. Appearance must be detailed enough for AI image generation, including: gender, age, body type, facial features, hairstyle, clothing style, etc. but do not include any scene, background, environment information
-4. Main characters require more detailed descriptions, supporting characters can be simplified
+   - appearance: Consistent visual appearance sheet (120-250 words)
+   - personality: Personality traits (80-150 words)
+   - description: Background story and character relationships (80-150 words)
+4. **CRITICAL FOR VISUAL CONSISTENCY:** "appearance" MUST lock exact, repeatable visual details matching the script's cultural & historical setting (e.g., traditional Vietnamese village vs. modern city) and MUST explicitly specify:
+   - gender and exact age range (e.g., "elderly man around 70", "young man around 24")
+   - body build and distinctive facial features / expression
+   - fixed hairstyle and hair color (e.g., "short grey hair neatly tied back")
+   - **fixed exact clothing & colors** (top, bottom, footwear, belt/accessories — NEVER vague words like "simple clothes" or accidental modern outfits like t-shirts in historical stories!)
+   - NO scene, background, or lighting details in "appearance"
+5. Main characters need richer detail; supporting characters stay concise and unmistakable.
 - **Style Requirement**: %s
 - **Image Ratio**: %s
 Output Format:
