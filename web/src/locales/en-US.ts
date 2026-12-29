@@ -558,6 +558,7 @@ export default {
     soundEffectDescription: 'Sound effect description',
     durationSeconds: 'Duration (seconds)',
     emptyLibrary: 'Character library is empty, please generate or upload character images first',
+    addScene: 'Add Scene',
     textModelTip: 'Used to generate episode content, characters, scenes and other text',
     uploadFormatTip: 'Supports jpg/png formats, file size should not exceed 10MB',
     aiModelConfig: 'AI Model Configuration',

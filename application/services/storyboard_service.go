@@ -563,6 +563,9 @@ func extractCompositionType(shotType string) string {
 func (s *StoryboardService) generateVideoPrompt(sb Storyboard, charMap map[uint]string, sceneMap map[uint]string, dramaStyle string) string {
 	var parts []string
 	videoRatio := "16:9"
+	if strings.EqualFold(strings.TrimSpace(dramaStyle), "nha_be_tho") {
+		videoRatio = "9:16"
+	}
 
 	if strings.TrimSpace(dramaStyle) != "" {
 		parts = append(parts, fmt.Sprintf("Style: %s", strings.TrimSpace(dramaStyle)))

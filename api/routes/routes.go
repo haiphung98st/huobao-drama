@@ -54,6 +54,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	framePromptHandler := handlers2.NewFramePromptHandler(framePromptService, log)
 	audioExtractionHandler := handlers2.NewAudioExtractionHandler(log, cfg.Storage.LocalPath)
 	audioToolsHandler := handlers2.NewAudioToolsHandler(db, log, cfg.Storage.LocalPath)
+	oneClickHandler := handlers2.NewOneClickPipelineHandler(db, cfg, log, transferService, localStoragePtr, aiService, promptI18n, audioToolsHandler)
 	settingsHandler := handlers2.NewSettingsHandler(cfg, log)
 	propHandler := handlers2.NewPropHandler(db, cfg, log, aiService, imageGenService)
 
@@ -220,7 +221,15 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 			audio.GET("/subtitle/episode/:episode_id", audioToolsHandler.ExportEpisodeSRT)
 			audio.POST("/extract-last-frame", audioToolsHandler.ExtractLastFrame)
 			audio.POST("/mix-bgm", audioToolsHandler.MixBGM)
+			audio.POST("/check-waveform", audioToolsHandler.CheckWaveform)
 			audio.POST("/tts", audioToolsHandler.SynthesizeTTS)
+			audio.POST("/episode/:episode_id/voiceover", audioToolsHandler.GenerateEpisodeVoiceover)
+			audio.POST("/episode/:episode_id/auto-assemble", audioToolsHandler.AutoAssembleEpisode)
+		}
+
+		pipeline := api.Group("/pipeline")
+		{
+			pipeline.POST("/one-click", oneClickHandler.Start)
 		}
 
 		settings := api.Group("/settings")

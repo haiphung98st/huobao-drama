@@ -194,6 +194,33 @@ func (h *AudioToolsHandler) MixBGM(c *gin.Context) {
 	})
 }
 
+type CheckWaveformRequest struct {
+	VideoPath string `json:"video_path" binding:"required"`
+}
+
+// CheckWaveform inspects an exported MP4's audio stream for dropouts and loudness.
+// POST /api/v1/audio/check-waveform
+func (h *AudioToolsHandler) CheckWaveform(c *gin.Context) {
+	var req CheckWaveformRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
+
+	videoPath, err := h.resolveLocalPath(req.VideoPath)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	report, err := h.ffmpeg.CheckAudioWaveform(videoPath)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, report)
+}
+
 type SynthesizeTTSRequest struct {
 	Text    string  `json:"text" binding:"required"`
 	Voice   string  `json:"voice"`

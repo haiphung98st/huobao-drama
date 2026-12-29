@@ -658,6 +658,7 @@ export default {
     soundEffectDescription: 'Đùng đoàng, tiếng chó sủa',
     durationSeconds: 'Trường độ / s',
     emptyLibrary: 'Không có nhân vật đại diện, Hãy setup phía quản lý characters tổng',
+    addScene: 'Thêm bối cảnh',
     textModelTip: 'Cấu hình model xài ChatGPT / Claude hay Doubao text',
     uploadFormatTip: '.JPG hoặc .PNG (max 10Mb)',
     aiModelConfig: 'Xử lý Engine API',

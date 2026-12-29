@@ -63,10 +63,10 @@ export const characterLibraryAPI = {
     return request.put(`/characters/${characterId}/image`, { image_url: imageUrl })
   },
 
-  // 从角色库应用形象
-  applyFromLibrary(characterId: string, libraryItemId: string) {
+  // Apply character image & locked metadata from library (coerce ID to string for Go handler)
+  applyFromLibrary(characterId: string | number, libraryItemId: string | number) {
     return request.put(`/characters/${characterId}/image-from-library`, {
-      library_item_id: libraryItemId
+      library_item_id: String(libraryItemId)
     })
   },
 

@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"fmt"
 	"strconv"
+	"strings"
 
 	services2 "github.com/drama-generator/backend/application/services"
 	"github.com/drama-generator/backend/infrastructure/storage"
@@ -148,7 +150,7 @@ func (h *CharacterLibraryHandler) ApplyLibraryItemToCharacter(c *gin.Context) {
 	characterID := c.Param("id")
 
 	var req struct {
-		LibraryItemID string `json:"library_item_id" binding:"required"`
+		LibraryItemID interface{} `json:"library_item_id" binding:"required"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -156,7 +158,21 @@ func (h *CharacterLibraryHandler) ApplyLibraryItemToCharacter(c *gin.Context) {
 		return
 	}
 
-	if err := h.libraryService.ApplyLibraryItemToCharacter(characterID, req.LibraryItemID); err != nil {
+	var libraryItemID string
+	switch v := req.LibraryItemID.(type) {
+	case string:
+		libraryItemID = strings.TrimSpace(v)
+	case float64:
+		libraryItemID = strconv.FormatUint(uint64(v), 10)
+	default:
+		libraryItemID = strings.TrimSpace(fmt.Sprint(v))
+	}
+	if libraryItemID == "" {
+		response.BadRequest(c, "library_item_id is required")
+		return
+	}
+
+	if err := h.libraryService.ApplyLibraryItemToCharacter(characterID, libraryItemID); err != nil {
 		if err.Error() == "library item not found" {
 			response.NotFound(c, "Library item not found")
 			return

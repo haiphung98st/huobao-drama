@@ -73,3 +73,50 @@ func TestExtractLastFrameAndMixBGM(t *testing.T) {
 		t.Fatalf("expected mixed duration ~2.0s, got %.2fs (err=%v)", dur, err)
 	}
 }
+
+func TestCheckAudioWaveform(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg not installed")
+	}
+
+	tmp := t.TempDir()
+	fullAudio := filepath.Join(tmp, "full.mp4")
+	dropAudio := filepath.Join(tmp, "drop.mp4")
+
+	// Healthy clip: 2s full tone
+	cmd1 := exec.Command("ffmpeg",
+		"-f", "lavfi", "-i", "color=c=white:s=360x640:d=2:r=24",
+		"-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2",
+		"-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-y", fullAudio)
+	if out, err := cmd1.CombinedOutput(); err != nil {
+		t.Fatalf("create healthy clip: %v (%s)", err, string(out))
+	}
+
+	// Broken clip: 1s tone followed by 2s silence (mimics amix dropout bug)
+	cmd2 := exec.Command("ffmpeg",
+		"-f", "lavfi", "-i", "color=c=black:s=360x640:d=3:r=24",
+		"-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1",
+		"-af", "apad=whole_dur=3",
+		"-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "-y", dropAudio)
+	if out, err := cmd2.CombinedOutput(); err != nil {
+		t.Fatalf("create drop clip: %v (%s)", err, string(out))
+	}
+
+	ff := NewFFmpeg(logger.NewLogger(false))
+
+	r1, err := ff.CheckAudioWaveform(fullAudio)
+	if err != nil {
+		t.Fatalf("CheckAudioWaveform full failed: %v", err)
+	}
+	if !r1.Healthy || !r1.HasAudio || r1.HasTrailingDrop || r1.AudioCoveragePct < 90 {
+		t.Fatalf("expected healthy clip, got %+v", r1)
+	}
+
+	r2, err := ff.CheckAudioWaveform(dropAudio)
+	if err != nil {
+		t.Fatalf("CheckAudioWaveform drop failed: %v", err)
+	}
+	if r2.Healthy || !r2.HasTrailingDrop {
+		t.Fatalf("expected trailing dropout detected, got %+v", r2)
+	}
+}

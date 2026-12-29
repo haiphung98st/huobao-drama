@@ -761,7 +761,8 @@ func (p *PromptI18n) GetStylePrompt(style string) string {
 		"en": {
 			"realistic": `photorealistic cinematic film still, natural skin texture, realistic fabric and surface materials, 35mm lens, shallow depth of field, natural practical lighting, subtle film grain, true-to-life color grading`,
 			"cinematic_realistic": `photorealistic cinematic film still, natural skin texture, realistic fabric and surface materials, 35mm lens, shallow depth of field, natural practical lighting, subtle film grain, true-to-life color grading`,
-			"ghibli": `Studio Ghibli hand-painted watercolor aesthetic, soft warm cel-shading, delicate clean outlines, bright pastoral summer-afternoon light, blue-violet shadows, nostalgic breezy atmosphere`,
+			"nha_be_tho":          `clean 2D flat vector editorial cartoon for Vietnamese mom-and-baby TikTok video, warm dark-brown clean outlines (#4A3228), flat pastel colors, soft cel-shading, rosy cheeks, warm cozy home lighting, simple uncluttered background, vertical 9:16 framing`,
+			"ghibli":              `Studio Ghibli hand-painted watercolor aesthetic, soft warm cel-shading, delicate clean outlines, bright pastoral summer-afternoon light, blue-violet shadows, nostalgic breezy atmosphere`,
 			"guoman": `modern Eastern fantasy digital illustration, silky high-detail 2D painting, volumetric lighting, cool indigo vs warm golden-orange contrast, glowing ambient particles, flowing curved lines`,
 			"wasteland": `post-apocalyptic hard-edged comic line art, grainy retro print texture, muted dusty earth and rust palette with single bold red highlight, high-contrast side lighting, long dramatic shadows`,
 			"nostalgia": `1990s retro cel-shaded anime, visible film grain, subtle chromatic aberration, soft hand-drawn lines, muted pastel lavender and slate-blue dusk palette, diffuse glowing streetlights`,

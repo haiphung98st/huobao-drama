@@ -134,3 +134,87 @@ func (f *FFmpeg) MixBackgroundMusic(videoPath, bgmPath, outputPath string, bgmVo
 	}
 	return outputPath, nil
 }
+
+// AudioWaveformReport summarizes audio coverage and loudness across an exported MP4.
+type AudioWaveformReport struct {
+	HasAudio          bool      `json:"has_audio"`
+	DurationSec       float64   `json:"duration_sec"`
+	MeanVolumeDB      float64   `json:"mean_volume_db"`
+	MaxVolumeDB       float64   `json:"max_volume_db"`
+	SilenceSpansSec   []float64 `json:"silence_spans_sec,omitempty"`
+	TotalSilenceSec   float64   `json:"total_silence_sec"`
+	AudioCoveragePct  float64   `json:"audio_coverage_pct"`
+	HasLeadingSilence bool      `json:"has_leading_silence"`
+	HasTrailingDrop   bool      `json:"has_trailing_drop"`
+	Healthy           bool      `json:"healthy"`
+}
+
+// CheckAudioWaveform inspects an MP4's audio stream with volumedetect + silencedetect
+// to catch silent-after-2s dropouts or missing audio before publishing.
+func (f *FFmpeg) CheckAudioWaveform(videoPath string) (*AudioWaveformReport, error) {
+	dur, err := f.GetVideoDuration(videoPath)
+	if err != nil || dur <= 0 {
+		return nil, fmt.Errorf("get video duration: %w", err)
+	}
+
+	report := &AudioWaveformReport{
+		HasAudio:    f.hasAudioStream(videoPath),
+		DurationSec: dur,
+	}
+	if !report.HasAudio {
+		return report, nil
+	}
+
+	cmd := exec.Command("ffmpeg",
+		"-i", videoPath,
+		"-af", "silencedetect=noise=-45dB:d=0.5,volumedetect",
+		"-f", "null",
+		"-",
+	)
+	outputBytes, _ := cmd.CombinedOutput()
+	out := string(outputBytes)
+
+	var currentStart float64 = -1
+	for _, line := range strings.Split(out, "\n") {
+		if idx := strings.Index(line, "mean_volume:"); idx != -1 {
+			fmt.Sscanf(line[idx:], "mean_volume: %f dB", &report.MeanVolumeDB)
+		}
+		if idx := strings.Index(line, "max_volume:"); idx != -1 {
+			fmt.Sscanf(line[idx:], "max_volume: %f dB", &report.MaxVolumeDB)
+		}
+		if idx := strings.Index(line, "silence_start:"); idx != -1 {
+			var st float64
+			if _, err := fmt.Sscanf(line[idx:], "silence_start: %f", &st); err == nil {
+				currentStart = st
+				if st < 0.25 {
+					report.HasLeadingSilence = true
+				}
+			}
+		}
+		if idx := strings.Index(line, "silence_end:"); idx != -1 {
+			var en, sd float64
+			if _, err := fmt.Sscanf(line[idx:], "silence_end: %f | silence_duration: %f", &en, &sd); err == nil {
+				report.SilenceSpansSec = append(report.SilenceSpansSec, sd)
+				report.TotalSilenceSec += sd
+				if en >= dur-0.25 {
+					report.HasTrailingDrop = true
+				}
+				currentStart = -1
+			}
+		}
+	}
+	if currentStart >= 0 && currentStart < dur {
+		span := dur - currentStart
+		report.SilenceSpansSec = append(report.SilenceSpansSec, span)
+		report.TotalSilenceSec += span
+		report.HasTrailingDrop = true
+	}
+
+	active := dur - report.TotalSilenceSec
+	if active < 0 {
+		active = 0
+	}
+	report.AudioCoveragePct = (active / dur) * 100.0
+	report.Healthy = report.HasAudio && !report.HasTrailingDrop && report.AudioCoveragePct >= 70.0 && report.MaxVolumeDB > -35.0
+	return report, nil
+}

@@ -15,6 +15,16 @@
         </template>
         <template #right>
           <el-button
+            type="warning"
+            @click="oneClickVisible = true"
+            class="header-btn"
+          >
+            <el-icon>
+              <Film />
+            </el-icon>
+            <span class="btn-text">One-Click Video</span>
+          </el-button>
+          <el-button
             type="primary"
             @click="handleCreate"
             class="header-btn primary"
@@ -155,6 +165,9 @@
 
       <!-- Create Drama Dialog / Tạo mới短剧弹窗 -->
       <CreateDramaDialog v-model="createDialogVisible" @created="loadDramas" />
+
+      <!-- One-Click AI Video Studio Dialog -->
+      <OneClickVideoDialog v-model="oneClickVisible" @completed="loadDramas" />
     </div>
 
     <!-- Sticky Pagination / 吸底分页器 -->
@@ -218,9 +231,11 @@ import {
   CreateDramaDialog,
   EmptyState,
 } from "@/components/common";
+import OneClickVideoDialog from "@/components/common/OneClickVideoDialog.vue";
 
 const router = useRouter();
 const loading = ref(false);
+const oneClickVisible = ref(false);
 const dramas = ref<Drama[]>([]);
 const total = ref(0);
 

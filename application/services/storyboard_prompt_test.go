@@ -195,3 +195,19 @@ func TestCompactStyleAndVideoConstraintPrompts(t *testing.T) {
 		}
 	}
 }
+
+func TestNhaBeThoPresetAndVerticalRatio(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.App.Language = "en"
+	p := NewPromptI18n(cfg)
+	style := p.GetStylePrompt("nha_be_tho")
+	if !strings.Contains(style, "#4A3228") || !strings.Contains(style, "9:16") {
+		t.Fatalf("nha_be_tho style missing locked outline or 9:16 framing: %s", style)
+	}
+
+	svc := &StoryboardService{}
+	vp := svc.generateVideoPrompt(Storyboard{Action: "Mẹ Thỏ holds two baby bottles"}, nil, nil, "nha_be_tho")
+	if !strings.Contains(vp, "=VideoRatio: 9:16") {
+		t.Fatalf("expected vertical =VideoRatio: 9:16 for nha_be_tho, got: %s", vp)
+	}
+}
