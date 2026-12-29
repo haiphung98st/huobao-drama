@@ -309,17 +309,6 @@
                         />
                       </el-tooltip>
                       <el-tooltip
-                        content="Reuse existing scene image"
-                        placement="top"
-                      >
-                        <el-button
-                          size="small"
-                          @click="selectFromSceneLibrary(scene.id)"
-                          :icon="Picture"
-                          circle
-                        />
-                      </el-tooltip>
-                      <el-tooltip
                         :content="$t('tooltip.uploadImage')"
                         placement="top"
                       >
