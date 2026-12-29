@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -49,7 +50,7 @@ func (c *PollinationsVideoClient) GenerateVideo(imageURL, prompt string, opts ..
 	// Construct the URL: https://gen.pollinations.ai/video/{prompt}?model={model}
 	encodedPrompt := url.PathEscape(prompt)
 	endpoint := fmt.Sprintf("%s/video/%s?model=%s", c.BaseURL, encodedPrompt, model)
-	if imageURL != "" {
+	if strings.HasPrefix(imageURL, "http://") || strings.HasPrefix(imageURL, "https://") {
 		endpoint = fmt.Sprintf("%s&image=%s", endpoint, url.QueryEscape(imageURL))
 	}
 
@@ -62,7 +63,7 @@ func (c *PollinationsVideoClient) GenerateVideo(imageURL, prompt string, opts ..
 		return nil, fmt.Errorf("create request: %w", err)
 	}
 
-	if c.APIKey != "" {
+	if c.APIKey != "" && c.APIKey != "free" {
 		req.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
 
@@ -93,11 +94,15 @@ func (c *PollinationsVideoClient) GenerateVideo(imageURL, prompt string, opts ..
 	if err != nil {
 		return nil, fmt.Errorf("create file: %w", err)
 	}
-	defer outFile.Close()
 
-	_, err = io.Copy(outFile, resp.Body)
-	if err != nil {
+	if _, err = io.Copy(outFile, resp.Body); err != nil {
+		outFile.Close()
+		os.Remove(targetPath)
 		return nil, fmt.Errorf("save file: %w", err)
+	}
+	if err = outFile.Close(); err != nil {
+		os.Remove(targetPath)
+		return nil, fmt.Errorf("close file: %w", err)
 	}
 
 	// Return the relative path as VideoURL with forward slashes for web compatibility

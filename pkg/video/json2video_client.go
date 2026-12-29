@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -30,6 +32,7 @@ type JSON2VideoScene struct {
 
 type JSON2VideoElement struct {
 	Type     string `json:"type"`
+	Src      string `json:"src,omitempty"`
 	Text     string `json:"text,omitempty"`
 	Duration int    `json:"duration,omitempty"`
 	Style    string `json:"style,omitempty"`
@@ -69,20 +72,28 @@ func (c *JSON2VideoClient) GenerateVideo(imageURL, prompt string, opts ...VideoO
 		opt(options)
 	}
 
-	// Create a simple video with the prompt text
+	elements := make([]JSON2VideoElement, 0, 2)
+	if strings.HasPrefix(imageURL, "http://") || strings.HasPrefix(imageURL, "https://") {
+		elements = append(elements, JSON2VideoElement{
+			Type:     "image",
+			Src:      imageURL,
+			Duration: options.Duration,
+		})
+	}
+	elements = append(elements, JSON2VideoElement{
+		Type:     "text",
+		Text:     prompt,
+		Duration: options.Duration,
+		Style:    "subtitle",
+	})
+
+	// Create a video with optional image background and prompt subtitle
 	reqBody := JSON2VideoRequest{
 		Resolution: "720p",
 		Quality:    "high",
 		Scenes: []JSON2VideoScene{
 			{
-				Elements: []JSON2VideoElement{
-					{
-						Type:     "text",
-						Text:     prompt,
-						Duration: options.Duration,
-						Style:    "subtitle",
-					},
-				},
+				Elements: elements,
 			},
 		},
 	}
@@ -125,7 +136,7 @@ func (c *JSON2VideoClient) GenerateVideo(imageURL, prompt string, opts ...VideoO
 }
 
 func (c *JSON2VideoClient) GetTaskStatus(taskID string) (*VideoResult, error) {
-	endpoint := fmt.Sprintf("%s/project?project=%s", c.BaseURL, taskID)
+	endpoint := fmt.Sprintf("%s/project?project=%s", c.BaseURL, url.QueryEscape(taskID))
 	req, err := http.NewRequest("GET", endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
@@ -140,6 +151,10 @@ func (c *JSON2VideoClient) GetTaskStatus(taskID string) (*VideoResult, error) {
 	defer resp.Body.Close()
 
 	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(body))
+	}
+
 	var result JSON2VideoStatusResponse
 	if err := json.Unmarshal(body, &result); err != nil {
 		return nil, fmt.Errorf("parse response: %w", err)

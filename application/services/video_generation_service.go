@@ -3,6 +3,8 @@ package services
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -95,7 +97,19 @@ func (s *VideoGenerationService) GenerateVideo(request *GenerateVideoRequest) (*
 
 	provider := request.Provider
 	if provider == "" {
-		provider = "doubao"
+		if request.Model != "" {
+			if cfg, err := s.aiService.GetConfigForModel("video", request.Model); err == nil && cfg.Provider != "" {
+				provider = cfg.Provider
+			}
+		}
+		if provider == "" {
+			if cfg, err := s.aiService.GetDefaultConfig("video"); err == nil && cfg.Provider != "" {
+				provider = cfg.Provider
+			}
+		}
+		if provider == "" {
+			return nil, fmt.Errorf("no active video AI config found")
+		}
 	}
 
 	dramaID, _ := strconv.ParseUint(request.DramaID, 10, 32)
@@ -281,16 +295,26 @@ func (s *VideoGenerationService) ProcessVideoGeneration(videoGenID uint) {
 		}
 	}
 
-	// 构造imageURL参数（单图模式使用，其他模式传空字符串）
-	// 如果是本地图片，转换为base64
+	// Prepare imageURL parameter (only used in single-image mode).
+	// Some providers require public HTTP(S) URLs rather than base64 data URIs.
 	imageURL := ""
 	if videoGen.ImageURL != nil {
-		base64Image, err := s.convertImageToBase64(*videoGen.ImageURL)
-		if err != nil {
-			s.log.Warnw("Failed to convert image to base64, using original URL", "error", err)
-			imageURL = *videoGen.ImageURL
+		if providerUsesPublicImageURL(videoGen.Provider) {
+			if strings.HasPrefix(*videoGen.ImageURL, "http://") || strings.HasPrefix(*videoGen.ImageURL, "https://") {
+				imageURL = *videoGen.ImageURL
+			} else if s.localStorage != nil {
+				imageURL = s.localStorage.GetURL(strings.TrimPrefix(filepath.ToSlash(*videoGen.ImageURL), "/"))
+			} else {
+				imageURL = *videoGen.ImageURL
+			}
 		} else {
-			imageURL = base64Image
+			base64Image, err := s.convertImageToBase64(*videoGen.ImageURL)
+			if err != nil {
+				s.log.Warnw("Failed to convert image to base64, using original URL", "error", err)
+				imageURL = *videoGen.ImageURL
+			} else {
+				imageURL = base64Image
+			}
 		}
 	}
 
@@ -385,6 +409,8 @@ func (s *VideoGenerationService) pollTaskStatus(videoGenID uint, taskID string, 
 	// This prevents infinite polling if the task never completes
 	maxAttempts := 300
 	interval := 10 * time.Second
+	consecutiveErrors := 0
+	maxConsecutiveErrors := 10
 
 	for attempt := 0; attempt < maxAttempts; attempt++ {
 		// Sleep before each poll attempt to avoid overwhelming the API
@@ -406,15 +432,21 @@ func (s *VideoGenerationService) pollTaskStatus(videoGenID uint, taskID string, 
 		}
 
 		// Poll the video generation API for task status
-		// Continue polling on transient errors (network issues, temporary API failures)
-		// Only stop on permanent errors or task completion
 		result, err := client.GetTaskStatus(taskID)
 		if err != nil {
-			s.log.Errorw("Failed to get task status", "error", err, "task_id", taskID, "attempt", attempt+1)
-			// Continue polling on error - might be transient network issue
-			// Will eventually timeout after maxAttempts if error persists
+			consecutiveErrors++
+			s.log.Errorw("Failed to get task status", "error", err, "task_id", taskID, "attempt", attempt+1, "consecutive_errors", consecutiveErrors)
+			if isPermanentVideoError(err) {
+				s.updateVideoGenError(videoGenID, err.Error())
+				return
+			}
+			if consecutiveErrors >= maxConsecutiveErrors {
+				s.updateVideoGenError(videoGenID, fmt.Sprintf("polling stopped after %d consecutive errors: %v", consecutiveErrors, err))
+				return
+			}
 			continue
 		}
+		consecutiveErrors = 0
 
 		// Check if task completed successfully
 		// CRITICAL FIX: Validate that video URL exists when task is marked as completed
@@ -449,20 +481,40 @@ func (s *VideoGenerationService) pollTaskStatus(videoGenID uint, taskID string, 
 func (s *VideoGenerationService) completeVideoGeneration(videoGenID uint, videoURL string, duration *int, width *int, height *int, firstFrameURL *string) {
 	var localVideoPath *string
 
-	// 下载视频到本地存储并保存相对路径到数据库
+	// Handle videos already saved to local storage (e.g., Pollinations, Hugging Face)
+	// vs remote HTTP(S) URLs that need to be downloaded.
 	if s.localStorage != nil && videoURL != "" {
-		downloadResult, err := s.localStorage.DownloadFromURLWithPath(videoURL, "videos")
-		if err != nil {
-			s.log.Warnw("Failed to download video to local storage",
-				"error", err,
-				"id", videoGenID,
-				"original_url", videoURL)
+		if strings.HasPrefix(videoURL, "http://") || strings.HasPrefix(videoURL, "https://") {
+			downloadResult, err := s.localStorage.DownloadFromURLWithPath(videoURL, "videos")
+			if err != nil {
+				s.log.Warnw("Failed to download video to local storage",
+					"error", err,
+					"id", videoGenID,
+					"original_url", videoURL)
+			} else {
+				relPath := filepath.ToSlash(downloadResult.RelativePath)
+				localVideoPath = &relPath
+				s.log.Infow("Video downloaded to local storage",
+					"id", videoGenID,
+					"original_url", videoURL,
+					"local_path", relPath)
+			}
 		} else {
-			localVideoPath = &downloadResult.RelativePath
-			s.log.Infow("Video downloaded to local storage",
-				"id", videoGenID,
-				"original_url", videoURL,
-				"local_path", downloadResult.RelativePath)
+			relPath := strings.TrimPrefix(filepath.ToSlash(strings.TrimPrefix(videoURL, "file://")), "/")
+			absPath := s.localStorage.GetAbsolutePath(relPath)
+			if _, err := os.Stat(absPath); err == nil {
+				localVideoPath = &relPath
+				videoURL = s.localStorage.GetURL(relPath)
+				s.log.Infow("Using locally saved video",
+					"id", videoGenID,
+					"local_path", relPath,
+					"video_url", videoURL)
+			} else {
+				s.log.Warnw("Local video file not found",
+					"error", err,
+					"id", videoGenID,
+					"path", absPath)
+			}
 		}
 	}
 
@@ -623,28 +675,36 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 		model = config.Model[0]
 	}
 
-	// 根据配置中的 provider 创建对应的客户端
-	var endpoint string
-	var queryEndpoint string
+	// Respect endpoints configured in DB when provided.
+	endpoint := config.Endpoint
+	queryEndpoint := config.QueryEndpoint
 
 	switch config.Provider {
 	case "chatfire":
-		endpoint = "/video/generations"
-		queryEndpoint = "/video/task/{taskId}"
+		if endpoint == "" {
+			endpoint = "/video/generations"
+		}
+		if queryEndpoint == "" {
+			queryEndpoint = "/video/task/{taskId}"
+		}
 		return video.NewChatfireClient(baseURL, apiKey, model, endpoint, queryEndpoint), nil
 	case "doubao", "volcengine", "volces":
-		endpoint = "/contents/generations/tasks"
-		queryEndpoint = "/contents/generations/tasks/{taskId}"
+		if endpoint == "" {
+			endpoint = "/contents/generations/tasks"
+		}
+		if queryEndpoint == "" {
+			queryEndpoint = "/contents/generations/tasks/{taskId}"
+		}
 		return video.NewVolcesArkClient(baseURL, apiKey, model, endpoint, queryEndpoint), nil
 	case "openai":
-		// OpenAI Sora 使用 /v1/videos 端点
 		return video.NewOpenAISoraClient(baseURL, apiKey, model), nil
 	case "runway":
 		return video.NewRunwayClient(baseURL, apiKey, model), nil
+	case "pika":
+		return video.NewPikaClient(baseURL, apiKey, model), nil
 	case "minimax":
 		return video.NewMinimaxClient(baseURL, apiKey, model), nil
 	case "pollinations":
-		// Pollinations video client needs the base storage path to save temporary downloads
 		storagePath := s.localStorage.GetAbsolutePath("")
 		return video.NewPollinationsVideoClient(baseURL, apiKey, model, storagePath), nil
 	case "huggingface":
@@ -652,8 +712,30 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 	case "json2video":
 		return video.NewJSON2VideoClient(baseURL, apiKey, model), nil
 	default:
-		return nil, fmt.Errorf("unsupported video provider: %s", provider)
+		return nil, fmt.Errorf("unsupported video provider: %s", config.Provider)
 	}
+}
+
+func providerUsesPublicImageURL(provider string) bool {
+	switch provider {
+	case "pollinations", "json2video", "huggingface":
+		return true
+	default:
+		return false
+	}
+}
+
+func isPermanentVideoError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	for _, code := range []string{"status 400", "status 401", "status 402", "status 403", "status 404", "status 422", "not supported"} {
+		if strings.Contains(msg, code) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *VideoGenerationService) RecoverPendingTasks() {
@@ -745,7 +827,6 @@ func (s *VideoGenerationService) GenerateVideoFromImage(imageGenID uint) (*model
 		ImageGenID:   &imageGenID,
 		ImageURL:     *imageGen.ImageURL,
 		Prompt:       imageGen.Prompt,
-		Provider:     "doubao",
 		Duration:     duration,
 	}
 

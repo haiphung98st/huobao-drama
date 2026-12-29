@@ -195,17 +195,33 @@ func (c *AIHordeImageClient) GenerateImage(prompt string, opts ...ImageOption) (
 	maxAttempts := 120 // Up to 10 minutes with 5s intervals
 	pollInterval := 5 * time.Second
 
+	pollClient := &http.Client{Timeout: 30 * time.Second}
+	downloadClient := &http.Client{Timeout: 2 * time.Minute}
+
 	for i := 0; i < maxAttempts; i++ {
 		time.Sleep(pollInterval)
 
-		statusResp, err := http.Get(statusURL)
+		statusReq, err := http.NewRequest("GET", statusURL, nil)
+		if err != nil {
+			fmt.Printf("[AI Horde] Create poll request error: %v\n", err)
+			continue
+		}
+		statusReq.Header.Set("Client-Agent", "huobao-drama:1.0:github.com/chatfire-AI/huobao-drama")
+
+		statusResp, err := pollClient.Do(statusReq)
 		if err != nil {
 			fmt.Printf("[AI Horde] Poll error: %v\n", err)
 			continue
 		}
 
 		statusBody, _ := io.ReadAll(statusResp.Body)
+		statusCode := statusResp.StatusCode
 		statusResp.Body.Close()
+
+		if statusCode != http.StatusOK {
+			fmt.Printf("[AI Horde] Poll HTTP %d: %s\n", statusCode, string(statusBody))
+			continue
+		}
 
 		var status aiHordeStatusResponse
 		if err := json.Unmarshal(statusBody, &status); err != nil {
@@ -231,21 +247,31 @@ func (c *AIHordeImageClient) GenerateImage(prompt string, opts ...ImageOption) (
 		fmt.Printf("[AI Horde] Generation complete! Image: %s\n", imageURL)
 
 		// Download image to temp file
-		imgResp, err := http.Get(imageURL)
+		imgResp, err := downloadClient.Get(imageURL)
 		if err != nil {
 			return nil, fmt.Errorf("download generated image: %w", err)
 		}
 		defer imgResp.Body.Close()
+
+		if imgResp.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(imgResp.Body)
+			return nil, fmt.Errorf("download generated image failed (status %d): %s", imgResp.StatusCode, string(body))
+		}
 
 		tmpDir := os.TempDir()
 		tmpFile, err := os.CreateTemp(tmpDir, "aihorde-*.png")
 		if err != nil {
 			return nil, fmt.Errorf("create temp file: %w", err)
 		}
-		defer tmpFile.Close()
 
 		if _, err := io.Copy(tmpFile, imgResp.Body); err != nil {
+			tmpFile.Close()
+			os.Remove(tmpFile.Name())
 			return nil, fmt.Errorf("save image: %w", err)
+		}
+		if err := tmpFile.Close(); err != nil {
+			os.Remove(tmpFile.Name())
+			return nil, fmt.Errorf("close temp file: %w", err)
 		}
 
 		absPath, _ := filepath.Abs(tmpFile.Name())

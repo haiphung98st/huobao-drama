@@ -183,6 +183,7 @@ import {
 import { Plus, ArrowLeft } from "@element-plus/icons-vue";
 import { aiAPI } from "@/api/ai";
 import { PageHeader } from "@/components/common";
+import { providerConfigs } from "@/constants/aiProviders";
 import type {
   AIServiceConfig,
   AIServiceType,
@@ -216,83 +217,7 @@ const form = reactive<
   is_active: true,
 });
 
-// Nhà cung cấp和Mô hình配置
-interface ProviderConfig {
-  id: string;
-  name: string;
-  models: string[];
-  disabled?: boolean;
-}
-
-const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
-  text: [
-    {
-      id: "openai",
-      name: "OpenAI",
-      models: ["gpt-5.2", "gemini-3-flash-preview"],
-    },
-    {
-      id: "chatfire",
-      name: "Chatfire",
-      models: [
-        "gemini-3-flash-preview",
-        "claude-sonnet-4-5-20250929",
-        "doubao-seed-1-8-251228",
-      ],
-    },
-    {
-      id: "gemini",
-      name: "Google Gemini",
-      models: ["gemini-2.5-pro", "gemini-3-flash-preview"],
-    },
-  ],
-  image: [
-    {
-      id: "volcengine",
-      name: "VolcEngine (Doubao)",
-      models: ["doubao-seedream-4-5-251128", "doubao-seedream-4-0-250828"],
-    },
-    {
-      id: "chatfire",
-      name: "Chatfire",
-      models: ["doubao-seedream-4-5-251128", "nano-banana-pro"],
-    },
-    {
-      id: "gemini",
-      name: "Google Gemini",
-      models: ["gemini-3-pro-image-preview"],
-    },
-    { id: "openai", name: "OpenAI", models: ["dall-e-3", "dall-e-2"] },
-  ],
-  video: [
-    {
-      id: "volces",
-      name: "VolcEngine (Doubao)",
-      models: [
-        "doubao-seedance-1-5-pro-251215",
-        "doubao-seedance-1-0-lite-i2v-250428",
-        "doubao-seedance-1-0-lite-t2v-250428",
-        "doubao-seedance-1-0-pro-250528",
-        "doubao-seedance-1-0-pro-fast-251015",
-      ],
-    },
-    {
-      id: "chatfire",
-      name: "Chatfire",
-      models: [
-        "doubao-seedance-1-5-pro-251215",
-        "doubao-seedance-1-0-lite-i2v-250428",
-        "doubao-seedance-1-0-lite-t2v-250428",
-        "doubao-seedance-1-0-pro-250528",
-        "doubao-seedance-1-0-pro-fast-251015",
-        "sora-2",
-        "sora-2-pro",
-      ],
-    },
-    { id: "openai", name: "OpenAI", models: ["sora-2", "sora-2-pro"] },
-    //    { id: 'minimax', name: 'MiniMax', models: ['MiniMax-Hailuo-2.3', 'MiniMax-Hailuo-2.3-Fast', 'MiniMax-Hailuo-02'] }
-  ],
-};
+// Provider & model configurations imported from @/constants/aiProviders
 
 // 当前可用的Nhà cung cấp列表（只显示有激活配置的）
 const availableProviders = computed(() => {

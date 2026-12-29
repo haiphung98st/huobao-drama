@@ -2159,6 +2159,7 @@ const loadingMerges = ref(false);
 interface VideoModelCapability {
   id: string;
   name: string;
+  provider?: string;
   supportMultipleImages: boolean; // 支持多张图片
   supportFirstLastFrame: boolean; // 支持首尾帧
   supportSingleImage: boolean; // 支持单图
@@ -2264,33 +2265,46 @@ const defaultModelCapabilities: Record<
   },
 };
 
-// 从模型名称提取provider
+// 从模型名称提取provider（仅作为缺少 config.provider 时的后备）
 const extractProviderFromModel = (modelName: string): string => {
+  const lower = modelName.toLowerCase();
   if (modelName.startsWith("doubao-") || modelName.startsWith("seedance")) {
     return "doubao";
   }
-  if (modelName.startsWith("runway")) {
+  if (lower.startsWith("runway")) {
     return "runway";
   }
-  if (modelName.startsWith("pika")) {
+  if (lower.startsWith("pika")) {
     return "pika";
   }
   if (
     modelName.startsWith("MiniMax-") ||
-    modelName.toLowerCase().startsWith("minimax") ||
-    modelName.startsWith("hailuo")
+    lower.startsWith("minimax") ||
+    lower.startsWith("hailuo")
   ) {
     return "minimax";
   }
-  if (modelName.startsWith("sora")) {
+  if (lower.startsWith("sora")) {
     return "openai";
   }
-  if (modelName.startsWith("kling")) {
+  if (lower.startsWith("kling")) {
     return "kling";
   }
+  if (
+    lower.startsWith("wan") ||
+    lower.startsWith("ltx") ||
+    lower.startsWith("nova-reel") ||
+    lower === "p-video" ||
+    lower.startsWith("grok-video") ||
+    lower === "veo"
+  ) {
+    return "pollinations";
+  }
+  if (lower.includes("/")) {
+    return "huggingface";
+  }
 
-  // 默认返回doubao
-  return "doubao";
+  return "";
 };
 
 // 加载视频AI配置
@@ -2301,7 +2315,7 @@ const loadVideoModels = async () => {
     // 只显示启用的配置
     const activeConfigs = configs.filter((c) => c.is_active);
 
-    // 展开模型列表并去重
+    // 展开模型列表并保留真实的 provider
     const allModels = activeConfigs
       .flatMap((config) => {
         const models = Array.isArray(config.model)
@@ -2309,20 +2323,22 @@ const loadVideoModels = async () => {
           : [config.model];
         return models.map((modelName) => ({
           modelName,
+          provider: config.provider || "",
           configName: config.name,
           priority: config.priority || 0,
         }));
       })
       .sort((a, b) => b.priority - a.priority);
 
-    // 按模型名称去重
+    // 按模型名称去重，保留优先级最高配置的 provider
     const modelMap = new Map<
       string,
-      { configName: string; priority: number }
+      { provider: string; configName: string; priority: number }
     >();
     allModels.forEach((model) => {
       if (!modelMap.has(model.modelName)) {
         modelMap.set(model.modelName, {
+          provider: model.provider,
           configName: model.configName,
           priority: model.priority,
         });
@@ -2330,8 +2346,8 @@ const loadVideoModels = async () => {
     });
 
     // 构建模型能力列表
-    videoModelCapabilities.value = Array.from(modelMap.keys()).map(
-      (modelName) => {
+    videoModelCapabilities.value = Array.from(modelMap.entries()).map(
+      ([modelName, meta]) => {
         const capability = defaultModelCapabilities[modelName] || {
           supportSingleImage: true,
           supportMultipleImages: false,
@@ -2343,6 +2359,7 @@ const loadVideoModels = async () => {
         return {
           id: modelName,
           name: modelName,
+          provider: meta.provider,
           ...capability,
         };
       },
@@ -3349,8 +3366,13 @@ const generateVideo = async () => {
 
   generatingVideo.value = true;
   try {
-    // 从模型名称提取正确的provider
-    const provider = extractProviderFromModel(selectedVideoModel.value);
+    // Prefer provider from the active AI config; fall back to model-name heuristic only if missing
+    const selectedCapability = videoModelCapabilities.value.find(
+      (m) => m.id === selectedVideoModel.value,
+    );
+    const provider =
+      selectedCapability?.provider ||
+      extractProviderFromModel(selectedVideoModel.value);
 
     // 构建请求参数
     const requestParams: any = {

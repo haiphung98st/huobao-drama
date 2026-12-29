@@ -107,12 +107,6 @@ func (s *VideoMergeService) processMergeVideo(mergeID uint) {
 
 	s.db.Model(&videoMerge).Update("status", models.VideoMergeStatusProcessing)
 
-	client, err := s.getVideoClient(videoMerge.Provider)
-	if err != nil {
-		s.updateMergeError(mergeID, err.Error())
-		return
-	}
-
 	// 解析场景列表
 	var scenes []models.SceneClip
 	if err := json.Unmarshal(videoMerge.Scenes, &scenes); err != nil {
@@ -120,26 +114,17 @@ func (s *VideoMergeService) processMergeVideo(mergeID uint) {
 		return
 	}
 
-	// 调用视频合并API
-	result, err := s.mergeVideoClips(client, scenes)
+	// Merge video clips locally with FFmpeg (no AI video provider client required).
+	result, err := s.mergeVideoClips(scenes)
 	if err != nil {
 		s.updateMergeError(mergeID, err.Error())
-		return
-	}
-
-	if !result.Completed {
-		s.db.Model(&videoMerge).Updates(map[string]interface{}{
-			"status":  models.VideoMergeStatusProcessing,
-			"task_id": result.TaskID,
-		})
-		go s.pollMergeStatus(mergeID, client, result.TaskID)
 		return
 	}
 
 	s.completeMerge(mergeID, result)
 }
 
-func (s *VideoMergeService) mergeVideoClips(client video.VideoClient, scenes []models.SceneClip) (*video.VideoResult, error) {
+func (s *VideoMergeService) mergeVideoClips(scenes []models.SceneClip) (*video.VideoResult, error) {
 	if len(scenes) == 0 {
 		return nil, fmt.Errorf("no scenes to merge")
 	}
@@ -216,33 +201,6 @@ func (s *VideoMergeService) mergeVideoClips(client video.VideoClient, scenes []m
 	return result, nil
 }
 
-func (s *VideoMergeService) pollMergeStatus(mergeID uint, client video.VideoClient, taskID string) {
-	maxAttempts := 240
-	pollInterval := 5 * time.Second
-
-	for i := 0; i < maxAttempts; i++ {
-		time.Sleep(pollInterval)
-
-		result, err := client.GetTaskStatus(taskID)
-		if err != nil {
-			s.log.Errorw("Failed to get merge task status", "error", err, "task_id", taskID)
-			continue
-		}
-
-		if result.Completed {
-			s.completeMerge(mergeID, result)
-			return
-		}
-
-		if result.Error != "" {
-			s.updateMergeError(mergeID, result.Error)
-			return
-		}
-	}
-
-	s.updateMergeError(mergeID, "timeout: video merge took too long")
-}
-
 func (s *VideoMergeService) completeMerge(mergeID uint, result *video.VideoResult) {
 	now := time.Now()
 
@@ -288,46 +246,6 @@ func (s *VideoMergeService) updateMergeError(mergeID uint, errorMsg string) {
 		"error_msg": errorMsg,
 	})
 	s.log.Errorw("Video merge failed", "id", mergeID, "error", errorMsg)
-}
-
-func (s *VideoMergeService) getVideoClient(provider string) (video.VideoClient, error) {
-	config, err := s.aiService.GetDefaultConfig("video")
-	if err != nil {
-		return nil, fmt.Errorf("failed to get video config: %w", err)
-	}
-
-	// 使用第一个模型
-	model := ""
-	if len(config.Model) > 0 {
-		model = config.Model[0]
-	}
-
-	// 根据配置中的 provider 创建对应的客户端
-	var endpoint string
-	var queryEndpoint string
-
-	switch config.Provider {
-	case "runway":
-		return video.NewRunwayClient(config.BaseURL, config.APIKey, model), nil
-	case "pika":
-		return video.NewPikaClient(config.BaseURL, config.APIKey, model), nil
-	case "openai", "sora":
-		return video.NewOpenAISoraClient(config.BaseURL, config.APIKey, model), nil
-	case "minimax":
-		return video.NewMinimaxClient(config.BaseURL, config.APIKey, model), nil
-	case "chatfire":
-		endpoint = "/video/generations"
-		queryEndpoint = "/video/task/{taskId}"
-		return video.NewChatfireClient(config.BaseURL, config.APIKey, model, endpoint, queryEndpoint), nil
-	case "doubao", "volces", "ark":
-		endpoint = "/contents/generations/tasks"
-		queryEndpoint = "/generations/tasks/{taskId}"
-		return video.NewVolcesArkClient(config.BaseURL, config.APIKey, model, endpoint, queryEndpoint), nil
-	default:
-		endpoint = "/contents/generations/tasks"
-		queryEndpoint = "/generations/tasks/{taskId}"
-		return video.NewVolcesArkClient(config.BaseURL, config.APIKey, model, endpoint, queryEndpoint), nil
-	}
 }
 
 func (s *VideoMergeService) GetMerge(mergeID uint) (*models.VideoMerge, error) {

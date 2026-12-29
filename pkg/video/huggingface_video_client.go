@@ -57,7 +57,7 @@ func (c *HuggingFaceVideoClient) GenerateVideo(imageURL, prompt string, opts ...
 		model = "genmo/mochi-1-preview"
 	}
 
-	// HF API: POST https://api-inference.huggingface.co/models/{model}
+	// HF Router API: POST https://router.huggingface.co/hf-inference/models/{model}
 	endpoint := fmt.Sprintf("%s/%s", c.BaseURL, model)
 	
 	reqBody := HuggingFaceRequest{
@@ -108,14 +108,19 @@ func (c *HuggingFaceVideoClient) GenerateVideo(imageURL, prompt string, opts ...
 	if err != nil {
 		return nil, fmt.Errorf("create file: %w", err)
 	}
-	defer out.Close()
 
 	if _, err := io.Copy(out, resp.Body); err != nil {
+		out.Close()
+		os.Remove(targetPath)
 		return nil, fmt.Errorf("save video: %w", err)
 	}
+	if err := out.Close(); err != nil {
+		os.Remove(targetPath)
+		return nil, fmt.Errorf("close video: %w", err)
+	}
 
-	// Relative path for database
-	relativePath := filepath.Join("videos", filename)
+	// Relative path with forward slashes for web compatibility
+	relativePath := "videos/" + filename
 
 	return &VideoResult{
 		Status:    "completed",
