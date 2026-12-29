@@ -234,10 +234,48 @@ func (s *VideoMergeService) completeMerge(mergeID uint, result *video.VideoResul
 			"status":    "completed",
 			"video_url": finalVideoURL,
 		})
+		s.exportEpisodeSRT(videoMerge.EpisodeID, finalVideoURL)
 		s.log.Infow("Episode finalized", "episode_id", videoMerge.EpisodeID, "video_url", finalVideoURL)
 	}
 
 	s.log.Infow("Video merge completed", "id", mergeID, "url", finalVideoURL)
+}
+
+// exportEpisodeSRT writes an accompanying .srt subtitle file next to the merged video
+// when any storyboard in the episode contains dialogue.
+func (s *VideoMergeService) exportEpisodeSRT(episodeID uint, mergedRelPath string) {
+	var storyboards []models.Storyboard
+	if err := s.db.Where("episode_id = ?", episodeID).Order("storyboard_number ASC").Find(&storyboards).Error; err != nil {
+		return
+	}
+	var entries []ffmpeg.SubtitleEntry
+	cursor := 0.0
+	for _, sb := range storyboards {
+		dur := float64(sb.Duration)
+		if dur <= 0 {
+			dur = 5.0
+		}
+		if sb.Dialogue != nil && *sb.Dialogue != "" {
+			entries = append(entries, ffmpeg.SubtitleEntry{
+				StartSec: cursor,
+				EndSec:   cursor + dur,
+				Text:     *sb.Dialogue,
+			})
+		}
+		cursor += dur
+	}
+	if len(entries) == 0 {
+		return
+	}
+	srtContent := ffmpeg.BuildSRT(entries)
+	base := filepath.Base(mergedRelPath)
+	srtName := base[:len(base)-len(filepath.Ext(base))] + ".srt"
+	srtPath := filepath.Join(s.storagePath, "videos", "merged", srtName)
+	if err := os.WriteFile(srtPath, []byte(srtContent), 0644); err != nil {
+		s.log.Warnw("Failed to write merged SRT file", "error", err, "path", srtPath)
+		return
+	}
+	s.log.Infow("Exported SRT subtitle file", "episode_id", episodeID, "path", srtPath, "cues", len(entries))
 }
 
 func (s *VideoMergeService) updateMergeError(mergeID uint, errorMsg string) {
@@ -530,14 +568,14 @@ func (s *VideoMergeService) FinalizeEpisode(episodeID string, timelineData *Fina
 	}
 
 	// 创建视频合成任务
-	title := fmt.Sprintf("%s - 第%d集", episode.Drama.Title, episode.EpisodeNum)
+	title := fmt.Sprintf("%s - Episode %d", episode.Drama.Title, episode.EpisodeNum)
 
 	finalReq := &MergeVideoRequest{
 		EpisodeID: episodeID,
 		DramaID:   fmt.Sprintf("%d", episode.DramaID),
 		Title:     title,
 		Scenes:    sceneClips,
-		Provider:  "doubao", // 默认使用doubao
+		Provider:  "ffmpeg",
 	}
 
 	// 执行视频合成
@@ -552,7 +590,7 @@ func (s *VideoMergeService) FinalizeEpisode(episodeID string, timelineData *Fina
 	})
 
 	result := map[string]interface{}{
-		"message":      "视频合成任务已创建，正在后台处理",
+		"message":      "Video merge task created and running in background",
 		"merge_id":     videoMerge.ID,
 		"episode_id":   episodeID,
 		"scenes_count": len(sceneClips),
@@ -561,7 +599,7 @@ func (s *VideoMergeService) FinalizeEpisode(episodeID string, timelineData *Fina
 	// 如果有跳过的场景，添加提示信息
 	if len(skippedScenes) > 0 {
 		result["skipped_scenes"] = skippedScenes
-		result["warning"] = fmt.Sprintf("已跳过 %d 个未生成视频的场景（场景编号：%v）", len(skippedScenes), skippedScenes)
+		result["warning"] = fmt.Sprintf("Skipped %d scene(s) without videos (shot numbers: %v)", len(skippedScenes), skippedScenes)
 	}
 
 	return result, nil

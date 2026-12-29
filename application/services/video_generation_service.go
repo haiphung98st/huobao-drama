@@ -350,7 +350,9 @@ func (s *VideoGenerationService) ProcessVideoGeneration(videoGenID uint) {
 
 	constraintPrompt := s.promptI18n.GetVideoConstraintPrompt(referenceMode)
 	if constraintPrompt != "" {
-		prompt = constraintPrompt + "\n\n" + prompt
+		// Append concise motion/consistency cues after the shot prompt so
+		// style, framing, character, and action stay prioritized at the front.
+		prompt = prompt + ". " + constraintPrompt
 		s.log.Infow("Added constraint prompt to video generation",
 			"id", videoGenID,
 			"reference_mode", referenceMode,

@@ -150,7 +150,7 @@ func (s *FramePromptService) processFramePromptGeneration(taskID string, req Gen
 			prompts = append(prompts, frame.Prompt)
 		}
 		combinedPrompt := strings.Join(prompts, "\n---\n")
-		s.saveFramePrompt(req.StoryboardID, string(req.FrameType), combinedPrompt, "分镜板组合提示词", response.MultiFrame.Layout)
+		s.saveFramePrompt(req.StoryboardID, string(req.FrameType), combinedPrompt, "Storyboard panel combined prompt", response.MultiFrame.Layout)
 	case FrameTypeAction:
 		response.MultiFrame = s.generateActionSequence(storyboard, scene, dramaStyle, model)
 		var prompts []string
@@ -158,10 +158,10 @@ func (s *FramePromptService) processFramePromptGeneration(taskID string, req Gen
 			prompts = append(prompts, frame.Prompt)
 		}
 		combinedPrompt := strings.Join(prompts, "\n---\n")
-		s.saveFramePrompt(req.StoryboardID, string(req.FrameType), combinedPrompt, "动作序列组合提示词", response.MultiFrame.Layout)
+		s.saveFramePrompt(req.StoryboardID, string(req.FrameType), combinedPrompt, "Action sequence combined prompt", response.MultiFrame.Layout)
 	default:
 		s.log.Errorw("Unsupported frame type during frame prompt generation", "frame_type", req.FrameType, "task_id", taskID)
-		s.taskService.UpdateTaskStatus(taskID, "failed", 0, "不支持的帧类型")
+		s.taskService.UpdateTaskStatus(taskID, "failed", 0, "Unsupported frame type")
 		return
 	}
 
@@ -235,7 +235,7 @@ func (s *FramePromptService) generateFirstFrame(sb models.Storyboard, scene *mod
 		fallbackPrompt := s.buildFallbackPrompt(sb, scene, "first frame, static shot")
 		return &SingleFramePrompt{
 			Prompt:      fallbackPrompt,
-			Description: "镜头开始的静态画面，展示初始状态",
+			Description: "Static first frame showing the initial state before action begins",
 		}
 	}
 
@@ -247,7 +247,7 @@ func (s *FramePromptService) generateFirstFrame(sb models.Storyboard, scene *mod
 		fallbackPrompt := s.buildFallbackPrompt(sb, scene, "first frame, static shot")
 		return &SingleFramePrompt{
 			Prompt:      fallbackPrompt,
-			Description: "镜头开始的静态画面，展示初始状态",
+			Description: "Static first frame showing the initial state before action begins",
 		}
 	}
 

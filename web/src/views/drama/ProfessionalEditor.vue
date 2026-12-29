@@ -3041,15 +3041,11 @@ const generateFrameImage = async () => {
 
   generatingImage.value = true;
   try {
-    // 收集参考图片的 local_path
+    // Collect reference image local_paths: characters FIRST so providers with a
+    // reference cap (e.g., 3 images on Pollinations) never drop a main character.
     const referenceImages: string[] = [];
 
-    // 1. 添加场景图片（从background字段获取 local_path）
-    if (currentStoryboard.value.background?.local_path) {
-      referenceImages.push(currentStoryboard.value.background.local_path);
-    }
-
-    // 2. 添加当前镜头登场的角色图片（使用 local_path）
+    // 1. Add characters appearing in the current shot
     const storyboardCharacters = currentStoryboardCharacters.value;
     if (storyboardCharacters && storyboardCharacters.length > 0) {
       storyboardCharacters.forEach((char: any) => {
@@ -3057,6 +3053,11 @@ const generateFrameImage = async () => {
           referenceImages.push(char.local_path);
         }
       });
+    }
+
+    // 2. Add scene background image last
+    if (currentStoryboard.value.background?.local_path) {
+      referenceImages.push(currentStoryboard.value.background.local_path);
     }
 
     const result = await imageAPI.generateImage({

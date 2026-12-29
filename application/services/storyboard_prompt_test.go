@@ -3,6 +3,8 @@ package services
 import (
 	"strings"
 	"testing"
+
+	"github.com/drama-generator/backend/pkg/config"
 )
 
 func TestGenerateImagePromptOrderingAndStyle(t *testing.T) {
@@ -159,5 +161,37 @@ func TestGenerateVideoPromptIncludesStyleFramingAndRatio(t *testing.T) {
 			t.Fatalf("expected token %q (idx=%d) after previous token (idx=%d) in video prompt: %s", token, idx, prev, got)
 		}
 		prev = idx
+	}
+}
+
+func TestCompactStyleAndVideoConstraintPrompts(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.App.Language = "en"
+	p := NewPromptI18n(cfg)
+
+	for _, style := range []string{"realistic", "cinematic_realistic", "ghibli", "guoman3d", "urban"} {
+		got := p.GetStylePrompt(style)
+		if got == "" {
+			t.Fatalf("expected non-empty style prompt for %q", style)
+		}
+		if strings.Contains(got, "Expert Role") || strings.Contains(got, "Core Style Logic") {
+			t.Fatalf("style prompt %q still contains role-play essay: %s", style, got)
+		}
+		if len(got) > 300 {
+			t.Fatalf("style prompt %q too long (%d chars): %s", style, len(got), got)
+		}
+	}
+
+	for _, mode := range []string{"single", "first_last", "multiple", "action_sequence"} {
+		got := p.GetVideoConstraintPrompt(mode)
+		if got == "" {
+			t.Fatalf("expected non-empty video constraint prompt for %q", mode)
+		}
+		if strings.Contains(got, "Role Definition") || strings.Contains(got, "Core Execution Logic") {
+			t.Fatalf("video constraint prompt %q still contains role-play essay: %s", mode, got)
+		}
+		if len(got) > 250 {
+			t.Fatalf("video constraint prompt %q too long (%d chars): %s", mode, len(got), got)
+		}
 	}
 }

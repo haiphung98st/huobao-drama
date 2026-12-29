@@ -265,12 +265,12 @@ func (s *ImageGenerationService) ProcessImageGeneration(imageGenID uint) {
 	// 构建完整的提示词：风格提示词 + 用户提示词
 	prompt := imageGen.Prompt
 
-	// 如果drama有风格设置，添加风格提示词
-	if drama.Style != "" && drama.Style != "realistic" {
+	// If the drama has a style preset, append its concise visual cue keywords
+	// (avoids diluting subject/framing/action at the front of the prompt).
+	if drama.Style != "" {
 		stylePrompt := s.promptI18n.GetStylePrompt(drama.Style)
 		if stylePrompt != "" {
-			// 将风格提示词作为系统级约束添加到提示词前面
-			prompt = stylePrompt + "\n\n" + prompt
+			prompt = prompt + ", " + stylePrompt
 			s.log.Infow("Added style prompt to image generation",
 				"id", imageGenID,
 				"style", drama.Style,
@@ -694,7 +694,7 @@ func (s *ImageGenerationService) CreateImageFromUpload(req *UploadImageRequest) 
 
 	prompt := req.Prompt
 	if prompt == "" {
-		prompt = "用户上传图片"
+		prompt = "Uploaded image"
 	}
 
 	now := time.Now()
@@ -739,8 +739,8 @@ func (s *ImageGenerationService) GenerateImagesForScene(sceneID string) ([]*mode
 	// 构建场景图片生成提示词
 	prompt := scene.Prompt
 	if prompt == "" {
-		// 如果Prompt为空，使用Location和Time构建
-		prompt = fmt.Sprintf("%s场景，%s", scene.Location, scene.Time)
+		// Fallback to location and time if prompt is empty
+		prompt = fmt.Sprintf("%s, %s, empty scene, no people", scene.Location, scene.Time)
 	}
 
 	req := &GenerateImageRequest{

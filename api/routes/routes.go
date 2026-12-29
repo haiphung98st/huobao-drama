@@ -53,6 +53,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	framePromptService := services2.NewFramePromptService(db, cfg, log)
 	framePromptHandler := handlers2.NewFramePromptHandler(framePromptService, log)
 	audioExtractionHandler := handlers2.NewAudioExtractionHandler(log, cfg.Storage.LocalPath)
+	audioToolsHandler := handlers2.NewAudioToolsHandler(db, log, cfg.Storage.LocalPath)
 	settingsHandler := handlers2.NewSettingsHandler(cfg, log)
 	propHandler := handlers2.NewPropHandler(db, cfg, log, aiService, imageGenService)
 
@@ -215,6 +216,10 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 		{
 			audio.POST("/extract", audioExtractionHandler.ExtractAudio)
 			audio.POST("/extract/batch", audioExtractionHandler.BatchExtractAudio)
+			audio.GET("/subtitle/episode/:episode_id", audioToolsHandler.ExportEpisodeSRT)
+			audio.POST("/extract-last-frame", audioToolsHandler.ExtractLastFrame)
+			audio.POST("/mix-bgm", audioToolsHandler.MixBGM)
+			audio.POST("/tts", audioToolsHandler.SynthesizeTTS)
 		}
 
 		settings := api.Group("/settings")

@@ -177,9 +177,12 @@ func (f *FFmpeg) trimVideo(inputPath, outputPath string, startTime, endTime floa
 			"-i", inputPath,
 			"-c:v", "libx264",
 			"-preset", "fast",
-			"-crf", "23",
+			"-crf", "16",
+			"-pix_fmt", "yuv420p",
 			"-c:a", "aac",
-			"-b:a", "128k",
+			"-b:a", "192k",
+			"-ar", "48000",
+			"-ac", "2",
 			"-movflags", "+faststart",
 			"-y",
 			outputPath,
@@ -208,9 +211,12 @@ func (f *FFmpeg) trimVideo(inputPath, outputPath string, startTime, endTime floa
 			"-to", fmt.Sprintf("%.2f", endTime),
 			"-c:v", "libx264",
 			"-preset", "fast",
-			"-crf", "23",
+			"-crf", "16",
+			"-pix_fmt", "yuv420p",
 			"-c:a", "aac",
-			"-b:a", "128k",
+			"-b:a", "192k",
+			"-ar", "48000",
+			"-ac", "2",
 			"-movflags", "+faststart",
 			"-y",
 			outputPath,
@@ -222,9 +228,12 @@ func (f *FFmpeg) trimVideo(inputPath, outputPath string, startTime, endTime floa
 			"-ss", fmt.Sprintf("%.2f", startTime),
 			"-c:v", "libx264",
 			"-preset", "fast",
-			"-crf", "23",
+			"-crf", "16",
+			"-pix_fmt", "yuv420p",
 			"-c:a", "aac",
-			"-b:a", "128k",
+			"-b:a", "192k",
+			"-ar", "48000",
+			"-ac", "2",
 			"-movflags", "+faststart",
 			"-y",
 			outputPath,
@@ -273,40 +282,100 @@ func (f *FFmpeg) concatenateVideosWithTransitions(inputPaths []string, clips []V
 }
 
 func (f *FFmpeg) concatenateVideos(inputPaths []string, outputPath string) error {
-	// 创建文件列表
-	listFile := filepath.Join(f.tempDir, fmt.Sprintf("filelist_%d.txt", time.Now().Unix()))
-	defer os.Remove(listFile)
+	// Normalize all clips to consistent resolution, 24fps, yuv420p, and 48kHz stereo audio
+	// so mixed-provider or mixed audio/silent clips never cause stutter, drift, or missing audio.
+	audioStreams := make([]bool, len(inputPaths))
+	hasAnyAudio := false
+	maxWidth, maxHeight := 0, 0
 
-	var content strings.Builder
-	for _, path := range inputPaths {
-		content.WriteString(fmt.Sprintf("file '%s'\n", path))
+	args := make([]string, 0, len(inputPaths)*2+24)
+	for i, path := range inputPaths {
+		args = append(args, "-i", path)
+		if f.hasAudioStream(path) {
+			audioStreams[i] = true
+			hasAnyAudio = true
+		}
+		w, h := f.getVideoResolution(path)
+		if w > maxWidth {
+			maxWidth = w
+		}
+		if h > maxHeight {
+			maxHeight = h
+		}
+	}
+	if maxWidth%2 != 0 {
+		maxWidth++
+	}
+	if maxHeight%2 != 0 {
+		maxHeight++
 	}
 
-	if err := os.WriteFile(listFile, []byte(content.String()), 0644); err != nil {
-		return fmt.Errorf("failed to create file list: %w", err)
+	var filters []string
+	var concatInputs strings.Builder
+	for i, path := range inputPaths {
+		filters = append(filters,
+			fmt.Sprintf("[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p[v%d]",
+				i, maxWidth, maxHeight, maxWidth, maxHeight, i))
+		concatInputs.WriteString(fmt.Sprintf("[v%d]", i))
+
+		if hasAnyAudio {
+			if audioStreams[i] {
+				filters = append(filters,
+					fmt.Sprintf("[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]", i, i))
+			} else {
+				dur, err := f.GetVideoDuration(path)
+				if err != nil || dur <= 0 {
+					dur = 5.0
+				}
+				filters = append(filters,
+					fmt.Sprintf("anullsrc=channel_layout=stereo:sample_rate=48000:duration=%.3f[a%d]", dur, i))
+			}
+			concatInputs.WriteString(fmt.Sprintf("[a%d]", i))
+		}
 	}
 
-	// 使用FFmpeg合并视频
-	// -f concat: 使用concat demuxer
-	// -safe 0: 允许不安全的文件路径
-	// -i: 输入文件列表
-	// -c copy: 直接复制流，不重新编码（速度快）
-	cmd := exec.Command("ffmpeg",
-		"-f", "concat",
-		"-safe", "0",
-		"-i", listFile,
-		"-c", "copy",
-		"-y", // 覆盖输出文件
+	if hasAnyAudio {
+		filters = append(filters, fmt.Sprintf("%sconcat=n=%d:v=1:a=1[outv][rawa]", concatInputs.String(), len(inputPaths)))
+		filters = append(filters, "[rawa]loudnorm=I=-16:TP=-1.5:LRA=11[outa]")
+	} else {
+		filters = append(filters, fmt.Sprintf("%sconcat=n=%d:v=1:a=0[outv]", concatInputs.String(), len(inputPaths)))
+	}
+
+	args = append(args,
+		"-filter_complex", strings.Join(filters, ";"),
+		"-map", "[outv]",
+	)
+	if hasAnyAudio {
+		args = append(args, "-map", "[outa]")
+	}
+	args = append(args,
+		"-c:v", "libx264",
+		"-preset", "medium",
+		"-crf", "18",
+		"-pix_fmt", "yuv420p",
+	)
+	if hasAnyAudio {
+		args = append(args,
+			"-c:a", "aac",
+			"-b:a", "192k",
+			"-ar", "48000",
+			"-ac", "2",
+		)
+	}
+	args = append(args,
+		"-movflags", "+faststart",
+		"-y",
 		outputPath,
 	)
 
+	cmd := exec.Command("ffmpeg", args...)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		f.log.Errorw("FFmpeg failed", "error", err, "output", string(output))
+		f.log.Errorw("FFmpeg normalized concat failed", "error", err, "output", string(output))
 		return fmt.Errorf("ffmpeg execution failed: %w, output: %s", err, string(output))
 	}
 
-	f.log.Infow("FFmpeg concatenation completed", "output", outputPath)
+	f.log.Infow("FFmpeg concatenation completed", "output", outputPath, "width", maxWidth, "height", maxHeight, "has_audio", hasAnyAudio)
 	return nil
 }
 
@@ -343,6 +412,12 @@ func (f *FFmpeg) mergeWithXfade(inputPaths []string, clips []VideoClip, outputPa
 		}
 		f.log.Infow("Video resolution detection", "index", i, "width", width, "height", height)
 	}
+	if maxWidth%2 != 0 {
+		maxWidth++
+	}
+	if maxHeight%2 != 0 {
+		maxHeight++
+	}
 	f.log.Infow("Target resolution", "width", maxWidth, "height", maxHeight)
 
 	// 为每个视频流添加缩放滤镜，统一分辨率
@@ -376,12 +451,12 @@ func (f *FFmpeg) mergeWithXfade(inputPaths []string, clips []VideoClip, outputPa
 		// 如果需要转场，使用 tpad 延长视频（freeze最后一帧）
 		if tpadDuration > 0 {
 			scaleFilters = append(scaleFilters,
-				fmt.Sprintf("[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,tpad=stop_mode=clone:stop_duration=%.2f[v%d]",
+				fmt.Sprintf("[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p,tpad=stop_mode=clone:stop_duration=%.2f[v%d]",
 					i, maxWidth, maxHeight, maxWidth, maxHeight, tpadDuration, i))
 			f.log.Infow("Adding tpad to video", "index", i, "duration", tpadDuration)
 		} else {
 			scaleFilters = append(scaleFilters,
-				fmt.Sprintf("[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2[v%d]",
+				fmt.Sprintf("[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p[v%d]",
 					i, maxWidth, maxHeight, maxWidth, maxHeight, i))
 		}
 	}
@@ -512,20 +587,20 @@ func (f *FFmpeg) mergeWithXfade(inputPaths []string, clips []VideoClip, outputPa
 			}
 
 			if !audioStreams[i] {
-				// 没有音频的视频：生成静音轨道（包括转场延长）
+				// Silent clip: generate matching 48kHz stereo silence track (including transition pad)
 				totalDuration := clipDuration + padDuration
 				audioFilters = append(audioFilters,
-					fmt.Sprintf("anullsrc=channel_layout=stereo:sample_rate=44100:duration=%.2f[a%d]", totalDuration, i))
+					fmt.Sprintf("anullsrc=channel_layout=stereo:sample_rate=48000:duration=%.2f[a%d]", totalDuration, i))
 				f.log.Infow("Generated silence for audio", "index", i, "duration", totalDuration)
 			} else if padDuration > 0 {
-				// 有音频且需要延长：使用apad添加静音延长（稍后会用acrossfade处理）
+				// Clip with audio and transition pad
 				audioFilters = append(audioFilters,
-					fmt.Sprintf("[%d:a]apad=pad_dur=%.2f[a%d]", i, padDuration, i))
+					fmt.Sprintf("[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=pad_dur=%.2f[a%d]", i, padDuration, i))
 				f.log.Infow("Padding audio with silence", "index", i, "pad_duration", padDuration)
 			} else {
-				// 有音频但不需要延长：直接标记
+				// Clip with audio, normalized to 48kHz stereo
 				audioFilters = append(audioFilters,
-					fmt.Sprintf("[%d:a]acopy[a%d]", i, i))
+					fmt.Sprintf("[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]", i, i))
 			}
 		}
 
@@ -559,7 +634,7 @@ func (f *FFmpeg) mergeWithXfade(inputPaths []string, clips []VideoClip, outputPa
 			}
 
 			if i == len(inputPaths)-2 {
-				outputLabel = "[outa]"
+				outputLabel = "[rawa]"
 			} else {
 				outputLabel = fmt.Sprintf("[ax%02d]", i)
 			}
@@ -574,10 +649,11 @@ func (f *FFmpeg) mergeWithXfade(inputPaths []string, clips []VideoClip, outputPa
 				"duration", transitionDuration)
 		}
 
-		// 构建完整滤镜：音频处理 + 音频交叉淡入淡出
+		// 构建完整滤镜：音频处理 + 音频交叉淡入淡出 + 响度标准化
 		var allAudioFilters []string
 		allAudioFilters = append(allAudioFilters, audioFilters...)
 		allAudioFilters = append(allAudioFilters, audioCrossfades...)
+		allAudioFilters = append(allAudioFilters, "[rawa]loudnorm=I=-16:TP=-1.5:LRA=11[outa]")
 		fullFilter = filterComplex + ";" + strings.Join(allAudioFilters, ";")
 	} else {
 		// 所有视频都无音频流，只处理视频
@@ -598,18 +674,22 @@ func (f *FFmpeg) mergeWithXfade(inputPaths []string, clips []VideoClip, outputPa
 	args = append(args,
 		"-c:v", "libx264",
 		"-preset", "medium",
-		"-crf", "23",
+		"-crf", "18",
+		"-pix_fmt", "yuv420p",
 	)
 
 	// 仅在有任何音频时设置音频编码参数
 	if hasAnyAudio {
 		args = append(args,
 			"-c:a", "aac",
-			"-b:a", "128k",
+			"-b:a", "192k",
+			"-ar", "48000",
+			"-ac", "2",
 		)
 	}
 
 	args = append(args,
+		"-movflags", "+faststart",
 		"-y",
 		outputPath,
 	)
