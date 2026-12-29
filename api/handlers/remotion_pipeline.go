@@ -1,0 +1,248 @@
+package handlers
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	services2 "github.com/drama-generator/backend/application/services"
+	"github.com/drama-generator/backend/infrastructure/external/ffmpeg"
+	"github.com/drama-generator/backend/pkg/logger"
+	"github.com/drama-generator/backend/pkg/response"
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+)
+
+type RemotionBeatInput struct {
+	ID            string     `json:"id,omitempty"`
+	Scene         string     `json:"scene"`
+	Speaker       string     `json:"speaker,omitempty"`
+	Line1         string     `json:"line1"`
+	Line2         string     `json:"line2"`
+	Accent        string     `json:"accent,omitempty"`
+	Badge         string     `json:"badge,omitempty"`
+	Text          string     `json:"text"`
+	LabelLeft     string     `json:"labelLeft,omitempty"`
+	LabelRight    string     `json:"labelRight,omitempty"`
+	FeaturedLabel string     `json:"featuredLabel,omitempty"`
+	Criteria      [][]string `json:"criteria,omitempty"`
+}
+
+type RemotionPipelineRequest struct {
+	Title       string              `json:"title" binding:"required"`
+	ChannelName string              `json:"channel_name"`
+	Script      string              `json:"script"`
+	HookTop     string              `json:"hook_top"`
+	HookMain    string              `json:"hook_main"`
+	LabelLeft   string              `json:"label_left"`
+	LabelRight  string              `json:"label_right"`
+	Beats       []RemotionBeatInput `json:"beats"`
+}
+
+// RemotionPipelineHandler renders 100% vector SVG animated episodes
+// ("Thỏ's Little World" v3 template) with zero paid video API calls.
+type RemotionPipelineHandler struct {
+	db          *gorm.DB
+	log         *logger.Logger
+	taskService *services2.TaskService
+	ffmpeg      *ffmpeg.FFmpeg
+	storageDir  string
+	remotionDir string
+	pythonBin   string
+}
+
+func NewRemotionPipelineHandler(db *gorm.DB, log *logger.Logger, storageDir string) *RemotionPipelineHandler {
+	cwd, _ := os.Getwd()
+	remotionDir := os.Getenv("REMOTION_PROJECT_DIR")
+	if remotionDir == "" {
+		remotionDir = filepath.Clean(filepath.Join(cwd, "..", "nha-be-tho-motion"))
+	}
+	pythonBin := os.Getenv("EDGE_TTS_PYTHON")
+	if pythonBin == "" {
+		candidate := filepath.Join(cwd, ".venv-tts", "bin", "python")
+		if _, err := os.Stat(candidate); err == nil {
+			pythonBin = candidate
+		} else {
+			pythonBin = "python3"
+		}
+	}
+	return &RemotionPipelineHandler{
+		db:          db,
+		log:         log,
+		taskService: services2.NewTaskService(db, log),
+		ffmpeg:      ffmpeg.NewFFmpeg(log),
+		storageDir:  storageDir,
+		remotionDir: remotionDir,
+		pythonBin:   pythonBin,
+	}
+}
+
+// Start creates a background task to synthesize Vietnamese Edge TTS + kalimba BGM
+// and render the crisp 1080x1920 30fps Remotion vector SVG explainer video.
+// POST /api/v1/pipeline/remotion
+func (h *RemotionPipelineHandler) Start(c *gin.Context) {
+	var req RemotionPipelineRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	if len(strings.TrimSpace(req.Script)) < 10 && len(req.Beats) == 0 {
+		response.BadRequest(c, "Either script (min 10 chars) or beats list is required")
+		return
+	}
+	if strings.TrimSpace(req.ChannelName) == "" {
+		req.ChannelName = "Thỏ's Little World"
+	}
+
+	// Ensure Remotion workspace exists
+	scriptPath := filepath.Join(h.remotionDir, "generate_dynamic_episode.py")
+	if _, err := os.Stat(scriptPath); err != nil {
+		response.InternalError(c, "Remotion project not found at "+h.remotionDir)
+		return
+	}
+
+	task, err := h.taskService.CreateTask("remotion_pipeline", fmt.Sprintf("tlw_%d", time.Now().Unix()))
+	if err != nil {
+		response.InternalError(c, "Failed to create render task: "+err.Error())
+		return
+	}
+
+	go h.run(task.ID, req)
+
+	response.Success(c, gin.H{
+		"task_id":      task.ID,
+		"channel_name": req.ChannelName,
+		"status":       "pending",
+		"message":      "Thỏ's Little World vector render started",
+	})
+}
+
+func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest) {
+	jobID := fmt.Sprintf("tlw_%d", time.Now().UnixNano()/1e6)
+	workDir := filepath.Join(h.remotionDir, ".tmp_jobs", jobID)
+	if err := os.MkdirAll(workDir, 0o755); err != nil {
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to create job dir: %w", err))
+		return
+	}
+	// Clean temp working files and copied job audio after completion
+	defer func() {
+		_ = os.RemoveAll(workDir)
+		_ = os.Remove(filepath.Join(h.remotionDir, "public", "audio", "jobs", jobID+".mp3"))
+	}()
+
+	inputJSONPath := filepath.Join(workDir, "input.json")
+	propsJSONPath := filepath.Join(workDir, "props.json")
+
+	payload := map[string]interface{}{
+		"title":       strings.TrimSpace(req.Title),
+		"channelName": strings.TrimSpace(req.ChannelName),
+		"script":      strings.TrimSpace(req.Script),
+		"hookTop":     strings.TrimSpace(req.HookTop),
+		"hookMain":    strings.TrimSpace(req.HookMain),
+		"labelLeft":   strings.TrimSpace(req.LabelLeft),
+		"labelRight":  strings.TrimSpace(req.LabelRight),
+	}
+	if len(req.Beats) > 0 {
+		payload["beats"] = req.Beats
+	}
+	rawIn, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to encode input JSON: %w", err))
+		return
+	}
+	if err := os.WriteFile(inputJSONPath, rawIn, 0o644); err != nil {
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to write input JSON: %w", err))
+		return
+	}
+
+	// Stage 1: Synthesize pure vi-VN-HoaiMyNeural voiceover + SFX + kalimba BGM (-15 LUFS)
+	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing Vietnamese Edge TTS voiceover & warm kalimba BGM...")
+	ttsCmd := exec.Command(
+		h.pythonBin,
+		filepath.Join(h.remotionDir, "generate_dynamic_episode.py"),
+		"--input", inputJSONPath,
+		"--job-id", jobID,
+		"--out-props", propsJSONPath,
+	)
+	ttsCmd.Dir = h.remotionDir
+	if out, err := ttsCmd.CombinedOutput(); err != nil {
+		h.log.Errorw("Remotion TTS failed", "job_id", jobID, "output", string(out), "error", err)
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("TTS/audio build failed: %v (%s)", err, trimTail(string(out), 300)))
+		return
+	}
+
+	// Parse generated props to report exact duration and shot count
+	propsBytes, err := os.ReadFile(propsJSONPath)
+	if err != nil {
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to read generated props: %w", err))
+		return
+	}
+	var parsedProps struct {
+		TotalSec float64         `json:"totalSec"`
+		Beats    []interface{}   `json:"beats"`
+		Warnings []string        `json:"warnings"`
+	}
+	_ = json.Unmarshal(propsBytes, &parsedProps)
+
+	// Stage 2: Render crisp 1080x1920 30fps Remotion vector SVG video
+	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 55, "Rendering 1080x1920 vector SVG animation with Remotion...")
+	mergedDir := filepath.Join(h.storageDir, "videos", "merged")
+	if err := os.MkdirAll(mergedDir, 0o755); err != nil {
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to create merged dir: %w", err))
+		return
+	}
+	outFileName := fmt.Sprintf("tho_little_world_%s.mp4", jobID)
+	outVideoPath := filepath.Join(mergedDir, outFileName)
+	absOutVideoPath, _ := filepath.Abs(outVideoPath)
+
+	remCmd := exec.Command(
+		"npx", "remotion", "render",
+		"src/index.ts", "NhaBeThoExplainer",
+		absOutVideoPath,
+		"--props="+propsJSONPath,
+		"--codec=h264",
+		"--crf=18",
+		"--pixel-format=yuv420p",
+	)
+	remCmd.Dir = h.remotionDir
+	if out, err := remCmd.CombinedOutput(); err != nil {
+		h.log.Errorw("Remotion render failed", "job_id", jobID, "output", string(out), "error", err)
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("Remotion render failed: %v (%s)", err, trimTail(string(out), 300)))
+		return
+	}
+
+	// Stage 3: Mandatory audio waveform check
+	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 90, "Checking audio waveform coverage...")
+	report, err := h.ffmpeg.CheckAudioWaveform(absOutVideoPath)
+	warnings := parsedProps.Warnings
+	if err != nil {
+		warnings = append(warnings, "Waveform check skipped: "+err.Error())
+	} else if !report.Healthy {
+		warnings = append(warnings, "Waveform reported low coverage or trailing drop; please review audio.")
+	}
+
+	result := gin.H{
+		"mode":               "remotion_vector",
+		"channel_name":       req.ChannelName,
+		"video_url":          "/static/videos/merged/" + outFileName,
+		"resolution":         "1080x1920",
+		"total_duration_sec": parsedProps.TotalSec,
+		"shot_count":         len(parsedProps.Beats),
+		"waveform_report":    report,
+		"warnings":           warnings,
+	}
+	_ = h.taskService.UpdateTaskResult(taskID, result)
+	h.log.Infow("Remotion vector episode rendered", "job_id", jobID, "video", outFileName, "shots", len(parsedProps.Beats))
+}
+
+func trimTail(s string, maxLen int) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[len(s)-maxLen:]
+}

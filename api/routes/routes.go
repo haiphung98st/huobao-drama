@@ -55,6 +55,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	audioExtractionHandler := handlers2.NewAudioExtractionHandler(log, cfg.Storage.LocalPath)
 	audioToolsHandler := handlers2.NewAudioToolsHandler(db, log, cfg.Storage.LocalPath)
 	oneClickHandler := handlers2.NewOneClickPipelineHandler(db, cfg, log, transferService, localStoragePtr, aiService, promptI18n, audioToolsHandler)
+	remotionHandler := handlers2.NewRemotionPipelineHandler(db, log, cfg.Storage.LocalPath)
 	settingsHandler := handlers2.NewSettingsHandler(cfg, log)
 	propHandler := handlers2.NewPropHandler(db, cfg, log, aiService, imageGenService)
 
@@ -230,6 +231,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 		pipeline := api.Group("/pipeline")
 		{
 			pipeline.POST("/one-click", oneClickHandler.Start)
+			pipeline.POST("/remotion", remotionHandler.Start)
 		}
 
 		settings := api.Group("/settings")
