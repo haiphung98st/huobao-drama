@@ -210,7 +210,12 @@
           <div class="form-tip">
             {{ $t("aiConfig.form.apiKeyTip") }}
             <br />
-            <span v-if="form.provider === 'huggingface'">
+            <span v-if="form.provider === 'pollinations'">
+              {{ isVi ? 'Bắt buộc dùng Secret Key (sk_...) tại:' : 'Requires a Secret Key (sk_...) from:' }}
+              <a href="https://enter.pollinations.ai/keys" target="_blank">Pollinations Keys</a>
+              ({{ isVi ? 'không dùng pk_' : 'do not use pk_' }})
+            </span>
+            <span v-else-if="form.provider === 'huggingface'">
               {{ isVi ? 'Lấy Access Token miễn phí tại:' : 'Get a free Access Token at:' }}
               <a href="https://huggingface.co/settings/tokens" target="_blank">HF Settings</a>
             </span>
@@ -395,7 +400,7 @@ const fullEndpointExample = computed(() => {
     } else if (provider === "minimax") {
       endpoint = "/video_generation";
     } else if (provider === "pollinations") {
-      endpoint = serviceType === "text" ? "/openai" : "/video/{prompt}";
+      endpoint = serviceType === "text" ? "/v1/chat/completions" : "/video/{prompt}";
     } else if (provider === "huggingface") {
       endpoint = "/{model}";
     } else if (provider === "json2video") {
@@ -647,14 +652,14 @@ const handleProviderChange = () => {
   } else if (form.provider === "openai") {
     form.base_url = "https://api.openai.com/v1";
   } else if (form.provider === "pollinations") {
+    form.base_url = "https://gen.pollinations.ai";
     if (form.service_type === "text") {
-      form.base_url = "https://text.pollinations.ai";
-    } else {
-      form.base_url = "https://gen.pollinations.ai";
-      // Set a defaults for Pollinations video to avoid 402 errors
-      form.model = ["wan-fast"]; 
+      form.endpoint = "/v1/chat/completions";
+      form.model = ["openai"];
+    } else if (form.service_type === "video") {
+      form.model = ["alibaba/wan-2.2-fast"];
     }
-    form.api_key = "free";
+    form.api_key = "";
   } else if (form.provider === "aihorde") {
     form.base_url = "https://aihorde.net/api/v2";
     form.api_key = "0000000000";

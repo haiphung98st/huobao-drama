@@ -6,14 +6,14 @@ import (
 )
 
 func TestProviderUsesPublicImageURL(t *testing.T) {
-	publicURLProviders := []string{"pollinations", "json2video", "huggingface", "fal"}
+	publicURLProviders := []string{"json2video", "huggingface", "fal"}
 	for _, p := range publicURLProviders {
 		if !providerUsesPublicImageURL(p) {
 			t.Errorf("expected provider %q to require public image URL", p)
 		}
 	}
 
-	base64Providers := []string{"doubao", "volcengine", "volces", "openai", "minimax", "chatfire", "runway", "pika"}
+	base64Providers := []string{"doubao", "volcengine", "volces", "openai", "minimax", "chatfire", "runway", "pika", "pollinations"}
 	for _, p := range base64Providers {
 		if providerUsesPublicImageURL(p) {
 			t.Errorf("expected provider %q to allow base64 image input", p)

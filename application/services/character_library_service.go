@@ -535,15 +535,15 @@ func (s *CharacterLibraryService) processCharacterExtraction(taskID string, epis
 	}
 
 	prompt := s.promptI18n.GetCharacterExtractionPrompt(drama.Style)
-	userPrompt := fmt.Sprintf("【剧本内容】\n%s", script)
+	userPrompt := fmt.Sprintf("Script Content:\n%s", script)
 
-	response, err := s.aiService.GenerateText(userPrompt, prompt, ai.WithMaxTokens(3000))
+	response, err := s.aiService.GenerateText(userPrompt, prompt, ai.WithMaxTokens(8000))
 	if err != nil {
 		s.taskService.UpdateTaskError(taskID, err)
 		return
 	}
 
-	s.taskService.UpdateTaskStatus(taskID, "processing", 50, "正在整理角色数据...")
+	s.taskService.UpdateTaskStatus(taskID, "processing", 50, "Organizing character data...")
 
 	var extractedCharacters []struct {
 		Name        string `json:"name"`
@@ -555,7 +555,7 @@ func (s *CharacterLibraryService) processCharacterExtraction(taskID string, epis
 
 	if err := utils.SafeParseAIJSON(response, &extractedCharacters); err != nil {
 		s.log.Errorw("Failed to parse AI response for characters", "error", err, "response", response)
-		s.taskService.UpdateTaskError(taskID, fmt.Errorf("解析AI响应失败"))
+		s.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to parse AI response for characters: %w", err))
 		return
 	}
 

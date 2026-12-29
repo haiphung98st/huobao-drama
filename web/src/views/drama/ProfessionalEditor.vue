@@ -2291,6 +2291,17 @@ const extractProviderFromModel = (modelName: string): string => {
     return "kling";
   }
   if (
+    lower.startsWith("alibaba/") ||
+    lower.startsWith("bytedance/") ||
+    lower.startsWith("prunaai/") ||
+    lower.startsWith("lightricks/") ||
+    lower.startsWith("x-ai/") ||
+    lower.startsWith("heygen/") ||
+    lower.startsWith("google/") ||
+    lower.startsWith("kwaivgi/") ||
+    lower.startsWith("minimax/") ||
+    lower.startsWith("meta/") ||
+    lower.startsWith("black-forest-labs/") ||
     lower.startsWith("wan") ||
     lower.startsWith("ltx") ||
     lower.startsWith("nova-reel") ||

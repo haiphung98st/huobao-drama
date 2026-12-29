@@ -61,7 +61,7 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 		}
 	}
 
-	// Build the URL: https://gen.pollinations.ai/image/{encoded_prompt}?width=W&height=H&model=M&key=K
+	// Build the URL: https://gen.pollinations.ai/image/{encoded_prompt}?width=W&height=H&model=M
 	encodedPrompt := url.PathEscape(prompt)
 	params := url.Values{}
 	params.Set("width", fmt.Sprintf("%d", options.Width))
@@ -69,28 +69,29 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 	params.Set("model", model)
 	params.Set("nologo", "true")
 
-	if c.APIKey != "" && c.APIKey != "free" {
-		params.Set("key", c.APIKey)
-	}
-
 	if options.Seed > 0 {
 		params.Set("seed", fmt.Sprintf("%d", options.Seed))
 	}
 
 	imageURL := fmt.Sprintf("%s/image/%s?%s", c.BaseURL, encodedPrompt, params.Encode())
 
-	fmt.Printf("[Pollinations] Generating image: %s\n", imageURL)
+	fmt.Printf("[Pollinations] Generating image with model %s (%dx%d)\n", model, options.Width, options.Height)
+
+	req, err := http.NewRequest("GET", imageURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	if c.APIKey != "" && c.APIKey != "free" {
+		req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	}
 
 	// Download the image directly — Pollinations returns the binary image
-	resp, err := c.HTTPClient.Get(imageURL)
+	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("send request: %w", err)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, fmt.Errorf("Pollinations API yêu cầu API Key. Lấy key miễn phí tại: https://enter.pollinations.ai")
-	}
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("Pollinations API error (status %d): %s", resp.StatusCode, string(body))
@@ -102,10 +103,15 @@ func (c *PollinationsImageClient) GenerateImage(prompt string, opts ...ImageOpti
 	if err != nil {
 		return nil, fmt.Errorf("create temp file: %w", err)
 	}
-	defer tmpFile.Close()
 
 	if _, err := io.Copy(tmpFile, resp.Body); err != nil {
+		tmpFile.Close()
+		os.Remove(tmpFile.Name())
 		return nil, fmt.Errorf("save image: %w", err)
+	}
+	if err := tmpFile.Close(); err != nil {
+		os.Remove(tmpFile.Name())
+		return nil, fmt.Errorf("close temp file: %w", err)
 	}
 
 	absPath, _ := filepath.Abs(tmpFile.Name())

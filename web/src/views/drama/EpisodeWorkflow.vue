@@ -542,7 +542,7 @@
                 />
                 <el-table-column
                   :label="$t('storyboard.table.title')"
-                  width="120"
+                  min-width="150"
                   show-overflow-tooltip
                 >
                   <template #default="{ row }">
@@ -551,7 +551,7 @@
                 </el-table-column>
                 <el-table-column
                   :label="$t('storyboard.table.shotType')"
-                  width="80"
+                  min-width="120"
                 >
                   <template #default="{ row }">
                     {{ row.shot_type || "-" }}
@@ -559,7 +559,7 @@
                 </el-table-column>
                 <el-table-column
                   :label="$t('storyboard.table.movement')"
-                  width="80"
+                  min-width="120"
                 >
                   <template #default="{ row }">
                     {{ row.movement || "-" }}
@@ -567,14 +567,14 @@
                 </el-table-column>
                 <el-table-column
                   :label="$t('storyboard.table.location')"
-                  width="150"
+                  min-width="170"
                 >
                   <template #default="{ row }">
                     <el-popover
                       placement="right"
                       :width="300"
                       trigger="hover"
-                      :content="row.action || '-'"
+                      :content="row.location || '-'"
                     >
                       <template #reference>
                         <!-- 单行打点 -->
@@ -587,7 +587,7 @@
                 </el-table-column>
                 <el-table-column
                   :label="$t('storyboard.table.character')"
-                  width="100"
+                  min-width="130"
                 >
                   <template #default="{ row }">
                     <span v-if="row.characters && row.characters.length > 0">
@@ -596,7 +596,10 @@
                     <span v-else>-</span>
                   </template>
                 </el-table-column>
-                <el-table-column :label="$t('storyboard.table.action')">
+                <el-table-column
+                  :label="$t('storyboard.table.action')"
+                  min-width="180"
+                >
                   <template #default="{ row }">
                     <el-popover
                       placement="right"
@@ -615,7 +618,7 @@
                 </el-table-column>
                 <el-table-column
                   :label="$t('storyboard.table.duration')"
-                  width="80"
+                  width="95"
                 >
                   <template #default="{ row }">
                     {{ row.duration || "-" }}{{ $t('editor.seconds') }}
@@ -623,7 +626,7 @@
                 </el-table-column>
                 <el-table-column
                   :label="$t('storyboard.table.operations')"
-                  width="100"
+                  width="115"
                   fixed="right"
                 >
                   <template #default="{ row, $index }">
@@ -2659,6 +2662,12 @@ onMounted(() => {
 
 @media (max-width: 1280px) {
   .custom-steps .step-item .step-text {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .custom-steps {
     display: none;
   }
 }

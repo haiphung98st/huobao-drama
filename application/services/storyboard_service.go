@@ -36,11 +36,15 @@ func NewStoryboardService(db *gorm.DB, cfg *config.Config, log *logger.Logger) *
 }
 
 func (s *StoryboardService) getDramaContextMaps(dramaID uint) (map[uint]string, map[uint]string) {
+	return s.getDramaContextMapsWithDB(s.db, dramaID)
+}
+
+func (s *StoryboardService) getDramaContextMapsWithDB(db *gorm.DB, dramaID uint) (map[uint]string, map[uint]string) {
 	charMap := make(map[uint]string)
 	sceneMap := make(map[uint]string)
 
 	var characters []models.Character
-	if err := s.db.Where("drama_id = ?", dramaID).Find(&characters).Error; err == nil {
+	if err := db.Where("drama_id = ?", dramaID).Find(&characters).Error; err == nil {
 		for _, c := range characters {
 			appearance := ""
 			if c.Appearance != nil && *c.Appearance != "" {
@@ -55,7 +59,7 @@ func (s *StoryboardService) getDramaContextMaps(dramaID uint) (map[uint]string, 
 	}
 
 	var scenes []models.Scene
-	if err := s.db.Where("drama_id = ?", dramaID).Find(&scenes).Error; err == nil {
+	if err := db.Where("drama_id = ?", dramaID).Find(&scenes).Error; err == nil {
 		for _, sc := range scenes {
 			if sc.Prompt != "" {
 				sceneMap[sc.ID] = sc.Prompt
@@ -181,172 +185,61 @@ func (s *StoryboardService) GenerateStoryboard(episodeID string, model string) (
 
 %s
 
-【分镜要素】每个镜头聚焦单一动作，描述要详尽具体：
-1. **镜头标题(title)**：用3-5个字概括该镜头的核心内容或情绪
-   - 例如："噩梦惊醒"、"对视沉思"、"逃离现场"、"意外发现"
-2. **时间**：[清晨/午后/深夜/具体时分+详细光线描述]
-   - 例如："深夜22:30·月光从破窗斜射入室内，形成明暗分界"
-3. **地点**：[场景完整描述+空间布局+环境细节]
-   - 例如："废弃码头仓库·锈蚀货架林立，地面积水反射微弱灯光，墙角堆放腐朽木箱"
-4. **镜头设计**：
-   - **景别(shot_type)**：[远景/全景/中景/近景/特写]
-   - **镜头角度(angle)**：[平视/仰视/俯视/侧面/背面]
-   - **运镜方式(movement)**：[固定镜头/推镜/拉镜/摇镜/跟镜/移镜]
-5. **人物行为**：**详细动作描述**，包含[谁+具体怎么做+肢体细节+表情状态]
-   - 例如："陈峥弯腰用撬棍撬动保险箱门，手臂青筋暴起，眉头紧锁，汗水滑落脸颊"
-6. **对话/独白**：提取该镜头中的完整对话或独白内容（如无对话则为空字符串）
-7. **画面结果**：动作的即时后果+视觉细节+氛围变化
-   - 例如："保险箱门弹开发出金属碰撞声，扬起灰尘在光束中飘散，箱内空无一物只有陈旧报纸，陈峥表情从期待转为失望"
-8. **环境氛围**：光线质感+色调+声音环境+整体氛围
-   - 例如："昏暗冷色调，只有手电筒光束晃动，远处传来海浪拍打声，压抑沉闷"
-9. **配乐提示(bgm_prompt)**：描述该镜头配乐的氛围、节奏、情绪（如无特殊要求则为空字符串）
-   - 例如："低沉紧张的弦乐，节奏缓慢，营造压抑氛围"
-10. **音效描述(sound_effect)**：描述该镜头的关键音效（如无特殊音效则为空字符串）
-    - 例如："金属碰撞声、脚步声、海浪拍打声"
-11. **观众情绪**：[情绪类型]（[强度：↑↑↑/↑↑/↑/→/↓] + [落点：悬置/释放/反转]）
+[LANGUAGE RULE — CRITICAL]
+- Output ALL descriptive fields (title, time, location, action, result, atmosphere, emotion, bgm_prompt, sound_effect) in **English**.
+- Keep dialogue in the **original script language** (e.g., Vietnamese if the script is Vietnamese).
+- **Do NOT output Chinese** anywhere unless the source script itself is written in Chinese.
 
-【输出格式】请以JSON格式输出，每个镜头包含以下字段（**所有描述性字段都要详细完整**）：
+[Shot Elements] Focus each shot on a single action with concrete visual detail:
+1. **title**: 3–5 words summarizing the shot core action or mood (e.g., "Nightmare Awakening", "Tense Standoff", "Leaving Home")
+2. **time**: Time of day + lighting description (e.g., "Late night 22:30, moonlight slanting through broken window")
+3. **location**: Full setting description + layout + visual details (e.g., "Old wooden living room, worn dining table, soft side light")
+4. **camera design**:
+   - **shot_type**: [Extreme Long Shot / Long Shot / Full Shot / Medium Shot / Close-Up / Extreme Close-Up]
+   - **angle**: [Eye Level / Low Angle / High Angle / Side / Back View / Over the Shoulder]
+   - **movement**: [Fixed Shot / Push In / Pull Out / Pan / Follow / Tracking / Dolly]
+5. **action**: Detailed physical action (who + doing what + posture + facial expression)
+6. **dialogue**: Exact spoken line/monologue from the script (empty string "" if none)
+7. **result**: Immediate visual outcome + atmosphere shift after the action
+8. **atmosphere**: Lighting quality + color tone + ambient sound + overall mood
+9. **bgm_prompt**: Background music mood/tempo/instrumentation (empty string "" if none)
+10. **sound_effect**: Key sound effects (empty string "" if none)
+11. **emotion**: Emotion label + intensity arrow (↑↑↑/↑↑/↑/→/↓)
+
+[Output Format] Return strict JSON only:
 {
   "storyboards": [
     {
       "shot_number": 1,
-      "title": "噩梦惊醒",
-      "shot_type": "全景",
-      "angle": "俯视45度角",
-      "time": "深夜22:30·月光从破窗斜射入仓库，在地面积水中形成银白色反光，墙角昏暗不清",
-      "location": "废弃码头仓库·锈蚀货架林立，地面积水反射微弱灯光，墙角堆放腐朽木箱和渔网，空气中弥漫潮湿霉味",
+      "title": "Tense Family Dinner",
+      "shot_type": "Medium Shot",
+      "angle": "Eye Level",
+      "time": "Early evening, warm lamp light casting soft shadows across the dining room",
+      "location": "Traditional wooden family home interior, low dining table with bowls and chopsticks",
       "scene_id": 1,
-      "movement": "固定镜头",
-      "action": "陈峥弯腰双手握住撬棍用力撬动保险箱门，手臂青筋暴起，眉头紧锁，汗水从额头滑落脸颊，呼吸急促",
-      "dialogue": "（独白）这么多年了，里面到底藏着什么秘密？",
-      "result": "保险箱门突然弹开发出刺耳金属声，扬起灰尘在手电筒光束中飘散，箱内空无一物只有几张发黄的旧报纸，陈峥表情从期待转为震惊和失望，瞳孔放大",
-      "atmosphere": "昏暗冷色调·青灰色为主，只有手电筒光束在黑暗中晃动，远处传来海浪拍打码头的沉闷声，整体氛围压抑沉重",
-      "emotion": "好奇感↑↑转失望↓（情绪反转）",
-      "duration": 9,
-      "bgm_prompt": "低沉紧张的弦乐，节奏缓慢，营造压抑悬疑氛围",
-      "sound_effect": "金属碰撞声、灰尘飘散声、海浪拍打声",
-      "characters": [159],
-      "is_primary": true
-    },
-    {
-      "shot_number": 2,
-      "title": "对视沉思",
-      "shot_type": "近景",
-      "angle": "平视",
-      "time": "深夜22:31·仓库内光线昏暗，只有手电筒光从侧面照亮两人脸部轮廓",
-      "location": "废弃码头仓库·保险箱旁，背景是模糊的货架剪影",
-      "scene_id": 1,
-      "movement": "推镜",
-      "action": "陈峥缓缓转身，目光与身后的李芳对视，李芳手握手电筒，光束在两人之间晃动，眼神中透露疑惑和警惕",
-      "dialogue": "陈峥：\"我们被耍了，这里根本没有我们要找的东西。\" 李芳：\"现在怎么办？我们的时间不多了。\"",
-      "result": "两人站在昏暗中陷入沉思，手电筒光束照在地面形成圆形光斑，背景传来微弱的金属摩擦声，气氛紧张凝重",
-      "atmosphere": "低调光线·暗部占画面70%%，侧面硬光勾勒人物轮廓，冷暖光对比强烈，海风吹过产生呼啸声，营造紧迫感",
-      "emotion": "紧张感↑↑·警惕↑↑（悬置）",
-      "duration": 7,
-      "bgm_prompt": "紧张感逐渐升级的音效，低频持续音",
-      "sound_effect": "呼吸声、金属摩擦声、海风呼啸声",
-      "characters": [159, 160],
+      "movement": "Fixed Shot",
+      "action": "The elderly father sits upright at the table, furrowing his brow as he quietly watches his four children argue",
+      "dialogue": "",
+      "result": "The room falls momentarily silent as the children pause mid-sentence",
+      "atmosphere": "Warm muted amber tones with tense quiet ambience and distant evening crickets",
+      "emotion": "Concern ↑↑ (tension building)",
+      "duration": 6,
+      "bgm_prompt": "Soft somber strings at slow tempo",
+      "sound_effect": "Wooden chopsticks clinking, faint chair creak",
+      "characters": [1],
       "is_primary": true
     }
   ]
 }
 
-**dialogue字段说明**：
-- 如果有对话，格式为：角色名："台词内容"
-- 多人对话用空格分隔：角色A："..." 角色B："..."
-- 独白格式为：（独白）内容
-- 旁白格式为：（旁白）内容
-- 无对话时填写空字符串：""
-- **对话内容必须从原剧本中提取，保持原汁原味**
+[Character & Scene ID Rules]
+- Use ONLY numeric IDs from the provided character list for "characters" ([] if none).
+- Use ONLY numeric IDs from the provided scene list for "scene_id" (null if none fits).
 
-**角色和背景要求**：
-- characters字段必须包含该镜头中出现的所有角色ID（数字数组格式）
-- 只提取实际出现的角色ID，不出现角色则为空数组[]
-- **角色ID必须严格使用【本剧可用角色列表】中的id字段（数字），不得使用其他ID或自创角色**
-- 例如：如果镜头中出现李明(id:159)和王芳(id:160)，则characters字段应为[159, 160]
-- scene_id字段必须从【本剧已提取的场景背景列表】中选择最匹配的背景ID（数字）
-- 如果列表中没有合适的背景，则scene_id填null
-- 例如：如果镜头发生在"城市公寓卧室·凌晨"，应选择id为1的场景背景
-
-**duration时长估算规则（秒）**：
-- **所有镜头时长必须在4-12秒范围内**，确保节奏合理流畅
-- **综合估算原则**：时长由对话内容、动作复杂度、情绪节奏三方面综合决定
-
-**估算步骤**：
-1. **基础时长**（从场景内容判断）：
-   - 纯对话场景（无明显动作）：基础4秒
-   - 纯动作场景（无对话）：基础5秒
-   - 对话+动作混合场景：基础6秒
-
-2. **对话调整**（根据台词字数增加时长）：
-   - 无对话：+0秒
-   - 短对话（1-20字）：+1-2秒
-   - 中等对话（21-50字）：+2-4秒
-   - 长对话（51字以上）：+4-6秒
-
-3. **动作调整**（根据动作复杂度增加时长）：
-   - 无动作/静态：+0秒
-   - 简单动作（表情、转身、拿物品）：+0-1秒
-   - 一般动作（走动、开门、坐下）：+1-2秒
-   - 复杂动作（打斗、追逐、大幅度移动）：+2-4秒
-   - 环境展示（全景扫描、氛围营造）：+2-5秒
-
-4. **最终时长** = 基础时长 + 对话调整 + 动作调整，确保结果在4-12秒范围内
-
-**示例**：
-- "陈峥转身离开"（简单动作，无对话）：5 + 0 + 1 = 6秒
-- "李芳：\"你要去哪里？\""（短对话，无动作）：4 + 2 + 0 = 6秒  
-- "陈峥推开房门，李芳：\"终于找到你了，这些年你去哪了？\""（一般动作+中等对话）：6 + 3 + 2 = 11秒
-- "两人在雨中激烈搏斗，陈峥：\"住手！\""（复杂动作+短对话）：6 + 2 + 4 = 12秒
-
-**重要**：准确估算每个镜头时长，所有分镜时长之和将作为剧集总时长
-
-**特别要求**：
-- **【极其重要】必须100%%完整拆解整个剧本，不得省略、跳过、压缩任何剧情内容**
-- **从剧本第一个字到最后一个字，逐句逐段转换为分镜**
-- **每个对话、每个动作、每个场景转换都必须有对应的分镜**
-- 剧本越长，分镜数量越多（短剧本15-30个，中等剧本30-60个，长剧本60-100个甚至更多）
-- **宁可分镜多，也不要遗漏剧情**：一个长场景可拆分为多个连续分镜
-- 每个镜头只描述一个主要动作
-- 区分主镜（is_primary: true）和链接镜（is_primary: false）
-- 确保情绪节奏有变化
-- **duration字段至关重要**：准确估算每个镜头时长，这将用于计算整集时长
-- 严格按照JSON格式输出
-
-**【禁止行为】**：
-- ❌ 禁止用一个镜头概括多个场景
-- ❌ 禁止跳过任何对话或独白
-- ❌ 禁止省略剧情发展过程
-- ❌ 禁止合并本应分开的镜头
-- ✅ 正确做法：剧本有多少内容，就拆解出对应数量的分镜，确保观众看完所有分镜能完整了解剧情
-
-**【关键】场景描述详细度要求**（这些描述将直接用于视频生成模型）：
-1. **时间(time)字段**：必须包含≥15字的详细描述
-   - ✓ 好例子："深夜22:30·月光从破窗斜射入仓库，在地面积水中形成银白色反光，墙角昏暗不清"
-   - ✗ 差例子："深夜"
-
-2. **地点(location)字段**：必须包含≥20字的详细场景描述
-   - ✓ 好例子："废弃码头仓库·锈蚀货架林立，地面积水反射微弱灯光，墙角堆放腐朽木箱和渔网，空气中弥漫潮湿霉味"
-   - ✗ 差例子："仓库"
-
-3. **动作(action)字段**：必须包含≥25字的详细动作描述，包括肢体细节和表情
-   - ✓ 好例子："陈峥弯腰双手握住撬棍用力撬动保险箱门，手臂青筋暴起，眉头紧锁，汗水从额头滑落脸颊，呼吸急促"
-   - ✗ 差例子："陈峥打开保险箱"
-
-4. **结果(result)字段**：必须包含≥25字的详细视觉结果描述
-   - ✓ 好例子："保险箱门突然弹开发出刺耳金属声，扬起灰尘在手电筒光束中飘散，箱内空无一物只有几张发黄的旧报纸，陈峥表情从期待转为震惊和失望，瞳孔放大"
-   - ✗ 差例子："门打开了"
-
-5. **氛围(atmosphere)字段**：必须包含≥20字的环境氛围描述，包括光线、色调、声音
-   - ✓ 好例子："昏暗冷色调·青灰色为主，只有手电筒光束在黑暗中晃动，远处传来海浪拍打码头的沉闷声，整体氛围压抑沉重"
-   - ✗ 差例子："昏暗"
-
-**描述原则**：
-- 所有描述性字段要像为盲人讲述画面一样详细
-- 包含感官细节：视觉、听觉、触觉、嗅觉
-- 描述光线、色彩、质感、动态
-- 为视频生成AI提供足够的画面构建信息
-- 避免抽象词汇，使用具象的视觉化描述`, systemPrompt, scriptLabel, scriptContent, taskLabel, taskInstruction, charListLabel, characterList, charConstraint, sceneListLabel, sceneList, sceneConstraint)
+[Duration Rules (seconds)]
+- Every shot MUST be 4–12 seconds (base 4s dialogue / 5s action / 6s mixed, plus adjustments for dialogue length and action complexity).
+- Break down 100%% of the script sequentially from start to finish without omitting dialogue, actions, or scene transitions.
+- Every shot covers one primary action; alternate is_primary (true/false) naturally.`, systemPrompt, scriptLabel, scriptContent, taskLabel, taskInstruction, charListLabel, characterList, charConstraint, sceneListLabel, sceneList, sceneConstraint)
 
 	// 创建异步任务
 	task, err := s.taskService.CreateTask("storyboard_generation", episodeID)
@@ -375,7 +268,7 @@ func (s *StoryboardService) GenerateStoryboard(episodeID string, model string) (
 // processStoryboardGeneration 后台处理故事板生成
 func (s *StoryboardService) processStoryboardGeneration(taskID, episodeID, model, prompt string) {
 	// 更新任务状态为处理中
-	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 10, "开始生成分镜头..."); err != nil {
+	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 10, "Generating storyboards..."); err != nil {
 		s.log.Errorw("Failed to update task status", "error", err, "task_id", taskID)
 		return
 	}
@@ -408,7 +301,7 @@ func (s *StoryboardService) processStoryboardGeneration(taskID, episodeID, model
 	}
 
 	// 更新任务进度
-	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 50, "分镜头生成完成，正在解析结果..."); err != nil {
+	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 50, "Storyboards generated, parsing results..."); err != nil {
 		s.log.Errorw("Failed to update task status", "error", err, "task_id", taskID)
 		return
 	}
@@ -452,7 +345,7 @@ func (s *StoryboardService) processStoryboardGeneration(taskID, episodeID, model
 		"total_duration_seconds", totalDuration)
 
 	// 更新任务进度
-	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 70, "正在保存分镜头..."); err != nil {
+	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 70, "Saving storyboards..."); err != nil {
 		s.log.Errorw("Failed to update task status", "error", err, "task_id", taskID)
 		return
 	}
@@ -467,7 +360,7 @@ func (s *StoryboardService) processStoryboardGeneration(taskID, episodeID, model
 	}
 
 	// 更新任务进度
-	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 90, "正在更新剧集时长..."); err != nil {
+	if err := s.taskService.UpdateTaskStatus(taskID, "processing", 90, "Updating episode duration..."); err != nil {
 		s.log.Errorw("Failed to update task status", "error", err, "task_id", taskID)
 		return
 	}
@@ -807,14 +700,14 @@ func (s *StoryboardService) saveStoryboards(episodeID string, storyboards []Stor
 		// 注意：不删除背景，因为背景是在分镜拆解前就提取好的
 		// AI会直接返回scene_id，不需要在这里做字符串匹配
 
+		// Load character and scene context once using tx to avoid SQLite write-lock deadlock.
+		charMap, sceneMap := s.getDramaContextMapsWithDB(tx, episode.DramaID)
+
 		// 保存新的分镜头
 		for _, sb := range storyboards {
 			// 构建描述信息，包含对话
-			description := fmt.Sprintf("【镜头类型】%s\n【运镜】%s\n【动作】%s\n【对话】%s\n【结果】%s\n【情绪】%s",
+			description := fmt.Sprintf("[Shot Type] %s\n[Movement] %s\n[Action] %s\n[Dialogue] %s\n[Result] %s\n[Emotion] %s",
 				sb.ShotType, sb.Movement, sb.Action, sb.Dialogue, sb.Result, sb.Emotion)
-
-			// 获取此剧集的背景和角色提示词
-			charMap, sceneMap := s.getDramaContextMaps(episode.DramaID)
 
 			// 生成两种专用提示词
 			imagePrompt := s.generateImagePrompt(sb, charMap, sceneMap) // 专用于图片生成

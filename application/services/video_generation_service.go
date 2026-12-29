@@ -722,7 +722,7 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 
 func providerUsesPublicImageURL(provider string) bool {
 	switch provider {
-	case "pollinations", "json2video", "huggingface", "fal":
+	case "json2video", "huggingface", "fal":
 		return true
 	default:
 		return false
