@@ -14,6 +14,9 @@ type CharacterLibrary struct {
 	ImageURL    string         `gorm:"type:varchar(500);not null" json:"image_url"`
 	LocalPath   *string        `gorm:"type:varchar(500)" json:"local_path,omitempty"`
 	Description *string        `gorm:"type:text" json:"description"`
+	Appearance  *string        `gorm:"type:text" json:"appearance"`
+	Personality *string        `gorm:"type:text" json:"personality"`
+	VoiceStyle  *string        `gorm:"type:varchar(200)" json:"voice_style"`
 	Tags        *string        `gorm:"type:varchar(500)" json:"tags"`
 	SourceType  string         `gorm:"type:varchar(20);default:'generated'" json:"source_type"` // generated, uploaded
 	CreatedAt   time.Time      `gorm:"not null;autoCreateTime" json:"created_at"`

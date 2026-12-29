@@ -39,6 +39,9 @@ type CreateLibraryItemRequest struct {
 	ImageURL    string  `json:"image_url" binding:"required"`
 	LocalPath   *string `json:"local_path"`
 	Description *string `json:"description"`
+	Appearance  *string `json:"appearance"`
+	Personality *string `json:"personality"`
+	VoiceStyle  *string `json:"voice_style"`
 	Tags        *string `json:"tags"`
 	SourceType  string  `json:"source_type"`
 }
@@ -105,6 +108,9 @@ func (s *CharacterLibraryService) CreateLibraryItem(req *CreateLibraryItemReques
 		ImageURL:    req.ImageURL,
 		LocalPath:   req.LocalPath,
 		Description: req.Description,
+		Appearance:  req.Appearance,
+		Personality: req.Personality,
+		VoiceStyle:  req.VoiceStyle,
 		Tags:        req.Tags,
 		SourceType:  sourceType,
 	}
@@ -180,13 +186,25 @@ func (s *CharacterLibraryService) ApplyLibraryItemToCharacter(characterID string
 		return err
 	}
 
-	// 更新角色的 local_path 和 image_url
+	// Apply image and preserved visual/voice metadata so reused characters stay consistent across projects.
 	updates := map[string]interface{}{}
 	if libraryItem.LocalPath != nil && *libraryItem.LocalPath != "" {
 		updates["local_path"] = libraryItem.LocalPath
 	}
 	if libraryItem.ImageURL != "" {
 		updates["image_url"] = libraryItem.ImageURL
+	}
+	if libraryItem.Appearance != nil && *libraryItem.Appearance != "" {
+		updates["appearance"] = libraryItem.Appearance
+	}
+	if libraryItem.Personality != nil && *libraryItem.Personality != "" {
+		updates["personality"] = libraryItem.Personality
+	}
+	if libraryItem.VoiceStyle != nil && *libraryItem.VoiceStyle != "" {
+		updates["voice_style"] = libraryItem.VoiceStyle
+	}
+	if libraryItem.Description != nil && *libraryItem.Description != "" && (character.Description == nil || *character.Description == "") {
+		updates["description"] = libraryItem.Description
 	}
 	if len(updates) > 0 {
 		if err := s.db.Model(&character).Updates(updates).Error; err != nil {
@@ -249,17 +267,20 @@ func (s *CharacterLibraryService) AddCharacterToLibrary(characterID string, cate
 		return nil, err
 	}
 
-	// 检查是否有图片
 	if character.ImageURL == nil || *character.ImageURL == "" {
-		return nil, fmt.Errorf("角色还没有形象图片")
+		return nil, fmt.Errorf("Character does not have an image yet")
 	}
 
-	// 创建角色库项
+	// Save image along with locked appearance, personality, and voice style for cross-project reuse.
 	charLibrary := &models.CharacterLibrary{
 		Name:        character.Name,
+		Category:    category,
 		ImageURL:    *character.ImageURL,
 		LocalPath:   character.LocalPath,
 		Description: character.Description,
+		Appearance:  character.Appearance,
+		Personality: character.Personality,
+		VoiceStyle:  character.VoiceStyle,
 		SourceType:  "character",
 	}
 
@@ -407,6 +428,7 @@ type UpdateCharacterRequest struct {
 	Role        *string `json:"role"`
 	Appearance  *string `json:"appearance"`
 	Personality *string `json:"personality"`
+	VoiceStyle  *string `json:"voice_style"`
 	Description *string `json:"description"`
 	ImageURL    *string `json:"image_url"`
 	LocalPath   *string `json:"local_path"`
@@ -446,6 +468,9 @@ func (s *CharacterLibraryService) UpdateCharacter(characterID string, req *Updat
 	}
 	if req.Personality != nil {
 		updates["personality"] = *req.Personality
+	}
+	if req.VoiceStyle != nil {
+		updates["voice_style"] = *req.VoiceStyle
 	}
 	if req.Description != nil {
 		updates["description"] = *req.Description

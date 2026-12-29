@@ -869,7 +869,7 @@ func (s *ImageGenerationService) ExtractBackgroundsForEpisode(episodeID string, 
 // processBackgroundExtraction 异步处理场景提取
 func (s *ImageGenerationService) processBackgroundExtraction(taskID string, episodeID string, model string, style string) {
 	// 更新任务状态为处理中
-	s.taskService.UpdateTaskStatus(taskID, "processing", 0, "正在提取场景信息...")
+	s.taskService.UpdateTaskStatus(taskID, "processing", 0, "Extracting scene information...")
 
 	var episode models.Episode
 	if err := s.db.Preload("Storyboards").First(&episode, episodeID).Error; err != nil {

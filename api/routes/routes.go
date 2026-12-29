@@ -151,6 +151,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 		// 场景路由
 		scenes := api.Group("/scenes")
 		{
+			scenes.GET("/library", sceneHandler.ListSceneLibrary)
 			scenes.PUT("/:scene_id", sceneHandler.UpdateScene)
 			scenes.PUT("/:scene_id/prompt", sceneHandler.UpdateScenePrompt)
 			scenes.DELETE("/:scene_id", sceneHandler.DeleteScene)

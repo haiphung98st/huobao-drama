@@ -140,6 +140,10 @@ export const dramaAPI = {
     return request.delete(`/scenes/${sceneId}`)
   },
 
+  listSceneLibrary(params?: { keyword?: string; limit?: number }) {
+    return request.get<{ items: any[]; total: number }>('/scenes/library', { params })
+  },
+
   // 完成集数制作（触发视频合成）
   finalizeEpisode(episodeId: string, timelineData?: any) {
     return request.post(`/episodes/${episodeId}/finalize`, timelineData || {})

@@ -50,7 +50,7 @@ func (h *StoryboardHandler) GenerateStoryboard(c *gin.Context) {
 	response.Success(c, gin.H{
 		"task_id": taskID,
 		"status":  "pending",
-		"message": "分镜头生成任务已创建，正在后台处理...",
+		"message": "Storyboard generation task created and running in background...",
 	})
 }
 

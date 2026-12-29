@@ -110,7 +110,7 @@ func (h *ImageGenerationHandler) ExtractBackgroundsForEpisode(c *gin.Context) {
 	response.Success(c, gin.H{
 		"task_id": taskID,
 		"status":  "pending",
-		"message": "场景提取任务已创建，正在后台处理...",
+		"message": "Scene extraction task created and running in background...",
 	})
 }
 
@@ -132,13 +132,13 @@ func (h *ImageGenerationHandler) GetImageGeneration(c *gin.Context) {
 
 	imageGenID, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "无效的ID")
+		response.BadRequest(c, "Invalid ID")
 		return
 	}
 
 	imageGen, err := h.imageService.GetImageGeneration(uint(imageGenID))
 	if err != nil {
-		response.NotFound(c, "图片生成记录不存在")
+		response.NotFound(c, "Image generation record not found")
 		return
 	}
 
@@ -198,7 +198,7 @@ func (h *ImageGenerationHandler) DeleteImageGeneration(c *gin.Context) {
 
 	imageGenID, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil {
-		response.BadRequest(c, "无效的ID")
+		response.BadRequest(c, "Invalid ID")
 		return
 	}
 

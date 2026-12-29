@@ -309,6 +309,17 @@
                         />
                       </el-tooltip>
                       <el-tooltip
+                        content="Reuse existing scene image"
+                        placement="top"
+                      >
+                        <el-button
+                          size="small"
+                          @click="selectFromSceneLibrary(scene.id)"
+                          :icon="Picture"
+                          circle
+                        />
+                      </el-tooltip>
+                      <el-tooltip
                         :content="$t('tooltip.uploadImage')"
                         placement="top"
                       >
@@ -492,6 +503,17 @@
                           @click="generateSceneImage(scene.id)"
                           :loading="generatingSceneImages[scene.id]"
                           :icon="MagicStick"
+                          circle
+                        />
+                      </el-tooltip>
+                      <el-tooltip
+                        content="Reuse existing scene image"
+                        placement="top"
+                      >
+                        <el-button
+                          size="small"
+                          @click="selectFromSceneLibrary(scene.id)"
+                          :icon="Picture"
                           circle
                         />
                       </el-tooltip>
@@ -997,10 +1019,14 @@
         </template>
       </el-dialog>
 
-      <!-- Thư viện nhân vật选择对话框 -->
+      <!-- Character & Scene Library picker dialog -->
       <el-dialog
         v-model="libraryDialogVisible"
-        :title="$t('workflow.selectFromLibrary')"
+        :title="
+          currentUploadTarget?.type === 'scene'
+            ? 'Select Existing Scene Image'
+            : $t('workflow.selectFromLibrary')
+        "
         width="800px"
       >
         <div class="library-grid">
@@ -2001,14 +2027,14 @@ const generateShots = async () => {
     // 【调试日志】输出当前Thao tác的数信息
     console.log("=== 开始Tạo分镜 ===");
     console.log("当前 episodeNumber (路由参数):", episodeNumber);
-    console.log("当前 episodeId (从 currentEpisode 获取):", episodeId);
-    console.log("currentEpisode 完整信息:", {
+    console.log("Current episodeId (from currentEpisode):", episodeId);
+    console.log("currentEpisode details:", {
       id: currentEpisode.value?.id,
       episode_number: currentEpisode.value?.episode_number,
       title: currentEpisode.value?.title,
     });
     console.log(
-      "所有剧列表:",
+      "Episodes list:",
       drama.value?.episodes?.map((ep) => ({
         id: ep.id,
         episode_number: ep.episode_number,
@@ -2178,10 +2204,21 @@ const selectFromLibrary = async (characterId: number) => {
   try {
     const result = await characterLibraryAPI.list({ page_size: 50 });
     libraryItems.value = result.items || [];
-    currentUploadTarget.value = characterId;
+    currentUploadTarget.value = { id: characterId, type: "character" };
     libraryDialogVisible.value = true;
   } catch (error: any) {
     ElMessage.error(error.message || $t("workflow.loadLibraryFailed"));
+  }
+};
+
+const selectFromSceneLibrary = async (sceneId: string) => {
+  try {
+    const result = await dramaAPI.listSceneLibrary({ limit: 60 });
+    libraryItems.value = result.items || [];
+    currentUploadTarget.value = { id: sceneId, type: "scene" };
+    libraryDialogVisible.value = true;
+  } catch (error: any) {
+    ElMessage.error(error.message || "Failed to load scene library");
   }
 };
 
@@ -2218,7 +2255,15 @@ const selectLibraryItem = async (item: any) => {
         currentUploadTarget.value.id.toString(),
         item.id,
       );
-      ElMessage.success("Character image applied!");
+      ElMessage.success("Character applied from library!");
+      await loadDramaData();
+      libraryDialogVisible.value = false;
+    } else if (currentUploadTarget.value?.type === "scene") {
+      await dramaAPI.updateScene(currentUploadTarget.value.id.toString(), {
+        image_url: item.image_url || "",
+        local_path: item.local_path || "",
+      });
+      ElMessage.success("Scene image reused from library!");
       await loadDramaData();
       libraryDialogVisible.value = false;
     }
