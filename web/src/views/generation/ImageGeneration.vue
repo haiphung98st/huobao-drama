@@ -80,7 +80,7 @@
 
             <div v-else class="image-placeholder">
               <el-icon><Picture /></el-icon>
-              <span>等待Tạo</span>
+              <span>Pending</span>
             </div>
 
             <div class="image-overlay">
@@ -104,7 +104,7 @@
             <div class="card-actions">
               <el-button text size="small" @click="viewDetails(image)">
                 <el-icon><View /></el-icon>
-                查看
+                View
               </el-button>
               <el-button
                 v-if="image.status === 'completed'"
@@ -116,7 +116,7 @@
                 Tải xuống
               </el-button>
               <el-popconfirm
-                title="Xác nhậnXóa该图片吗？"
+                title="Delete this image?"
                 @confirm="deleteImage(image.id)"
               >
                 <template #reference>
@@ -132,7 +132,7 @@
       </el-col>
     </el-row>
 
-    <el-empty v-if="!loading && images.length === 0" description="暂无图片，开始Tạo吧！" />
+    <el-empty v-if="!loading && images.length === 0" description="No images yet. Start generating!" />
 
     <el-pagination
       v-if="total > 0"
@@ -207,7 +207,7 @@ const loadImages = async () => {
     images.value = result.items
     total.value = result.pagination.total
   } catch (error: any) {
-    ElMessage.error(error.message || '加载Thất bại')
+    ElMessage.error(error.message || 'Failed to load')
   } finally {
     loading.value = false
   }
@@ -262,7 +262,7 @@ const getStatusType = (status: ImageStatus) => {
 const getStatusText = (status: ImageStatus) => {
   const texts: Record<ImageStatus, string> = {
     pending: 'Đang chờ',
-    processing: 'Tạo中',
+    processing: 'Generating',
     completed: 'Hoàn thành',
     failed: 'Thất bại'
   }
@@ -279,10 +279,10 @@ const formatTime = (dateString: string) => {
   const now = new Date()
   const diff = now.getTime() - date.getTime()
   
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  return date.toLocaleDateString('zh-CN')
+  if (diff < 60000) return 'Just now'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+  return date.toLocaleDateString()
 }
 
 const goBack = () => {

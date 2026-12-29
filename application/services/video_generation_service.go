@@ -711,6 +711,10 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 		return video.NewHuggingFaceVideoClient(baseURL, apiKey, model, s.localStorage.GetAbsolutePath("")), nil
 	case "json2video":
 		return video.NewJSON2VideoClient(baseURL, apiKey, model), nil
+	case "fal":
+		return video.NewFalVideoClient(baseURL, apiKey, model), nil
+	case "comfyui":
+		return video.NewComfyUIVideoClient(baseURL, apiKey, model, s.localStorage.GetAbsolutePath(""), config.Settings), nil
 	default:
 		return nil, fmt.Errorf("unsupported video provider: %s", config.Provider)
 	}
@@ -718,7 +722,7 @@ func (s *VideoGenerationService) getVideoClient(provider string, modelName strin
 
 func providerUsesPublicImageURL(provider string) bool {
 	switch provider {
-	case "pollinations", "json2video", "huggingface":
+	case "pollinations", "json2video", "huggingface", "fal":
 		return true
 	default:
 		return false

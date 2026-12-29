@@ -618,7 +618,7 @@
                   width="80"
                 >
                   <template #default="{ row }">
-                    {{ row.duration || "-" }} giây
+                    {{ row.duration || "-" }}{{ $t('editor.seconds') }}
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -1859,7 +1859,7 @@ const generateCharacterImage = async (characterId: number) => {
         ElMessage.success("Tạo ảnh nhân vật xong!");
       });
     } else {
-      ElMessage.success("角色图片Tạo已启动");
+      ElMessage.success("Character image generation started");
       await loadDramaData();
     }
   } catch (error: any) {
@@ -1889,7 +1889,7 @@ const toggleSelectAllScenes = () => {
 
 const batchGenerateCharacterImages = async () => {
   if (selectedCharacterIds.value.length === 0) {
-    ElMessage.warning("请先选择要Tạo的角色");
+    ElMessage.warning("Please select characters to generate first");
     return;
   }
 
@@ -1945,7 +1945,7 @@ const generateSceneImage = async (sceneId: string) => {
 
 const batchGenerateSceneImages = async () => {
   if (selectedSceneIds.value.length === 0) {
-    ElMessage.warning("请先选择要Tạo的场景");
+    ElMessage.warning("Please select scenes to generate first");
     return;
   }
 
@@ -1990,7 +1990,7 @@ const generateShots = async () => {
 
   generatingShots.value = true;
   taskProgress.value = 0;
-  taskMessage.value = "初始化任务...";
+  taskMessage.value = "Initializing task...";
 
   try {
     const episodeId = currentEpisode.value.id.toString();
@@ -2019,12 +2019,12 @@ const generateShots = async () => {
       selectedTextModel.value,
     );
 
-    taskMessage.value = response.message || "任务已Tạo mới";
+    taskMessage.value = response.message || "Task created";
 
     // 开始Polling任务Trạng thái
     await pollTaskStatus(response.task_id);
   } catch (error: any) {
-    ElMessage.error(error.message || "拆分Thất bại");
+    ElMessage.error(error.message || "Storyboard split failed");
     generatingShots.value = false;
   }
 };
@@ -2071,7 +2071,7 @@ const pollTaskStatus = async (taskId: string) => {
         pollTimer = null;
       }
       generatingShots.value = false;
-      ElMessage.error("查询tác vụ trạng thái thất bại: " + error.message);
+      ElMessage.error("Failed to check task status: " + error.message);
     }
   };
 
@@ -2120,7 +2120,7 @@ const saveShotEdit = async () => {
       };
     }
 
-    ElMessage.success("镜头修改Thành công");
+    ElMessage.success("Shot updated successfully");
     shotEditDialogVisible.value = false;
   } catch (error: any) {
     ElMessage.error("LưuThất bại: " + (error.message || "Lỗi không xác định"));
@@ -2215,12 +2215,12 @@ const selectLibraryItem = async (item: any) => {
         currentUploadTarget.value.id.toString(),
         item.id,
       );
-      ElMessage.success("应用角色形象Thành công！");
+      ElMessage.success("Character image applied!");
       await loadDramaData();
       libraryDialogVisible.value = false;
     }
   } catch (error: any) {
-    ElMessage.error(error.message || "应用Thất bại");
+    ElMessage.error(error.message || "Failed to apply image");
   }
 };
 
@@ -2230,7 +2230,7 @@ const handleUploadSuccess = async (response: any) => {
     const localPath = response.local_path || response.data?.local_path;
 
     if (!imageUrl && !localPath) {
-      ElMessage.error("Tải lênThất bại：未获取到图片地址");
+      ElMessage.error("Upload failed: no image URL returned");
       return;
     }
 
@@ -2260,7 +2260,7 @@ const handleUploadSuccess = async (response: any) => {
 };
 
 const handleUploadError = () => {
-  ElMessage.error("Tải lênThất bại，请重试");
+  ElMessage.error("Upload failed, please try again");
 };
 
 const deleteCharacter = async (characterId: number) => {
@@ -2276,7 +2276,7 @@ const deleteCharacter = async (characterId: number) => {
     );
 
     await characterLibraryAPI.deleteCharacter(characterId);
-    ElMessage.success("角色已Xóa");
+    ElMessage.success("Character deleted");
     await loadDramaData();
   } catch (error: any) {
     if (error !== "cancel") {
@@ -2391,11 +2391,11 @@ const beforeAvatarUpload = (file: File) => {
   const isLt10M = file.size / 1024 / 1024 < 10;
 
   if (!isImage) {
-    ElMessage.error("只能Tải lên图片文件!");
+    ElMessage.error("Only image files are allowed!");
     return false;
   }
   if (!isLt10M) {
-    ElMessage.error("图片大小不能超过 10MB!");
+    ElMessage.error("Image size cannot exceed 10MB!");
     return false;
   }
   return true;
@@ -2579,16 +2579,19 @@ onMounted(() => {
 .custom-steps {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
 
   .step-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
+    gap: 6px;
+    padding: 6px 12px;
     border-radius: 20px;
     background: var(--bg-card-hover);
     transition: all 0.3s;
+    flex-shrink: 0;
 
     &.active {
       background: var(--accent-light);
@@ -2614,8 +2617,8 @@ onMounted(() => {
     }
 
     .step-circle {
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -2623,11 +2626,12 @@ onMounted(() => {
       background: var(--border-secondary);
       color: var(--text-secondary);
       font-weight: 600;
+      font-size: 13px;
       transition: all 0.3s;
     }
 
     .step-text {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
       white-space: nowrap;
     }
@@ -2635,6 +2639,27 @@ onMounted(() => {
 
   .step-arrow {
     color: var(--border-secondary);
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 1400px) {
+  .custom-steps {
+    gap: 6px;
+
+    .step-item {
+      padding: 5px 10px;
+
+      .step-text {
+        font-size: 12px;
+      }
+    }
+  }
+}
+
+@media (max-width: 1280px) {
+  .custom-steps .step-item .step-text {
+    display: none;
   }
 }
 

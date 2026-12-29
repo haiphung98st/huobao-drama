@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="Cắt ảnh动作序列图"
+    title="Crop Action Sequence Grid"
     width="70vw"
     :close-on-click-modal="false"
     destroy-on-close
@@ -99,7 +99,7 @@
               <el-badge :value="folder.count" :hidden="folder.count === 0" />
             </div>
           </div>
-          <div class="preview-title">已Cắt ảnh图片 ({{ croppedImages.length }})</div>
+          <div class="preview-title">Cropped Images ({{ croppedImages.length }})</div>
           <div class="preview-grid">
             <div
               v-for="(img, index) in croppedImages"
@@ -172,17 +172,17 @@ const previousZoomLevel = ref(100)
 const folders = computed(() => [
   {
     type: 'first',
-    name: '首帧',
+    name: 'First Frame',
     count: croppedImages.value.filter((img) => img.frameType === 'first').length,
   },
   {
     type: 'last',
-    name: '尾帧',
+    name: 'Last Frame',
     count: croppedImages.value.filter((img) => img.frameType === 'last').length,
   },
   {
     type: 'key',
-    name: '关键帧',
+    name: 'Key Frame',
     count: croppedImages.value.filter((img) => img.frameType === 'key').length,
   },
 ])
@@ -315,9 +315,9 @@ const handleFolderDrop = (event: DragEvent, folderType: string) => {
 
 const getFrameTypeName = (type: string) => {
   const map: Record<string, string> = {
-    first: '首帧',
-    last: '尾帧',
-    key: '关键帧',
+    first: 'First Frame',
+    last: 'Last Frame',
+    key: 'Key Frame',
   }
   return map[type] || type
 }

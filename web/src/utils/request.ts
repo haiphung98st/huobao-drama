@@ -12,7 +12,7 @@ interface CustomAxiosInstance extends Omit<AxiosInstance, 'get' | 'post' | 'put'
 
 const request = axios.create({
   baseURL: '/api/v1',
-  timeout: 600000, // 10分钟超时，匹配后端AI生成接口
+  timeout: 600000, // 10 min timeout to match backend AI generation endpoints
   headers: {
     'Content-Type': 'application/json'
   }
@@ -35,7 +35,7 @@ request.interceptors.response.use(
       return res.data
     } else {
       // 不在这里显示错误提示，让业务代码自行处理
-      return Promise.reject(new Error(res.error?.message || '请求失败'))
+      return Promise.reject(new Error(res.error?.message || 'Request failed'))
     }
   },
   (error: AxiosError<any>) => {

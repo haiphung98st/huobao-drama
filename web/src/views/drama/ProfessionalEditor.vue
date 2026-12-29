@@ -908,7 +908,7 @@
                               i.frame_type === 'first',
                           ) && previousStoryboardLastFrames.length === 0
                         "
-                        description="暂无首帧图片"
+                        description="No first frame image"
                         size="small"
                       />
                     </div>
@@ -990,7 +990,7 @@
                               i.frame_type === 'key',
                           )
                         "
-                        description="暂无关键帧图片"
+                        description="No key frame image"
                         size="small"
                       />
                     </div>
@@ -1072,7 +1072,7 @@
                               i.frame_type === 'last',
                           )
                         "
-                        description="暂无尾帧图片"
+                        description="No last frame image"
                         size="small"
                       />
                     </div>
@@ -1154,7 +1154,7 @@
                               i.frame_type === 'panel',
                           )
                         "
-                        description="暂无分镜板图片"
+                        description="No storyboard panel image"
                         size="small"
                       />
                     </div>
@@ -1236,7 +1236,7 @@
                               i.frame_type === 'action',
                           )
                         "
-                        description="暂无动作序列图片"
+                        description="No action sequence image"
                         size="small"
                       />
                     </div>
@@ -1261,7 +1261,7 @@
                       v-if="selectedReferenceMode === 'single'"
                       style="text-align: center"
                     >
-                      <div class="reference-mode-title">单图参考</div>
+                      <div class="reference-mode-title">Single Image Reference</div>
                       <div style="display: inline-block">
                         <div
                           class="image-slot"
@@ -1280,7 +1280,7 @@
                             <el-icon :size="32" color="#c0c4cc">
                               <Plus />
                             </el-icon>
-                            <div class="slot-hint">点击上方选择图片</div>
+                            <div class="slot-hint">Click above to select image</div>
                           </div>
                           <div
                             v-if="selectedImageObjects[0]"
@@ -1299,7 +1299,7 @@
                       v-else-if="selectedReferenceMode === 'first_last'"
                       style="text-align: center"
                     >
-                      <div class="reference-mode-title">首尾帧</div>
+                      <div class="reference-mode-title">First & Last Frame</div>
                       <div
                         style="
                           display: flex;
@@ -1309,7 +1309,7 @@
                         "
                       >
                         <div>
-                          <div class="frame-label">首帧</div>
+                          <div class="frame-label">First Frame</div>
                           <div
                             class="image-slot"
                             @click="
@@ -1331,7 +1331,7 @@
                               <el-icon :size="32" color="#c0c4cc">
                                 <Plus />
                               </el-icon>
-                              <div class="slot-hint">选择首帧</div>
+                              <div class="slot-hint">Select first frame</div>
                             </div>
                             <div
                               v-if="firstFrameSlotImage"
@@ -1347,7 +1347,7 @@
                           <Right />
                         </el-icon>
                         <div>
-                          <div class="frame-label">尾帧</div>
+                          <div class="frame-label">Last Frame</div>
                           <div
                             class="image-slot"
                             @click="
@@ -1369,7 +1369,7 @@
                               <el-icon :size="32" color="#c0c4cc">
                                 <Plus />
                               </el-icon>
-                              <div class="slot-hint">选择尾帧</div>
+                              <div class="slot-hint">Select last frame</div>
                             </div>
                             <div
                               v-if="lastFrameSlotImage"
@@ -1397,7 +1397,7 @@
                           font-weight: 500;
                         "
                       >
-                        多图参考 ({{ selectedImagesForVideo.length }}/{{
+                        Multi-Image Reference ({{ selectedImagesForVideo.length }}/{{
                           currentModelCapability?.maxImages || 6
                         }})
                       </div>
@@ -1481,7 +1481,7 @@
                     "
                     @click="generateVideo"
                   >
-                    {{ generatingVideo ? "生成中..." : "生成视频" }}
+                    {{ generatingVideo ? "Generating..." : "Generate Video" }}
                   </el-button>
                 </div>
 
@@ -1503,7 +1503,7 @@
                     "
                   >
                     <span></span>
-                    生成结果 ({{ generatedVideos.length }})
+                    Generated Results ({{ generatedVideos.length }})
                   </div>
                   <div class="image-grid">
                     <div
@@ -1642,12 +1642,12 @@
                         >
                           {{
                             merge.status === "pending"
-                              ? "等待中"
+                              ? "Pending"
                               : merge.status === "processing"
-                                ? "合成中"
+                                ? "Merging"
                                 : merge.status === "completed"
-                                  ? "已完成"
-                                  : "失败"
+                                  ? "Completed"
+                                  : "Failed"
                           }}
                         </el-tag>
                       </div>
@@ -1681,7 +1681,7 @@
                             </el-icon>
                           </div>
                           <div class="detail-content">
-                            <div class="detail-label">创建时间</div>
+                            <div class="detail-label">Created At</div>
                             <div class="detail-value">
                               {{ formatDateTime(merge.created_at) }}
                             </div>
@@ -1694,7 +1694,7 @@
                             </el-icon>
                           </div>
                           <div class="detail-content">
-                            <div class="detail-label">完成时间</div>
+                            <div class="detail-label">Completed At</div>
                             <div class="detail-value">
                               {{ formatDateTime(merge.completed_at) }}
                             </div>
@@ -1731,14 +1731,14 @@
                             "
                             round
                           >
-                            下载视频
+                            Download Video
                           </el-button>
                           <el-button
                             :icon="View"
                             @click="previewMergedVideo(merge.merged_url)"
                             round
                           >
-                            在线预览
+                            Preview
                           </el-button>
                         </template>
                         <el-button
@@ -1747,7 +1747,7 @@
                           @click="deleteMerge(merge.id)"
                           round
                         >
-                          删除
+                          Delete
                         </el-button>
                       </div>
                     </div>
@@ -1772,7 +1772,7 @@
           :src="getImageUrl(previewCharacter)"
           :alt="previewCharacter.name"
         />
-        <el-empty v-else description="暂无图片" />
+        <el-empty v-else description="No images" />
       </div>
       <!-- ... -->
     </el-dialog>
@@ -1783,7 +1783,7 @@
       :title="
         currentStoryboard?.background
           ? `${currentStoryboard.background.location} · ${currentStoryboard.background.time}`
-          : '场景预览'
+          : 'Scene Preview'
       "
       width="800px"
     >
@@ -1798,7 +1798,7 @@
     <!-- 角色选择对话框 -->
     <el-dialog
       v-model="showCharacterSelector"
-      title="添加角色到镜头"
+      title="Add Character to Shot"
       width="800px"
     >
       <div class="character-selector-grid">
@@ -1819,7 +1819,7 @@
           </div>
           <div class="character-info">
             <div class="character-name">{{ char.name }}</div>
-            <div class="character-role">{{ char.role || "角色" }}</div>
+            <div class="character-role">{{ char.role || "Character" }}</div>
           </div>
           <div class="character-check" v-if="isCharacterInCurrentShot(char.id)">
             <el-icon color="#409eff" :size="24">
@@ -1828,11 +1828,11 @@
           </div>
         </div>
         <div v-if="availableCharacters.length === 0" class="empty-characters">
-          <el-empty description="暂无角色，请先在剧集中创建角色" />
+          <el-empty description="No characters yet. Create characters in the drama first." />
         </div>
       </div>
       <template #footer>
-        <el-button @click="showCharacterSelector = false">关闭</el-button>
+        <el-button @click="showCharacterSelector = false">Close</el-button>
       </template>
     </el-dialog>
 
@@ -1884,7 +1884,7 @@
     </el-dialog>
 
     <!-- 场景选择对话框 -->
-    <el-dialog v-model="showSceneSelector" title="选择场景背景" width="800px">
+    <el-dialog v-model="showSceneSelector" title="Select Scene Background" width="800px">
       <div class="scene-selector-grid">
         <div
           v-for="scene in availableScenes"
@@ -1909,7 +1909,7 @@
           </div>
         </div>
         <div v-if="availableScenes.length === 0" class="empty-scenes">
-          <el-empty description="暂无可用场景" />
+          <el-empty description="No scenes available" />
         </div>
       </div>
     </el-dialog>
@@ -1917,7 +1917,7 @@
     <!-- 视频预览对话框 -->
     <el-dialog
       v-model="showVideoPreview"
-      title="视频预览"
+      title="Video Preview"
       width="800px"
       :close-on-click-modal="true"
       destroy-on-close
@@ -1940,7 +1940,7 @@
           <el-icon :size="48" color="#ccc">
             <VideoCamera />
           </el-icon>
-          <p style="margin-top: 16px; color: #909399">视频生成中...</p>
+          <p style="margin-top: 16px; color: #909399">Generating video...</p>
         </div>
         <div class="video-meta">
           <div
@@ -1979,7 +1979,7 @@
               line-height: 1.6;
             "
           >
-            <strong>提示词：</strong>{{ previewVideo.prompt }}
+            <strong>Prompt: </strong>{{ previewVideo.prompt }}
           </div>
         </div>
       </div>
@@ -2300,6 +2300,16 @@ const extractProviderFromModel = (modelName: string): string => {
   ) {
     return "pollinations";
   }
+  if (lower.startsWith("fal-ai/") || lower.startsWith("fal/")) {
+    return "fal";
+  }
+  if (
+    lower.startsWith("wan2.") ||
+    lower.startsWith("cogvideox") ||
+    lower.startsWith("hunyuan")
+  ) {
+    return "comfyui";
+  }
   if (lower.includes("/")) {
     return "huggingface";
   }
@@ -2366,7 +2376,7 @@ const loadVideoModels = async () => {
     );
   } catch (error: any) {
     console.error("加载视频模型配置失败:", error);
-    ElMessage.error("加载视频模型失败");
+    ElMessage.error("Failed to load video models");
   }
 };
 
@@ -2403,27 +2413,27 @@ const availableReferenceModes = computed(() => {
     [];
 
   if (capability.supportTextOnly) {
-    modes.push({ value: "none", label: "纯文本", description: "不使用参考图" });
+    modes.push({ value: "none", label: "Text Only", description: "No reference image" });
   }
   if (capability.supportSingleImage) {
     modes.push({
       value: "single",
-      label: "单图",
-      description: "使用单张参考图",
+      label: "Single Image",
+      description: "Use one reference image",
     });
   }
   if (capability.supportFirstLastFrame) {
     modes.push({
       value: "first_last",
-      label: "首尾帧",
-      description: "使用首帧和尾帧",
+      label: "First & Last Frame",
+      description: "Use first and last frames",
     });
   }
   if (capability.supportMultipleImages) {
     modes.push({
       value: "multiple",
-      label: "多图",
-      description: `最多${capability.maxImages}张`,
+      label: "Multi-Image",
+      description: `Up to ${capability.maxImages} images`,
     });
   }
 
@@ -2503,7 +2513,7 @@ const selectPreviousLastFrame = (img: any) => {
   const currentIndex = selectedImagesForVideo.value.indexOf(img.id);
   if (currentIndex > -1) {
     selectedImagesForVideo.value.splice(currentIndex, 1);
-    ElMessage.success("已取消首帧参考");
+    ElMessage.success("First frame reference removed");
     return;
   }
 
@@ -2524,12 +2534,12 @@ const selectPreviousLastFrame = (img: any) => {
       capability &&
       selectedImagesForVideo.value.length >= capability.maxImages
     ) {
-      ElMessage.warning(`最多只能选择${capability.maxImages}张图片`);
+      ElMessage.warning(`Max ${capability.maxImages} images allowed`);
       return;
     }
     selectedImagesForVideo.value.push(img.id);
   }
-  ElMessage.success("已添加为首帧参考");
+  ElMessage.success("Added as first frame reference");
 };
 
 // 监听帧类型切换，从存储中加载或清空
@@ -2789,7 +2799,7 @@ const saveStoryboardField = async (fieldName: string) => {
       updateData,
     );
   } catch (error: any) {
-    ElMessage.error("保存失败: " + (error.message || "未知错误"));
+    ElMessage.error("Save failed: " + (error.message || "Unknown error"));
   }
 };
 
@@ -2830,12 +2840,12 @@ const extractFramePrompt = async () => {
               result = JSON.parse(result);
             } catch (e) {
               console.error("Failed to parse task result", e);
-              throw new Error("解析任务结果失败");
+              throw new Error("Failed to parse task result");
             }
           }
           return result.response;
         } else if (task.status === "failed") {
-          throw new Error(task.message || task.error || "生成失败");
+          throw new Error(task.message || task.error || "Generation failed");
         }
         // 等待1秒后继续轮询
         await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -2876,9 +2886,9 @@ const extractFramePrompt = async () => {
     // 因为切换镜头时会重新读取sessionStorage。
     // 但为了确保如果用户没切走也能看到，上面已经更新了 currentFramePrompt
 
-    ElMessage.success(`${getFrameTypeLabel(targetFrameType)}提示词提取成功`);
+    ElMessage.success(`${getFrameTypeLabel(targetFrameType)} prompt extracted`);
   } catch (error: any) {
-    ElMessage.error("提取失败: " + (error.message || "未知错误"));
+    ElMessage.error("Extraction failed: " + (error.message || "Unknown error"));
   } finally {
     // 清除该镜头的生成状态
     const stateKey = `${storyboardId}_${targetFrameType}`;
@@ -2900,10 +2910,10 @@ const isGeneratingPrompt = (
 // 获取帧类型的中文标签
 const getFrameTypeLabel = (frameType: string): string => {
   const labels: Record<string, string> = {
-    key: "关键帧",
-    first: "首帧",
-    last: "尾帧",
-    panel: "分镜版",
+    key: "Key Frame",
+    first: "First Frame",
+    last: "Last Frame",
+    panel: "Panel",
   };
   return labels[frameType] || frameType;
 };
@@ -3042,14 +3052,14 @@ const generateFrameImage = async () => {
     // 提示信息
     const refMsg =
       referenceImages.length > 0
-        ? ` (已添加${referenceImages.length}张参考图)`
+        ? ` (${referenceImages.length} reference image(s) added)`
         : "";
-    ElMessage.success(`图片生成任务已提交${refMsg}`);
+    ElMessage.success(`Image generation task submitted${refMsg}`);
 
     // 启动轮询
     startPolling();
   } catch (error: any) {
-    ElMessage.error("生成失败: " + (error.message || "未知错误"));
+    ElMessage.error("Generation failed: " + (error.message || "Unknown error"));
   } finally {
     generatingImage.value = false;
   }
@@ -3075,7 +3085,7 @@ const playVideo = (video: VideoGeneration) => {
 // 添加视频到素材库
 const addVideoToAssets = async (video: VideoGeneration) => {
   if (video.status !== "completed" || !video.video_url) {
-    ElMessage.warning("只能添加已完成的视频到素材库");
+    ElMessage.warning("Only completed videos can be added to the asset library");
     return;
   }
 
@@ -3102,7 +3112,7 @@ const addVideoToAssets = async (video: VideoGeneration) => {
 
     // 添加新素材
     await assetAPI.importFromVideo(video.id);
-    ElMessage.success("已添加到素材库");
+    ElMessage.success("Added to asset library");
 
     // 重新加载素材库列表
     await loadVideoAssets();
@@ -3124,7 +3134,7 @@ const addVideoToAssets = async (video: VideoGeneration) => {
       }
     }
   } catch (error: any) {
-    ElMessage.error(error.message || "添加失败");
+    ElMessage.error(error.message || "Failed to add");
   } finally {
     addingToAssets.value.delete(video.id);
   }
@@ -3136,24 +3146,24 @@ const handleDeleteVideo = async (video: VideoGeneration) => {
 
   try {
     await ElMessageBox.confirm(
-      "确定要删除这个视频吗？删除后无法恢复。",
-      "确认删除",
+      "Delete this video? This action cannot be undone.",
+      "Confirm Delete",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Confirm",
+        cancelButtonText: "Cancel",
         type: "warning",
       },
     );
 
     await videoAPI.deleteVideo(video.id);
-    ElMessage.success("删除成功");
+    ElMessage.success("Deleted successfully");
 
     // 重新加载当前镜头的视频列表
     await loadStoryboardVideos(Number(currentStoryboard.value.id));
   } catch (error: any) {
     if (error !== "cancel") {
       console.error("删除视频失败:", error);
-      ElMessage.error(error.message || "删除失败");
+      ElMessage.error(error.message || "Delete failed");
     }
   }
 };
@@ -3161,10 +3171,10 @@ const handleDeleteVideo = async (video: VideoGeneration) => {
 // 获取状态中文文本
 const getStatusText = (status: string) => {
   const statusTextMap: Record<string, string> = {
-    pending: "等待中",
-    processing: "生成中",
-    completed: "已完成",
-    failed: "失败",
+    pending: "Pending",
+    processing: "Processing",
+    completed: "Completed",
+    failed: "Failed",
   };
   return statusTextMap[status] || status;
 };
@@ -3173,11 +3183,11 @@ const getStatusText = (status: string) => {
 const getFrameTypeText = (frameType?: string) => {
   if (!frameType) return "";
   const frameTypeMap: Record<string, string> = {
-    first: "首帧",
-    key: "关键帧",
-    last: "尾帧",
-    panel: "分镜板",
-    action: "动作序列",
+    first: "First Frame",
+    key: "Key Frame",
+    last: "Last Frame",
+    panel: "Panel",
+    action: "Action Sequence",
   };
   return frameTypeMap[frameType] || frameType;
 };
@@ -3200,12 +3210,12 @@ const getStoryboardThumbnail = (storyboard: any) => {
 // 处理图片选择（根据模型能力）
 const handleImageSelect = (imageId: number) => {
   if (!selectedReferenceMode.value) {
-    ElMessage.warning("请先选择参考图模式");
+    ElMessage.warning("Please select a reference mode first");
     return;
   }
 
   if (!currentModelCapability.value) {
-    ElMessage.warning("请先选择视频生成模型");
+    ElMessage.warning("Please select a video model first");
     return;
   }
 
@@ -3246,21 +3256,21 @@ const handleImageSelect = (imageId: number) => {
         // 尾帧：设置到单独的变量
         selectedLastImageForVideo.value = imageId;
       } else {
-        ElMessage.warning("首尾帧模式下，请选择首帧或尾帧类型的图片");
+        ElMessage.warning("Please select a first or last frame image");
       }
       break;
 
     case "multiple":
       // 多图模式：检查是否超出最大数量
       if (selectedImagesForVideo.value.length >= capability.maxImages) {
-        ElMessage.warning(`最多只能选择${capability.maxImages}张图片`);
+        ElMessage.warning(`Max ${capability.maxImages} images allowed`);
         return;
       }
       selectedImagesForVideo.value.push(imageId);
       break;
 
     default:
-      ElMessage.warning("未知的参考图模式");
+      ElMessage.warning("Unknown reference mode");
   }
 };
 
@@ -3326,12 +3336,12 @@ const removeSelectedImage = (imageId: number) => {
 // 生成视频
 const generateVideo = async () => {
   if (!selectedVideoModel.value) {
-    ElMessage.warning("请先选择视频生成模型");
+    ElMessage.warning("Please select a video model first");
     return;
   }
 
   if (!currentStoryboard.value) {
-    ElMessage.warning("请先选择分镜");
+    ElMessage.warning("Please select a shot first");
     return;
   }
 
@@ -3340,7 +3350,7 @@ const generateVideo = async () => {
     selectedReferenceMode.value !== "none" &&
     selectedImagesForVideo.value.length === 0
   ) {
-    ElMessage.warning("请选择参考图片");
+    ElMessage.warning("Please select a reference image");
     return;
   }
 
@@ -3359,7 +3369,7 @@ const generateVideo = async () => {
         (img) => img.id === selectedImagesForVideo.value[0],
       );
     if (!selectedImage || !selectedImage.image_url) {
-      ElMessage.error("请选择有效的参考图片");
+      ElMessage.error("Please select a valid reference image");
       return;
     }
   }
@@ -3448,12 +3458,12 @@ const generateVideo = async () => {
     const result = await videoAPI.generateVideo(requestParams);
 
     generatedVideos.value.unshift(result);
-    ElMessage.success("视频生成任务已提交");
+    ElMessage.success("Video generation task submitted");
 
     // 启动视频轮询
     startVideoPolling();
   } catch (error: any) {
-    ElMessage.error("生成失败: " + (error.message || "未知错误"));
+    ElMessage.error("Generation failed: " + (error.message || "Unknown error"));
   } finally {
     generatingVideo.value = false;
   }
@@ -3597,12 +3607,12 @@ const toggleCharacterInShot = async (charId: number) => {
     });
 
     if (existIndex > -1) {
-      ElMessage.success(`已移除角色: ${char.name}`);
+      ElMessage.success(`Removed character: ${char.name}`);
     } else {
-      ElMessage.success(`已添加角色: ${char.name}`);
+      ElMessage.success(`Added character: ${char.name}`);
     }
   } catch (error: any) {
-    ElMessage.error("保存失败: " + (error.message || "未知错误"));
+    ElMessage.error("Save failed: " + (error.message || "Unknown error"));
     // 回滚操作
     if (existIndex > -1) {
       currentStoryboard.value.characters.push(char);
@@ -3646,9 +3656,9 @@ const removeCharacterFromShot = async (charId: number) => {
       character_ids: characterIds,
     });
 
-    ElMessage.success(`已移除角色: ${char.name}`);
+    ElMessage.success(`Removed character: ${char.name}`);
   } catch (error: any) {
-    ElMessage.error("保存失败: " + (error.message || "未知错误"));
+    ElMessage.error("Save failed: " + (error.message || "Unknown error"));
     // 回滚操作
     currentStoryboard.value.characters.push(char);
   }
@@ -3665,7 +3675,7 @@ const loadData = async () => {
       (e) => e.episode_number === episodeNumber,
     );
     if (!ep) {
-      ElMessage.error("章节不存在");
+      ElMessage.error("Episode not found");
       router.back();
       return;
     }
@@ -3696,7 +3706,7 @@ const loadData = async () => {
     // 加载视频素材库
     await loadVideoAssets();
   } catch (error: any) {
-    ElMessage.error("加载数据失败: " + (error.message || "未知错误"));
+    ElMessage.error("Failed to load data: " + (error.message || "Unknown error"));
   }
 };
 
@@ -3712,9 +3722,9 @@ const selectScene = async (sceneId: number) => {
     // 重新加载数据
     await loadData();
     showSceneSelector.value = false;
-    ElMessage.success("场景关联成功");
+    ElMessage.success("Scene linked successfully");
   } catch (error: any) {
-    ElMessage.error(error.message || "场景关联失败");
+    ElMessage.error(error.message || "Failed to link scene");
   }
 };
 
@@ -3741,26 +3751,26 @@ const formatTime = (seconds: number) => {
 };
 
 const zoomIn = () => {
-  ElMessage.info("时间线缩放功能开发中");
+  ElMessage.info("Timeline zoom is under development");
 };
 
 const zoomOut = () => {
-  ElMessage.info("时间线缩放功能开发中");
+  ElMessage.info("Timeline zoom is under development");
 };
 
 const generateImage = async () => {
   if (!currentStoryboard.value) return;
 
   try {
-    ElMessage.info("图片生成功能开发中");
+    ElMessage.info("Image generation is under development");
   } catch (error: any) {
-    ElMessage.error(error.message || "生成失败");
+    ElMessage.error(error.message || "Generation failed");
   }
 };
 
 const uploadImage = () => {
   if (!currentStoryboard.value) {
-    ElMessage.warning("请先选择镜头");
+    ElMessage.warning("Please select a shot first");
     return;
   }
 
@@ -3775,7 +3785,7 @@ const uploadImage = () => {
 
     // 验证文件大小 (10MB)
     if (file.size > 10 * 1024 * 1024) {
-      ElMessage.error("图片大小不能超过 10MB");
+      ElMessage.error("Image size cannot exceed 10MB");
       return;
     }
 
@@ -3791,7 +3801,7 @@ const uploadImage = () => {
       });
 
       if (!response.ok) {
-        throw new Error("上传失败");
+        throw new Error("Upload failed");
       }
 
       const result = await response.json();
@@ -3804,7 +3814,7 @@ const uploadImage = () => {
           drama_id: parseInt(dramaId),
           frame_type: selectedFrameType.value || "first",
           image_url: imageUrl,
-          prompt: currentFramePrompt.value || "用户上传图片",
+          prompt: currentFramePrompt.value || "User uploaded image",
         });
 
         // 刷新图片列表
@@ -3813,11 +3823,11 @@ const uploadImage = () => {
           selectedFrameType.value,
         );
 
-        ElMessage.success("图片上传成功");
+        ElMessage.success("Image uploaded successfully");
       }
     } catch (error: any) {
       console.error("上传图片失败:", error);
-      ElMessage.error(error.message || "上传失败");
+      ElMessage.error(error.message || "Upload failed");
     }
   };
   input.click();
@@ -3828,14 +3838,14 @@ const handleDeleteImage = async (img: ImageGeneration) => {
   if (!currentStoryboard.value) return;
 
   try {
-    await ElMessageBox.confirm("确定要删除这张图片吗？", "确认删除", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
+    await ElMessageBox.confirm("Delete this image?", "Confirm Delete", {
+      confirmButtonText: "Confirm",
+      cancelButtonText: "Cancel",
       type: "warning",
     });
 
     await imageAPI.deleteImage(img.id);
-    ElMessage.success("删除成功");
+    ElMessage.success("Deleted successfully");
 
     // 重新加载当前帧类型的图片列表
     await loadStoryboardImages(
@@ -3845,7 +3855,7 @@ const handleDeleteImage = async (img: ImageGeneration) => {
   } catch (error: any) {
     if (error !== "cancel") {
       console.error("删除图片失败:", error);
-      ElMessage.error(error.message || "删除失败");
+      ElMessage.error(error.message || "Delete failed");
     }
   }
 };
@@ -3913,7 +3923,7 @@ const handleCropSave = async (images: { blob: Blob; frameType: string }[]) => {
       });
     }
 
-    ElMessage.success("裁剪图片保存成功");
+    ElMessage.success("Cropped image saved");
 
     // 刷新图片列表 - 刷新所有帧类型的图片，确保新裁剪的图片能在视频生成tab中被选择到
     if (currentStoryboard.value) {
@@ -3924,7 +3934,7 @@ const handleCropSave = async (images: { blob: Blob; frameType: string }[]) => {
     }
   } catch (error) {
     console.error("Failed to save cropped images:", error);
-    ElMessage.error("保存裁剪图片失败");
+    ElMessage.error("Failed to save cropped image");
   }
 };
 
@@ -3947,9 +3957,9 @@ const handleAddStoryboard = async () => {
     await dramaAPI.createStoryboard({
       episode_id: parseInt(episodeId.value),
       storyboard_number: nextShotNumber,
-      title: `镜头 ${nextShotNumber}`,
-      description: "新镜头描述",
-      action: "动作描述",
+      title: `Shot ${nextShotNumber}`,
+      description: "New shot description",
+      action: "Action description",
       dialogue: "",
       duration: 5,
       scene_id:
@@ -3958,7 +3968,7 @@ const handleAddStoryboard = async () => {
           : undefined,
     });
 
-    ElMessage.success("添加分镜成功");
+    ElMessage.success("Shot added successfully");
     await loadData(); // Refresh list
 
     // Select the new storyboard (the last one)
@@ -3967,24 +3977,24 @@ const handleAddStoryboard = async () => {
     }
   } catch (error: any) {
     console.error("添加分镜失败:", error);
-    ElMessage.error(error.message || "添加分镜失败");
+    ElMessage.error(error.message || "Failed to add shot");
   }
 };
 
 const handleDeleteStoryboard = async (storyboard: any) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除镜头 ${storyboard.storyboard_number} 吗？此操作不可恢复。`,
-      "删除确认",
+      `Delete shot ${storyboard.storyboard_number}? This action cannot be undone.`,
+      "Confirm Delete",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Confirm",
+        cancelButtonText: "Cancel",
         type: "warning",
       },
     );
 
     await dramaAPI.deleteStoryboard(storyboard.id);
-    ElMessage.success("删除分镜成功");
+    ElMessage.success("Shot deleted successfully");
 
     // If deleted current storyboard, clear selection or select another
     if (currentStoryboardId.value === storyboard.id) {
@@ -3996,7 +4006,7 @@ const handleDeleteStoryboard = async (storyboard: any) => {
   } catch (error: any) {
     if (error !== "cancel") {
       console.error("删除分镜失败:", error);
-      ElMessage.error(error.message || "删除分镜失败");
+      ElMessage.error(error.message || "Failed to delete shot");
     }
   }
 };
@@ -4027,7 +4037,7 @@ const loadVideoMerges = async () => {
     }
   } catch (error: any) {
     console.error("加载视频合成列表失败:", error);
-    ElMessage.error("加载视频合成列表失败");
+    ElMessage.error("Failed to load merged videos");
   } finally {
     loadingMerges.value = false;
   }
@@ -4080,11 +4090,11 @@ const handleMergeCompleted = async (mergeId: number) => {
   activeTab.value = "merges";
 };
 
-// 下载视频
+// Download Video
 const downloadVideo = async (url: string, title: string) => {
   try {
     const loadingMsg = ElMessage.info({
-      message: "正在准备下载...",
+      message: "Preparing download...",
       duration: 0,
     });
 
@@ -4115,10 +4125,10 @@ const downloadVideo = async (url: string, title: string) => {
     }, 100);
 
     loadingMsg.close();
-    ElMessage.success("视频下载已开始");
+    ElMessage.success("Video download started");
   } catch (error) {
-    console.error("下载视频失败:", error);
-    ElMessage.error("视频下载失败，请稍后重试");
+    console.error("Download Video失败:", error);
+    ElMessage.error("Video download failed. Please try again.");
   }
 };
 
@@ -4133,23 +4143,23 @@ const previewMergedVideo = (url: string) => {
 const deleteMerge = async (mergeId: number) => {
   try {
     await ElMessageBox.confirm(
-      "确定要删除此合成记录吗？此操作不可恢复。",
-      "删除确认",
+      "Delete this merge record? This action cannot be undone.",
+      "Confirm Delete",
       {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
+        confirmButtonText: "Confirm",
+        cancelButtonText: "Cancel",
         type: "warning",
       },
     );
 
     await videoMergeAPI.deleteMerge(mergeId);
-    ElMessage.success("删除成功");
+    ElMessage.success("Deleted successfully");
     // 刷新列表
     await loadVideoMerges();
   } catch (error: any) {
     if (error !== "cancel") {
       console.error("删除失败:", error);
-      ElMessage.error(error.response?.data?.message || "删除失败");
+      ElMessage.error(error.response?.data?.message || "Delete failed");
     }
   }
 };
@@ -4163,10 +4173,10 @@ const formatDateTime = (dateStr: string) => {
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
 
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes}分钟前`;
-  if (hours < 24) return `${hours}小时前`;
-  if (days < 7) return `${days}天前`;
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
 
   // 超过7天显示完整日期
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -5498,8 +5508,8 @@ onBeforeUnmount(() => {
           align-items: center;
           justify-content: center;
           gap: 8px;
-          background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf0 100%);
-          color: #909399;
+          background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-card-hover) 100%);
+          color: var(--text-muted);
           position: relative;
           overflow: hidden;
           height: 100%;

@@ -14,7 +14,6 @@
             @change="handleLanguageChange"
             :disabled="loading"
           >
-            <el-radio label="zh">Tiếng Trung (简体)</el-radio>
             <el-radio label="en">English</el-radio>
           </el-radio-group>
           <div v-if="loading" style="margin-top: 8px; color: var(--el-color-primary);">

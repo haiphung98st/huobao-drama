@@ -39,7 +39,7 @@ class VideoMerger {
     this.onProgress?.({
       phase: 'loading',
       progress: 0,
-      message: '正在加载FFmpeg引擎（首次需要下载约30MB）...'
+      message: 'Loading FFmpeg engine (first load ~30MB)...'
     })
 
     // CDN列表（优先使用国内CDN）
@@ -58,7 +58,7 @@ class VideoMerger {
       this.onProgress?.({
         phase: 'encoding',
         progress: Math.round(progress * 100),
-        message: `正在合并视频... ${Math.round(progress * 100)}%`
+        message: `Merging videos... ${Math.round(progress * 100)}%`
       })
     })
 
@@ -71,7 +71,7 @@ class VideoMerger {
         this.onProgress?.({
           phase: 'loading',
           progress: (i / cdnList.length) * 50,
-          message: `正在从CDN ${i + 1}/${cdnList.length} 加载FFmpeg...`
+          message: `Loading FFmpeg from CDN ${i + 1}/${cdnList.length}...`
         })
 
         // 添加超时控制
@@ -81,7 +81,7 @@ class VideoMerger {
         })
 
         const timeoutPromise = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('加载超时')), 60000) // 60秒超时
+          setTimeout(() => reject(new Error('Load timeout')), 60000) // 60秒超时
         })
 
         await Promise.race([loadPromise, timeoutPromise])
@@ -92,7 +92,7 @@ class VideoMerger {
         this.onProgress?.({
           phase: 'loading',
           progress: 100,
-          message: 'FFmpeg加载完成'
+          message: 'FFmpeg loaded'
         })
         
         return
@@ -104,14 +104,14 @@ class VideoMerger {
           this.onProgress?.({
             phase: 'loading',
             progress: ((i + 1) / cdnList.length) * 50,
-            message: `CDN ${i + 1} 失败，尝试备用源...`
+            message: `CDN ${i + 1} failed, trying fallback...`
           })
         }
       }
     }
 
     // 所有CDN都失败
-    throw new Error(`FFmpeg加载失败: ${lastError?.message || '未知错误'}。请检查网络连接或稍后重试。`)
+    throw new Error(`Failed to load FFmpeg: ${lastError?.message || 'Unknown error'}. Check your network and try again.`)
   }
 
   async mergeVideos(clips: VideoClip[]): Promise<Blob> {
@@ -120,20 +120,20 @@ class VideoMerger {
     }
 
     if (clips.length === 0) {
-      throw new Error('没有视频片段')
+      throw new Error('No video clips')
     }
 
     this.onProgress?.({
       phase: 'processing',
       progress: 0,
-      message: '正在下载视频片段...'
+      message: 'Downloading video clips...'
     })
 
     // 并行下载所有视频文件
     this.onProgress?.({
       phase: 'processing',
       progress: 0,
-      message: `正在下载 ${clips.length} 个视频片段...`
+      message: `Downloading ${clips.length} video clip(s)...`
     })
 
     const downloadPromises = clips.map((clip, i) => 
@@ -145,7 +145,7 @@ class VideoMerger {
     this.onProgress?.({
       phase: 'processing',
       progress: 30,
-      message: '下载完成，正在处理视频...'
+      message: 'Download complete, processing videos...'
     })
 
     // 写入文件系统并处理
@@ -164,7 +164,7 @@ class VideoMerger {
         this.onProgress?.({
           phase: 'processing',
           progress: Math.round(30 + (i / clips.length) * 20),
-          message: `正在裁剪视频片段 ${i + 1}/${clips.length}...`
+          message: `Trimming video clip ${i + 1}/${clips.length}...`
         })
 
         await this.ffmpeg.exec([
@@ -185,7 +185,7 @@ class VideoMerger {
     this.onProgress?.({
       phase: 'processing',
       progress: 50,
-      message: '正在准备合并...'
+      message: 'Preparing merge...'
     })
 
     // 检查是否有转场效果
@@ -199,7 +199,7 @@ class VideoMerger {
       this.onProgress?.({
         phase: 'encoding',
         progress: 0,
-        message: '正在合并视频...'
+        message: 'Merging videos...'
       })
 
       await this.ffmpeg.exec([
@@ -215,7 +215,7 @@ class VideoMerger {
       this.onProgress?.({
         phase: 'encoding',
         progress: 0,
-        message: '正在添加转场效果并合并视频（这需要较长时间）...'
+        message: 'Applying transitions and merging (this may take a while)...'
       })
 
       await this.mergeWithTransitions(inputFiles, clips)
@@ -224,7 +224,7 @@ class VideoMerger {
     this.onProgress?.({
       phase: 'completed',
       progress: 90,
-      message: '正在生成最终文件...'
+      message: 'Generating final video file...'
     })
 
     // 读取输出文件
@@ -241,7 +241,7 @@ class VideoMerger {
     this.onProgress?.({
       phase: 'completed',
       progress: 100,
-      message: '合并完成！'
+      message: 'Merge complete!'
     })
 
     return blob

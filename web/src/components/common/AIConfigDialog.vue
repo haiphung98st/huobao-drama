@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     :title="$t('aiConfig.title')"
-    width="900px"
+    width="min(900px, 94vw)"
     :close-on-click-modal="false"
     destroy-on-close
     class="ai-config-dialog"
@@ -14,7 +14,7 @@
         <div class="header-actions">
           <el-button type="success" size="small" @click="showQuickSetupDialog">
             <el-icon><MagicStick /></el-icon>
-            <span>⚡ Cấu hình nhanh ChatFire</span>
+            <span>{{ isVi ? 'Cấu hình nhanh ChatFire' : 'Quick Setup ChatFire' }}</span>
           </el-button>
           <el-button type="primary" size="small" @click="showCreateDialog">
             <el-icon><Plus /></el-icon>
@@ -68,22 +68,22 @@
     <!-- Quick Setup Dialog -->
     <el-dialog
       v-model="quickSetupVisible"
-      title="Cấu hình nhanh (Quick Setup)"
-      width="500px"
+      :title="isVi ? 'Cấu hình nhanh (Quick Setup)' : 'Quick Setup'"
+      width="min(500px, 92vw)"
       :close-on-click-modal="false"
       append-to-body
     >
       <div class="quick-setup-info">
-        <p>Hệ thống sẽ tự động tạo các cấu hình sau:</p>
+        <p>{{ isVi ? 'Hệ thống sẽ tự động tạo các cấu hình sau:' : 'The following configurations will be created automatically:' }}</p>
         <ul>
           <li>
-            <strong>Dịch vụ Văn bản</strong>: {{ providerConfigs.text[1].models[0] }}
+            <strong>{{ isVi ? 'Dịch vụ Văn bản' : 'Text Service' }}</strong>: {{ providerConfigs.text[1].models[0] }}
           </li>
           <li>
-            <strong>Dịch vụ Hình ảnh</strong>: {{ providerConfigs.image[1].models[0] }}
+            <strong>{{ isVi ? 'Dịch vụ Hình ảnh' : 'Image Service' }}</strong>: {{ providerConfigs.image[1].models[0] }}
           </li>
           <li>
-            <strong>Dịch vụ Video</strong>: {{ providerConfigs.video[1].models[0] }}
+            <strong>{{ isVi ? 'Dịch vụ Video' : 'Video Service' }}</strong>: {{ providerConfigs.video[1].models[0] }}
           </li>
         </ul>
         <p class="quick-setup-tip">Base URL: https://api.chatfire.site/v1</p>
@@ -94,7 +94,7 @@
             v-model="quickSetupApiKey"
             type="password"
             show-password
-            placeholder="Nhập ChatFire API Key của bạn"
+            :placeholder="isVi ? 'Nhập ChatFire API Key của bạn' : 'Enter your ChatFire API Key'"
           />
         </el-form-item>
       </el-form>
@@ -105,16 +105,16 @@
             target="_blank"
             class="register-link"
           >
-            Chưa có API Key? Đăng ký tại đây
+            {{ isVi ? 'Chưa có API Key? Đăng ký tại đây' : 'No API Key? Register here' }}
           </a>
           <div class="footer-buttons">
-            <el-button @click="quickSetupVisible = false">Đóng</el-button>
+            <el-button @click="quickSetupVisible = false">{{ $t('common.close') }}</el-button>
             <el-button
               type="primary"
               @click="handleQuickSetup"
               :loading="quickSetupLoading"
             >
-              Xác nhận cấu hình
+              {{ $t('common.confirm') }}
             </el-button>
           </div>
         </div>
@@ -125,7 +125,7 @@
     <el-dialog
       v-model="editDialogVisible"
       :title="isEdit ? $t('aiConfig.editConfig') : $t('aiConfig.addConfig')"
-      width="600px"
+      width="min(620px, 92vw)"
       :close-on-click-modal="false"
       append-to-body
     >
@@ -211,9 +211,30 @@
             {{ $t("aiConfig.form.apiKeyTip") }}
             <br />
             <span v-if="form.provider === 'huggingface'">
-              🤗 Lấy Access Token miễn phí tại: <a href="https://huggingface.co/settings/tokens" target="_blank">HF Settings</a>
+              {{ isVi ? 'Lấy Access Token miễn phí tại:' : 'Get a free Access Token at:' }}
+              <a href="https://huggingface.co/settings/tokens" target="_blank">HF Settings</a>
+            </span>
+            <span v-else-if="form.provider === 'fal'">
+              {{ isVi ? 'Lấy API Key fal.ai tại:' : 'Get your fal.ai API Key at:' }}
+              <a href="https://fal.ai/dashboard/keys" target="_blank">fal.ai Keys</a>
+            </span>
+            <span v-else-if="form.provider === 'comfyui'">
+              {{ isVi ? 'Để trống hoặc nhập "free" nếu ComfyUI không bật auth.' : 'Leave blank or enter "free" if ComfyUI has no auth.' }}
             </span>
           </div>
+        </el-form-item>
+
+        <el-form-item
+          v-if="form.provider === 'comfyui'"
+          :label="isVi ? 'Workflow JSON' : 'Workflow JSON'"
+        >
+          <el-input
+            v-model="form.settings"
+            type="textarea"
+            :rows="5"
+            placeholder='{"1":{"inputs":{"text":"{{PROMPT}}","seed":{{SEED}}}}}'
+          />
+          <div class="form-tip">{{ comfyuiWorkflowTip }}</div>
         </el-form-item>
 
         <el-form-item v-if="isEdit" :label="$t('aiConfig.form.isActive')">
@@ -228,7 +249,7 @@
             target="_blank"
             class="register-link"
           >
-            Chưa có API Key? Đăng ký tại đây
+            {{ isVi ? 'Chưa có API Key? Đăng ký tại đây' : 'No API Key? Register here' }}
           </a>
           <div class="footer-buttons">
             <el-button @click="editDialogVisible = false">{{
@@ -256,6 +277,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   ElMessage,
   ElMessageBox,
@@ -300,8 +322,16 @@ const quickSetupVisible = ref(false);
 const quickSetupApiKey = ref("");
 const quickSetupLoading = ref(false);
 
+const { locale } = useI18n();
+const isVi = computed(() => locale.value === "vi-VN");
+const comfyuiWorkflowTip = computed(() =>
+  isVi.value
+    ? "Dán API workflow JSON từ ComfyUI. Hỗ trợ placeholder: {{PROMPT}}, {{IMAGE}}, {{SEED}}, {{WIDTH}}, {{HEIGHT}}, {{DURATION}}"
+    : "Paste ComfyUI API workflow JSON. Supported placeholders: {{PROMPT}}, {{IMAGE}}, {{SEED}}, {{WIDTH}}, {{HEIGHT}}, {{DURATION}}",
+);
+
 const form = reactive<
-  CreateAIConfigRequest & { is_active?: boolean; provider?: string }
+  CreateAIConfigRequest & { is_active?: boolean; provider?: string; settings?: string }
 >({
   service_type: "text",
   provider: "",
@@ -311,6 +341,7 @@ const form = reactive<
   model: [],
   priority: 0,
   is_active: true,
+  settings: "",
 });
 
 // Provider & model configurations imported from @/constants/aiProviders
@@ -369,6 +400,10 @@ const fullEndpointExample = computed(() => {
       endpoint = "/{model}";
     } else if (provider === "json2video") {
       endpoint = "/render";
+    } else if (provider === "fal") {
+      endpoint = "/{model}";
+    } else if (provider === "comfyui") {
+      endpoint = "/prompt";
     } else {
       endpoint = "/video/generations";
     }
@@ -378,20 +413,20 @@ const fullEndpointExample = computed(() => {
 });
 
 const rules: FormRules = {
-  name: [{ required: true, message: "Vui lòng nhập tên cấu hình", trigger: "blur" }],
-  provider: [{ required: true, message: "Vui lòng chọn nhà cung cấp", trigger: "change" }],
+  name: [{ required: true, message: () => isVi.value ? "Vui lòng nhập tên cấu hình" : "Please enter config name", trigger: "blur" }],
+  provider: [{ required: true, message: () => isVi.value ? "Vui lòng chọn nhà cung cấp" : "Please select provider", trigger: "change" }],
   base_url: [
-    { required: true, message: "Vui lòng nhập Base URL", trigger: "blur" },
-    { type: "url", message: "Vui lòng nhập URL đúng định dạng", trigger: "blur" },
+    { required: true, message: () => isVi.value ? "Vui lòng nhập Base URL" : "Please enter Base URL", trigger: "blur" },
+    { type: "url", message: () => isVi.value ? "Vui lòng nhập URL đúng định dạng" : "Please enter a valid URL", trigger: "blur" },
   ],
   api_key: [
     {
       trigger: "blur",
       validator: (rule: any, value: any, callback: any) => {
-        if (form.provider === "pollinations") {
+        if (form.provider === "pollinations" || form.provider === "comfyui") {
           callback();
         } else if (!value || !value.trim()) {
-          callback(new Error("Vui lòng nhập API Key"));
+          callback(new Error(isVi.value ? "Vui lòng nhập API Key" : "Please enter API Key"));
         } else {
           callback();
         }
@@ -482,6 +517,7 @@ const handleEdit = (config: AIServiceConfig) => {
     priority: config.priority || 0,
     is_active: config.is_active,
     endpoint: config.endpoint || "",
+    settings: (config as any).settings || "",
   });
   editDialogVisible.value = true;
 };
@@ -573,6 +609,7 @@ const handleSubmit = async () => {
           model: form.model,
           priority: form.priority,
           is_active: form.is_active,
+          settings: form.settings || "",
         };
         await aiAPI.update(editingId.value, updateData);
         ElMessage.success("Cập nhật thành công");
@@ -625,6 +662,13 @@ const handleProviderChange = () => {
     form.base_url = "https://router.huggingface.co/hf-inference/models";
   } else if (form.provider === "json2video") {
     form.base_url = "https://api.json2video.com/v1";
+  } else if (form.provider === "fal") {
+    form.base_url = "https://queue.fal.run";
+    form.model = ["fal-ai/wan/v2.1/text-to-video"];
+  } else if (form.provider === "comfyui") {
+    form.base_url = "http://localhost:8188";
+    form.api_key = "free";
+    form.model = ["wan2.1"];
   } else {
     // chatfire 和其他Nhà cung cấp
     form.base_url = "https://api.chatfire.site/v1";
@@ -647,6 +691,7 @@ const resetForm = () => {
     priority: 0,
     is_active: true,
     endpoint: "",
+    settings: "",
   });
   formRef.value?.resetFields();
 };
@@ -785,12 +830,16 @@ watch(visible, (val) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   width: 100%;
   padding-right: 32px;
+  box-sizing: border-box;
 }
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

@@ -523,7 +523,7 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="时长" width="100">
+            <el-table-column label="Duration" width="100">
               <template #default="{ row }">
                 {{ row.duration ? `${row.duration}${$t("professionalEditor.seconds")}` : "-" }}
               </template>
@@ -872,15 +872,15 @@ const getStatusType = (status?: DramaStatus) => {
 
 const getStatusText = (status?: DramaStatus) => {
   const texts: Partial<Record<DramaStatus, string>> = {
-    draft: "草稿",
-    planning: "策划中",
-    production: "制作中",
-    generating: "生成中",
-    completed: "已完成",
-    archived: "已归档",
-    error: "错误",
+    draft: "Draft",
+    planning: "Planning",
+    production: "In Production",
+    generating: "Generating",
+    completed: "Completed",
+    archived: "Archived",
+    error: "Error",
   };
-  return status ? texts[status] : "未知";
+  return status ? texts[status] : "Unknown";
 };
 
 // 导航
@@ -920,7 +920,7 @@ const goToScriptGeneration = () => {
 // AI流式生成剧本
 const generateScriptByAI = async () => {
   if (!drama.value?.title) {
-    ElMessage.warning("项目标题不存在");
+    ElMessage.warning("Project title is missing");
     return;
   }
 
@@ -947,7 +947,7 @@ const generateScriptByAI = async () => {
     const decoder = new TextDecoder();
 
     if (!reader) {
-      throw new Error("无法读取响应流");
+      throw new Error("Failed to read response stream");
     }
 
     while (true) {
@@ -958,7 +958,7 @@ const generateScriptByAI = async () => {
       scriptContent.value += chunk;
     }
 
-    ElMessage.success("剧本生成完成");
+    ElMessage.success("Script generation completed");
   } catch (error: any) {
     ElMessage.error(error.message || "Tạo thất bại");
     scriptContent.value = "";
@@ -970,13 +970,13 @@ const generateScriptByAI = async () => {
 // 保存章节剧本（不解析角色）
 const saveChapterScript = async () => {
   if (!scriptContent.value.trim()) {
-    ElMessage.warning("请输入章节内容");
+    ElMessage.warning("Please enter episode content");
     return;
   }
 
   generatingScript.value = true;
   try {
-    ElMessage.info("正在保存章节...");
+    ElMessage.info("Saving episode...");
 
     // 保存当前章节内容，不进行角色解析
     const existingEpisodes = drama.value?.episodes || [];
@@ -986,7 +986,7 @@ const saveChapterScript = async () => {
 
     const currentEpisodeData = {
       episode_number: currentEpisodeNumber.value,
-      title: `第${currentEpisodeNumber.value}章`,
+      title: `Episode ${currentEpisodeNumber.value}`,
       script_content: scriptContent.value,
       description: "",
       duration: 0,
@@ -1018,10 +1018,10 @@ const saveChapterScript = async () => {
 
     await dramaAPI.saveEpisodes(drama.value!.id, episodesToSave);
 
-    ElMessage.success(`第${currentEpisodeNumber.value}章保存成功`);
+    ElMessage.success(`Episode ${currentEpisodeNumber.value} saved`);
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.message || "保存失败");
+    ElMessage.error(error.message || "Save failed");
   } finally {
     generatingScript.value = false;
   }
@@ -1045,11 +1045,11 @@ const saveCharacterDescription = async () => {
       description: editingCharacter.value.description,
     });
 
-    ElMessage.success("角色描述已更新");
+    ElMessage.success("Character description updated");
     editDescDialogVisible.value = false;
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "保存失败");
+    ElMessage.error(error.response?.data?.message || "Save failed");
   } finally {
     saving.value = false;
   }
@@ -1098,7 +1098,7 @@ const generateShots = async () => {
 
   generatingShots.value = true;
   try {
-    ElMessage.info("AI正在拆分镜头...");
+    ElMessage.info("AI is splitting shots...");
 
     // 调用分镜拆分API
     const result = await generationAPI.generateShots({
@@ -1106,10 +1106,10 @@ const generateShots = async () => {
       script_content: currentEpisode.value.script_content,
     });
 
-    ElMessage.success(`成功拆分 ${result.shots.length} 个镜头`);
+    ElMessage.success(`Split into ${result.shots.length} shots`);
     await loadDramaData();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "拆分失败");
+    ElMessage.error(error.response?.data?.message || "Split failed");
   } finally {
     generatingShots.value = false;
   }
@@ -1335,13 +1335,13 @@ const batchGenerateCharacterImages = async () => {
     );
 
     ElMessage.success(
-      `Đã gửi tác vụ hàng loạt, đang tạo ${selectedCharacterIds.value.length} 个角色形象`,
+      `Batch task submitted for ${selectedCharacterIds.value.length} character(s)`,
     );
 
     // 轮询检查生成状态
     startCharacterPolling();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "批量Tạo thất bại");
+    ElMessage.error(error.response?.data?.message || "Batch generation failed");
     batchGenerating.value = false;
     generatingCharacterIds.value = [];
   }
@@ -1457,7 +1457,7 @@ const openCharacterLibrary = async (character: any) => {
     const res = await characterLibraryAPI.list({ page: 1, page_size: 100 });
     characterLibrary.value = res.items || [];
   } catch (error: any) {
-    ElMessage.error(error.message || "加载角色库失败");
+    ElMessage.error(error.message || "Failed to load character library");
     characterLibrary.value = [];
   }
   libraryDialogVisible.value = true;

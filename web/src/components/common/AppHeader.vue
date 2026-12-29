@@ -125,25 +125,29 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   padding: 0 var(--space-4);
-  height: 70px;
+  min-height: 70px;
   max-width: 100%;
   margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  flex-shrink: 0;
+  gap: var(--space-3);
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .header-center {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .header-right {
@@ -151,6 +155,7 @@ defineExpose({
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .logo {

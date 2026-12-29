@@ -283,14 +283,14 @@
                     :loading="generating"
                     @click="handleGenerateBackground"
                   >
-                    生成
+                    Generate
                   </el-button>
                   <el-button 
                     size="small" 
                     :icon="Upload"
                     @click="handleUploadBackground"
                   >
-                    上传
+                    Upload
                   </el-button>
                 </div>
               </div>
@@ -351,7 +351,7 @@
                 @click="handleComposeScene"
                 block
               >
-                合成场景
+                Compose Scene
               </el-button>
             </div>
           </div>
@@ -400,7 +400,7 @@
                 block
                 @click="handleGenerateVideo"
               >
-                生成视频
+                Generate Video
               </el-button>
             </div>
           </div>
@@ -495,8 +495,8 @@ const toggleVideoPlay = () => {
 
 const router = useRouter()
 
-const cameraIcons = ['正面', '侧面', '俯视', '仰视', '特写', '远景']
-const motionIcons = ['静止', '推进', '拉远', '平移', '跟随', '环绕']
+const cameraIcons = ['Front', 'Side', 'High', 'Low', 'Close', 'Wide']
+const motionIcons = ['Static', 'In', 'Out', 'Pan', 'Track', 'Orbit']
 
 const handleBack = () => {
   if (props.dramaId) {
@@ -538,7 +538,7 @@ const loadBackgroundPrompt = () => {
     }
   }
   
-  // 如果没有background_id或找不到，自动组合生成
+  // 如果没有background_id或找不到，自动组合Generate
   const parts = []
   if (currentShot.value.time) parts.push(currentShot.value.time)
   if (currentShot.value.location) parts.push(currentShot.value.location)
@@ -606,10 +606,10 @@ const handleShotUpdateImmediate = async () => {
     await dramaAPI.updateStoryboard(currentShot.value.id.toString(), updateData)
     
     emit('update:storyboard', currentShot.value)
-    ElMessage.success('分镜更新成功')
+    ElMessage.success('Shot updated')
   } catch (error: any) {
     console.error('更新分镜失败:', error)
-    ElMessage.error(error.message || '更新失败')
+    ElMessage.error(error.message || 'Update failed')
   }
 }
 
@@ -650,10 +650,10 @@ const handleShotUpdate = debounce(async () => {
     await dramaAPI.updateStoryboard(currentShot.value.id.toString(), updateData)
     
     emit('update:storyboard', currentShot.value)
-    ElMessage.success('分镜更新成功')
+    ElMessage.success('Shot updated')
   } catch (error: any) {
     console.error('更新分镜失败:', error)
-    ElMessage.error(error.message || '更新失败')
+    ElMessage.error(error.message || 'Update failed')
   }
 }, 500)
 
@@ -673,35 +673,35 @@ const generating = ref(false)
 
 const handleGenerateBackground = async () => {
   if (!currentShot.value || !currentShot.value.id) {
-    ElMessage.warning('请先选择一个镜头')
+    ElMessage.warning('Please select a shot first')
     return
   }
 
   // 检查是否有 background_id
   if (!currentShot.value.background_id) {
-    ElMessage.warning('该镜头未关联背景信息，请先提取背景')
+    ElMessage.warning('No scene linked to this shot. Extract scenes first.')
     return
   }
 
   // 检查是否有背景描述
   if (!backgroundPrompt.value) {
-    ElMessage.warning('背景描述为空，请先填写背景描述')
+    ElMessage.warning('Scene description is empty')
     return
   }
 
   try {
     await ElMessageBox.confirm(
-      `将使用以下描述生成背景图片：\n\n${backgroundPrompt.value}\n\n是否继续？`,
-      '生成背景',
+      `Generate background image with prompt:\n\n${backgroundPrompt.value}\n\nContinue?`,
+      'Generate Background',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: 'Confirm',
+        cancelButtonText: 'Cancel',
         type: 'info'
       }
     )
 
     generating.value = true
-    ElMessage.info('正在生成背景图片...')
+    ElMessage.info('Generating background image...')
     
     if (props.dramaId) {
       // 使用 background_id 和 backgrounds 表中的中文 prompt
@@ -716,11 +716,11 @@ const handleGenerateBackground = async () => {
       )
     }
     
-    ElMessage.success('背景图片生成成功')
+    ElMessage.success('Background image generated')
     emit('refresh')
   } catch (error: any) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || '生成失败')
+      ElMessage.error(error.message || 'Generation failed')
     }
   } finally {
     generating.value = false
@@ -729,43 +729,43 @@ const handleGenerateBackground = async () => {
 
 const handleGenerateVideo = async () => {
   if (!currentShot.value || !currentShot.value.id) {
-    ElMessage.warning('请先选择一个镜头')
+    ElMessage.warning('Please select a shot first')
     return
   }
 
   if (!currentShot.value.background_url) {
-    ElMessage.warning('请先生成背景图片')
+    ElMessage.warning('Generate background image first')
     return
   }
 
   try {
     const characterInfo = selectedCharacters.value.length > 0
-      ? `\n角色：${selectedCharacters.value.map(id => getCharacterById(id)?.name).filter(Boolean).join('、')}`
+      ? `\nCharacters: ${selectedCharacters.value.map(id => getCharacterById(id)?.name).filter(Boolean).join(', ')}`
       : ''
     
     await ElMessageBox.confirm(
-      `将生成视频：\n场景：${currentShot.value.location}\n动作：${currentShot.value.action}${characterInfo}\n\n预计需要1-3分钟，是否继续？`,
-      '视频生成',
+      `Generate video:\nScene: ${currentShot.value.location}\nAction: ${currentShot.value.action}${characterInfo}\n\nEstimated 1-3 min. Continue?`,
+      'Generate Video',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: 'Confirm',
+        cancelButtonText: 'Cancel',
         type: 'success'
       }
     )
 
     generating.value = true
-    ElMessage.info('正在生成视频...')
+    ElMessage.info('Generating video...')
     
     await videoAPI.generateVideo({
       scene_id: parseInt(currentShot.value.id),
       prompt: currentShot.value.action
     })
     
-    ElMessage.success('视频生成任务已创建，请稍后查看')
+    ElMessage.success('Video generation task created')
     emit('refresh')
   } catch (error: any) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || '生成失败')
+      ElMessage.error(error.message || 'Generation failed')
     }
   } finally {
     generating.value = false
@@ -773,7 +773,7 @@ const handleGenerateVideo = async () => {
 }
 
 const handleUploadBackground = () => {
-  ElMessage.info('上传功能开发中')
+  ElMessage.info('Upload feature under development')
 }
 
 const getCharacterById = (id: string) => {
@@ -784,12 +784,12 @@ const handleComposeScene = async () => {
   if (!currentShot.value) return
   
   if (!currentShot.value.background_url) {
-    ElMessage.warning('请先生成背景图')
+    ElMessage.warning('Generate background image first')
     return
   }
   
   if (selectedCharacters.length === 0) {
-    ElMessage.warning('请先选择场景角色')
+    ElMessage.warning('Select scene characters first')
     return
   }
   
@@ -800,26 +800,26 @@ const handleComposeScene = async () => {
       .join('、')
     
     await ElMessageBox.confirm(
-      `将合成以下内容：\n背景：${currentShot.value.location}\n角色：${characterNames}\n\n是否继续？`,
-      '场景合成',
+      `Compose scene:\nBackground: ${currentShot.value.location}\nCharacters: ${characterNames}\n\nContinue?`,
+      'Compose Scene',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: 'Confirm',
+        cancelButtonText: 'Cancel',
         type: 'info'
       }
     )
     
     generating.value = true
-    ElMessage.info('正在合成场景...')
+    ElMessage.info('Composing scene...')
     
     // TODO: 调用场景合成API
     // await compositionAPI.composeScene(currentShot.value.id, selectedCharacters.value)
     
-    ElMessage.success('场景合成成功')
+    ElMessage.success('Scene composed')
     emit('refresh')
   } catch (error: any) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || '合成失败')
+      ElMessage.error(error.message || 'Composition failed')
     }
   } finally {
     generating.value = false
@@ -831,16 +831,16 @@ const handleRegenerateShot = async () => {
   
   try {
     await ElMessageBox.confirm(
-      '重新生成将清空当前镜头的背景和视频，是否继续？',
-      '重新生成',
+      'Regenerating will clear the current background and video. Continue?',
+      'Regenerate',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: 'Confirm',
+        cancelButtonText: 'Cancel',
         type: 'warning'
       }
     )
     
-    ElMessage.info('功能开发中')
+    ElMessage.info('Feature under development')
   } catch {
     // 用户取消
   }

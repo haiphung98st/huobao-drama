@@ -17,7 +17,7 @@ export const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
     },
     {
       id: "pollinations",
-      name: "🆓 Pollinations AI (Miễn phí)",
+      name: "🆓 Pollinations AI (Free)",
       models: ["openai", "qwen", "mistral", "llama"],
     },
     {
@@ -54,12 +54,12 @@ export const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
     { id: "openai", name: "OpenAI", models: ["dall-e-3", "dall-e-2"] },
     {
       id: "pollinations",
-      name: "🆓 Pollinations AI (Miễn phí)",
+      name: "🆓 Pollinations AI (Free)",
       models: ["flux", "nanobanana-pro", "gpt-image", "seedream", "z-image-turbo"],
     },
     {
       id: "aihorde",
-      name: "🆓 AI Horde (Miễn phí - Cộng đồng)",
+      name: "🆓 AI Horde (Free - Community)",
       models: ["SDXL", "stable_diffusion", "Deliberate", "DreamShaper"],
     },
   ],
@@ -100,7 +100,7 @@ export const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
     { id: "openai", name: "OpenAI", models: ["sora-2", "sora-2-pro"] },
     {
       id: "pollinations",
-      name: "🆓 Pollinations AI (Miễn phí & Trả phí)",
+      name: "🆓 Pollinations AI (Free & Paid)",
       models: [
         "wan-fast",
         "ltx-2",
@@ -125,6 +125,23 @@ export const providerConfigs: Record<AIServiceType, ProviderConfig[]> = {
       id: "json2video",
       name: "🎞️ JSON2Video (Render API)",
       models: ["default"],
+    },
+    {
+      id: "fal",
+      name: "⚡ fal.ai (Multi-model Queue)",
+      models: [
+        "fal-ai/wan/v2.1/text-to-video",
+        "fal-ai/wan-i2v",
+        "fal-ai/ltx-video",
+        "fal-ai/kling-video/v2.1/master/image-to-video",
+        "fal-ai/minimax/hailuo-02/standard/image-to-video",
+        "fal-ai/veo3",
+      ],
+    },
+    {
+      id: "comfyui",
+      name: "🆓 ComfyUI (Self-hosted / Local GPU)",
+      models: ["wan2.1", "ltx-video", "cogvideox", "hunyuan-video"],
     },
     {
       id: "runway",

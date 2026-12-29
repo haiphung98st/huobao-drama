@@ -65,19 +65,19 @@ export interface VideoGenerationListParams {
 }
 
 export const VIDEO_ASPECT_RATIOS = [
-  { label: '16:9 (横屏)', value: '16:9' },
-  { label: '9:16 (竖屏)', value: '9:16' },
-  { label: '1:1 (正方形)', value: '1:1' },
-  { label: '4:3 (传统)', value: '4:3' }
+  { label: '16:9 (Landscape)', value: '16:9' },
+  { label: '9:16 (Portrait)', value: '9:16' },
+  { label: '1:1 (Square)', value: '1:1' },
+  { label: '4:3 (Standard)', value: '4:3' }
 ]
 
 export const CAMERA_MOTIONS = [
-  { label: '静止', value: 'static' },
-  { label: '推进', value: 'zoom_in' },
-  { label: '拉远', value: 'zoom_out' },
-  { label: '左移', value: 'pan_left' },
-  { label: '右移', value: 'pan_right' },
-  { label: '上移', value: 'tilt_up' },
-  { label: '下移', value: 'tilt_down' },
-  { label: '环绕', value: 'orbit' }
+  { label: 'Static', value: 'static' },
+  { label: 'Zoom In', value: 'zoom_in' },
+  { label: 'Zoom Out', value: 'zoom_out' },
+  { label: 'Pan Left', value: 'pan_left' },
+  { label: 'Pan Right', value: 'pan_right' },
+  { label: 'Tilt Up', value: 'tilt_up' },
+  { label: 'Tilt Down', value: 'tilt_down' },
+  { label: 'Orbit', value: 'orbit' }
 ]

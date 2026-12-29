@@ -1,8 +1,8 @@
 <template>
   <div class="character-images-container">
-    <el-page-header @back="goBack" title="返回项目">
+    <el-page-header @back="goBack" title="Back to Project">
       <template #content>
-        <h2>角色形象生成</h2>
+        <h2>Character Image Generation</h2>
       </template>
       <template #extra>
         <el-button
@@ -12,11 +12,11 @@
           :disabled="selectedCharacters.length === 0"
         >
           <el-icon><Picture /></el-icon>
-          批量生成 ({{ selectedCharacters.length }})
+          Batch Generate ({{ selectedCharacters.length }})
         </el-button>
         <el-button @click="goToCharacterManagement">
           <el-icon><Edit /></el-icon>
-          管理角色
+          Manage Characters
         </el-button>
       </template>
     </el-page-header>
@@ -28,11 +28,11 @@
           @change="handleSelectAll"
           :indeterminate="isIndeterminate"
         >
-          全选
+          Select All
         </el-checkbox>
         <span class="selection-info"
-          >已选择 {{ selectedCharacters.length }} /
-          {{ characters.length }} 个角色</span
+          >Selected {{ selectedCharacters.length }} /
+          {{ characters.length }} characters</span
         >
       </div>
 
@@ -81,10 +81,10 @@
                 style="width: 100%"
               >
                 <span v-if="generatingIds.includes(character.id)"
-                  >生成中...</span
+                  >Generating...</span
                 >
                 <span v-else>{{
-                  character.image_url ? "重新生成" : "生成形象"
+                  character.image_url ? "Regenerate" : "Generate"
                 }}</span>
               </el-button>
             </el-card>
@@ -99,7 +99,7 @@
           @click="goToNextStep"
           :disabled="!allImagesGenerated"
         >
-          完成并返回项目
+          Done & Back to Project
         </el-button>
       </div>
     </el-card>
@@ -225,7 +225,7 @@ const batchGenerate = async () => {
     // 轮询检查生成状态
     startPolling();
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.message || "批量Tạo thất bại");
+    ElMessage.error(error.response?.data?.message || "Batch generation failed");
     batchGenerating.value = false;
     generatingIds.value = [];
   }

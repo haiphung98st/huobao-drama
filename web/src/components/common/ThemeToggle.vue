@@ -3,7 +3,7 @@
   <!-- 主题切换按钮，用于切换浅色/深色模式 -->
   <button
     class="theme-toggle"
-    :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
+    :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
     @click="toggleTheme"
   >
     <transition name="icon-fade" mode="out-in">

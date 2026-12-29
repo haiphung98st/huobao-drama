@@ -24,7 +24,7 @@
       <!-- Footer section / 底部区域 -->
       <div class="card-footer">
         <span class="meta-time">{{ formattedDate }}</span>
-        <span class="episode-label">共 {{ episodeCount }} 集</span>
+        <span class="episode-label">{{ $t('drama.episodeBadge', { count: episodeCount }) }}</span>
       </div>
     </div>
   </article>

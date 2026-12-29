@@ -27,6 +27,8 @@ export default {
     }
   },
   common: {
+    play: 'Phát',
+    pause: 'Dừng',
     create: 'Tạo',
     edit: 'Chỉnh sửa',
     delete: 'Xóa',
@@ -119,6 +121,7 @@ export default {
     }
   },
   drama: {
+    episodeBadge: '{count} tập',
     title: 'Dự án của tôi',
     create: 'Tạo Dự án',
     totalProjects: 'Tổng số {count} dự án',
@@ -264,6 +267,7 @@ export default {
     operations: 'Thao tác',
     delete: 'Xóa',
     episodeCount: 'Số lượng tập',
+    episodeBadge: '{count} tập',
     generateFullScript: 'Tạo kịch bản hoàn chỉnh từ phân đoạn',
     outlineCreatedEpisodes: 'Cốt truyện đã tạo được {count} tập, bạn có thể thiết lập lại số tập và tạo lại',
     episodePreview: 'Xem trước Danh sách (Tổng {count} tập)',
@@ -293,6 +297,7 @@ export default {
       style: 'Yêu cầu phong cách',
       stylePlaceholder: 'VD: Nhẹ nhàng, Hài hước, Kinh dị giật gân, Cảm động ấm áp',
       episodeCount: 'Số lượng tập',
+    episodeBadge: '{count} tập',
       randomGenerate: 'Sinh ngẫu nhiên',
       title: 'Tựa đề phim',
       titlePlaceholder: 'Nhập tựa đề phim',

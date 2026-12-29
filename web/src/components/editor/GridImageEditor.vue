@@ -256,7 +256,7 @@ const createGridImage = async () => {
     // Tạo mới canvas 来合成宫格图片
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("无法Tạo mới canvas 上下文");
+    if (!ctx) throw new Error("Failed to create canvas context");
 
     // 根据宫格类型Cài đặt画布尺寸和布局
     const cellSize = 512; // 每个图片的尺寸

@@ -60,13 +60,13 @@
               controls
               :poster="video.first_frame_url"
             >
-              您的浏览器不支持视频播放
+              Your browser does not support video playback.
             </video>
 
             <div v-else-if="video.status === 'processing'" class="video-placeholder processing">
               <el-icon class="loading-icon"><Loading /></el-icon>
-              <span>Tạo中...</span>
-              <div class="progress-text">预计需要 1-3 分钟</div>
+              <span>Generating...</span>
+              <div class="progress-text">Estimated time: 1-3 min</div>
             </div>
 
             <div v-else-if="video.status === 'failed'" class="video-placeholder failed">
@@ -76,7 +76,7 @@
 
             <div v-else class="video-placeholder">
               <el-icon><VideoCamera /></el-icon>
-              <span>等待Tạo</span>
+              <span>Pending</span>
             </div>
 
             <div class="video-overlay">
@@ -107,7 +107,7 @@
             <div class="card-actions">
               <el-button text size="small" @click="viewDetails(video)">
                 <el-icon><View /></el-icon>
-                查看
+                View
               </el-button>
               <el-button
                 v-if="video.status === 'completed'"
@@ -119,7 +119,7 @@
                 Tải xuống
               </el-button>
               <el-popconfirm
-                title="Xác nhậnXóa该视频吗？"
+                title="Delete this video?"
                 @confirm="deleteVideo(video.id)"
               >
                 <template #reference>
@@ -135,7 +135,7 @@
       </el-col>
     </el-row>
 
-    <el-empty v-if="!loading && videos.length === 0" description="暂无视频，开始Tạo吧！" />
+    <el-empty v-if="!loading && videos.length === 0" description="No videos yet. Start generating!" />
 
     <el-pagination
       v-if="total > 0"
@@ -211,7 +211,7 @@ const loadVideos = async () => {
     videos.value = result.items
     total.value = result.pagination.total
   } catch (error: any) {
-    ElMessage.error(error.message || '加载Thất bại')
+    ElMessage.error(error.message || 'Failed to load')
   } finally {
     loading.value = false
   }
@@ -266,7 +266,7 @@ const getStatusType = (status: VideoStatus) => {
 const getStatusText = (status: VideoStatus) => {
   const texts: Record<VideoStatus, string> = {
     pending: 'Đang chờ',
-    processing: 'Tạo中',
+    processing: 'Generating',
     completed: 'Hoàn thành',
     failed: 'Thất bại'
   }
@@ -283,10 +283,10 @@ const formatTime = (dateString: string) => {
   const now = new Date()
   const diff = now.getTime() - date.getTime()
   
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  return date.toLocaleDateString('zh-CN')
+  if (diff < 60000) return 'Just now'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+  return date.toLocaleDateString()
 }
 
 const goBack = () => {

@@ -27,6 +27,8 @@ export default {
     }
   },
   common: {
+    play: 'Play',
+    pause: 'Pause',
     create: 'Create',
     edit: 'Edit',
     delete: 'Delete',
@@ -119,6 +121,7 @@ export default {
     }
   },
   drama: {
+    episodeBadge: '{count} ep',
     title: 'My Drama Projects',
     create: 'Create Project',
     totalProjects: 'Total {count} projects',
@@ -251,6 +254,7 @@ export default {
     operations: 'Operations',
     delete: 'Delete',
     episodeCount: 'Episode Count',
+    episodeBadge: '{count} ep',
     generateFullScript: 'Generate complete episode scripts based on outline',
     outlineCreatedEpisodes: 'The outline has created {count} episodes, but you can reset the episode count and regenerate',
     episodePreview: 'Episode Preview (Total {count} episodes)',
@@ -280,6 +284,7 @@ export default {
       style: 'Style Requirements',
       stylePlaceholder: 'e.g., Light and humorous, Tense and thrilling, Warm and healing',
       episodeCount: 'Episode Count',
+    episodeBadge: '{count} ep',
       randomGenerate: 'Random Generate',
       title: 'Title',
       titlePlaceholder: 'Enter script title',
@@ -608,6 +613,7 @@ export default {
     loadFailed: 'Failed to load storyboards'
   },
   editor: {
+    maxImages: 'Max {count} images',
     backToEpisode: 'Back to Episode Edit',
     episode: 'Episode {number}',
     settings: 'Settings',
@@ -693,6 +699,7 @@ export default {
     extractAudio: 'Extract audio from all video clips',
     model: 'Model',
     videoGeneration: 'Video Generation',
+    maxImages: 'Max {count} images',
     soundAndMusicTab: 'Sound & Music',
     videoMerge: 'Video Merge',
     noMergeRecords: 'No merge records',

@@ -24,7 +24,7 @@
     >
       <template #header>
         <div class="preview-header">
-          <span class="preview-title">{{ alt || "图片Xem trước" }}</span>
+          <span class="preview-title">{{ alt || "Preview" }}</span>
         </div>
       </template>
 
@@ -52,7 +52,7 @@ const props = withDefaults(defineProps<Props>(), {
   imageUrl: "",
   alt: "",
   size: 120,
-  placeholderText: "暂无图片",
+  placeholderText: "No image",
   showPlaceholderText: true,
   dialogWidth: "800px",
 });

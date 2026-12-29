@@ -6,7 +6,7 @@ import (
 )
 
 func TestProviderUsesPublicImageURL(t *testing.T) {
-	publicURLProviders := []string{"pollinations", "json2video", "huggingface"}
+	publicURLProviders := []string{"pollinations", "json2video", "huggingface", "fal"}
 	for _, p := range publicURLProviders {
 		if !providerUsesPublicImageURL(p) {
 			t.Errorf("expected provider %q to require public image URL", p)

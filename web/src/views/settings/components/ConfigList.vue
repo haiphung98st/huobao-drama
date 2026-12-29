@@ -43,29 +43,29 @@
 
       <div class="config-info">
         <div class="info-item">
-          <label>Base URL：</label>
+          <label>Base URL:</label>
           <span class="url-text">{{ config.base_url }}</span>
         </div>
 
         <div class="info-item">
-          <label>{{ $t('aiConfig.endpoint') }}：</label>
+          <label>{{ $t('aiConfig.endpoint') }}:</label>
           <span>{{ config.endpoint || '/v1/chat/completions' }}</span>
         </div>
 
         <div v-if="config.service_type === 'video' && config.query_endpoint" class="info-item">
-          <label>{{ $t('aiConfig.queryEndpoint') }}：</label>
+          <label>{{ $t('aiConfig.queryEndpoint') }}:</label>
           <span>{{ config.query_endpoint }}</span>
         </div>
 
         <div class="info-item">
-          <label>Độ ưu tiên：</label>
+          <label>{{ $t('aiConfig.form.priority') }}:</label>
           <el-tag size="small" :type="(config.priority || 0) >= 50 ? 'danger' : (config.priority || 0) >= 20 ? 'warning' : 'info'">
             {{ config.priority || 0 }}
           </el-tag>
         </div>
 
         <div class="info-item">
-          <label>Mô hình：</label>
+          <label>{{ $t('aiConfig.form.model') }}:</label>
           <template v-if="Array.isArray(config.model)">
             <el-tag 
               v-for="(model, index) in config.model" 
@@ -81,12 +81,12 @@
         </div>
 
         <div class="info-item">
-          <label>API Key：</label>
+          <label>API Key:</label>
           <span class="api-key">{{ maskApiKey(config.api_key) }}</span>
         </div>
 
         <div class="info-item">
-          <label>Ngày tạo:</label>
+          <label>{{ $t('video.createdAt') }}:</label>
           <span class="time-text">{{ formatDate(config.created_at) }}</span>
         </div>
       </div>
@@ -118,7 +118,7 @@ const maskApiKey = (key: string) => {
 }
 
 const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleString('zh-CN')
+  return new Date(dateString).toLocaleString()
 }
 </script>
 

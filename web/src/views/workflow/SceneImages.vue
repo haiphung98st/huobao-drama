@@ -69,7 +69,7 @@
           @click="goToNextStep"
           :disabled="!allImagesGenerated"
         >
-          下一步：视频生成
+          Next: Video Generation
         </el-button>
       </div>
     </el-card>

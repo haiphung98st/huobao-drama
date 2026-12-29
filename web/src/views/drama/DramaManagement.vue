@@ -769,6 +769,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
+import { useI18n } from "vue-i18n";
+
+const { locale } = useI18n();
 import { useRouter, useRoute } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
@@ -904,12 +907,19 @@ const getStatusType = (status?: string) => {
 };
 
 const getStatusText = (status?: string) => {
-  const map: Record<string, string> = {
-    draft: "Bản nháp",
-    in_progress: "Đang thực hiện",
-    completed: "Hoàn thành",
-  };
-  return map[status || "draft"] || "Bản nháp";
+  const isVi = locale.value === "vi-VN";
+  const map: Record<string, string> = isVi
+    ? {
+        draft: "Bản nháp",
+        in_progress: "Đang thực hiện",
+        completed: "Hoàn thành",
+      }
+    : {
+        draft: "Draft",
+        in_progress: "In Progress",
+        completed: "Completed",
+      };
+  return map[status || "draft"] || (isVi ? "Bản nháp" : "Draft");
 };
 
 const getEpisodeStatusType = (episode: any) => {
@@ -919,9 +929,10 @@ const getEpisodeStatusType = (episode: any) => {
 };
 
 const getEpisodeStatusText = (episode: any) => {
-  if (episode.shots && episode.shots.length > 0) return "Đã xé phân cảnh";
-  if (episode.script_content) return "Đã tạo mới";
-  return "Bản nháp";
+  const isVi = locale.value === "vi-VN";
+  if (episode.shots && episode.shots.length > 0) return isVi ? "Đã xé phân cảnh" : "Storyboards Ready";
+  if (episode.script_content) return isVi ? "Đã tạo mới" : "Created";
+  return isVi ? "Bản nháp" : "Draft";
 };
 
 const formatDate = (date?: string) => {

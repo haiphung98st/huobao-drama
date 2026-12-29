@@ -271,32 +271,32 @@
       <el-form label-width="100px">
         <el-form-item :label="$t('video.transitionType')">
           <el-select v-model="editingTransition.type" :placeholder="$t('video.selectTransition')">
-            <el-option label="无转场" value="none" />
+            <el-option label="None" value="none" />
             <!-- 淡入淡出类 -->
-            <el-option label="淡入淡出" value="fade" />
-            <el-option label="黑场过渡" value="fadeblack" />
-            <el-option label="白场过渡" value="fadewhite" />
-            <el-option label="灰场过渡" value="fadegrays" />
+            <el-option label="Fade" value="fade" />
+            <el-option label="Fade Black" value="fadeblack" />
+            <el-option label="Fade White" value="fadewhite" />
+            <el-option label="Fade Gray" value="fadegrays" />
             <!-- 滑动类 -->
-            <el-option label="左滑" value="slideleft" />
-            <el-option label="右滑" value="slideright" />
-            <el-option label="上滑" value="slideup" />
-            <el-option label="下滑" value="slidedown" />
+            <el-option label="Slide Left" value="slideleft" />
+            <el-option label="Slide Right" value="slideright" />
+            <el-option label="Slide Up" value="slideup" />
+            <el-option label="Slide Down" value="slidedown" />
             <!-- 擦除类 -->
-            <el-option label="左擦除" value="wipeleft" />
-            <el-option label="右擦除" value="wiperight" />
-            <el-option label="上擦除" value="wipeup" />
-            <el-option label="下擦除" value="wipedown" />
+            <el-option label="Wipe Left" value="wipeleft" />
+            <el-option label="Wipe Right" value="wiperight" />
+            <el-option label="Wipe Up" value="wipeup" />
+            <el-option label="Wipe Down" value="wipedown" />
             <!-- 圆形类 -->
-            <el-option label="圆形展开" value="circleopen" />
-            <el-option label="圆形收缩" value="circleclose" />
+            <el-option label="Circle Open" value="circleopen" />
+            <el-option label="Circle Close" value="circleclose" />
             <!-- 其他特效 -->
-            <el-option label="溶解" value="dissolve" />
-            <el-option label="距离" value="distance" />
-            <el-option label="水平打开" value="horzopen" />
-            <el-option label="水平Đóng" value="horzclose" />
-            <el-option label="垂直打开" value="vertopen" />
-            <el-option label="垂直Đóng" value="vertclose" />
+            <el-option label="Dissolve" value="dissolve" />
+            <el-option label="Distance" value="distance" />
+            <el-option label="Horizontal Open" value="horzopen" />
+            <el-option label="Horizontal Close" value="horzclose" />
+            <el-option label="Vertical Open" value="vertopen" />
+            <el-option label="Vertical Close" value="vertclose" />
           </el-select>
         </el-form-item>
         <el-form-item :label="$t('video.transitionDuration')" v-if="editingTransition.type !== 'none'">
@@ -311,7 +311,7 @@
         </el-form-item>
         <el-alert
           v-if="editingTransition.type !== 'none'"
-          title="注意：Thêm转场效果需要重新编码视频，处理时间会更长"
+          title="Note: Transitions require re-encoding and take longer."
           type="warning"
           :closable="false"
           show-icon
@@ -351,19 +351,19 @@
         <div class="progress-tips">
           <p v-if="mergeProgressDetail.phase === 'loading'">
             <el-icon><Loading /></el-icon>
-            正在加载FFmpeg引擎（首次需要Tải xuống约30MB）...
+            Loading FFmpeg engine (first load ~30MB)...
           </p>
           <p v-else-if="mergeProgressDetail.phase === 'processing'">
             <el-icon><Download /></el-icon>
-            正在处理视频文件，请稍候...
+            Processing video files, please wait...
           </p>
           <p v-else-if="mergeProgressDetail.phase === 'encoding'">
             <el-icon><VideoCamera /></el-icon>
-            正在编码合并视频，可能需要几分钟...
+            Encoding merged video, this may take a few minutes...
           </p>
           <p v-else-if="mergeProgressDetail.phase === 'completed'">
             <el-icon><Check /></el-icon>
-            合并完成！视频已自动Tải xuống。
+            Merge complete! Download started automatically.
           </p>
         </div>
       </div>
@@ -966,14 +966,14 @@ const addClipToTimeline = async (scene: Scene, insertAtPosition?: number) => {
   // 选中新Thêm的片段
   selectedClipId.value = newClip.id
 
-  const insertInfo = insertAfterIndex !== null ? '（已插入到选中片段后）' : ''
-  ElMessage.success(`已Thêm到Timeline${insertInfo}`)
+  const insertInfo = insertAfterIndex !== null ? ' (inserted after selected clip)' : ''
+  ElMessage.success(`Added to timeline${insertInfo}`)
 }
 
 // 一键ThêmTất cả场景
 const addAllScenesInOrder = async () => {
   if (availableStoryboards.value.length === 0) {
-    ElMessage.warning('没有可用的场景')
+    ElMessage.warning('No scenes available')
     return
   }
 
@@ -988,13 +988,13 @@ const addAllScenesInOrder = async () => {
     await addClipToTimeline(scene)
   }
 
-  ElMessage.success(`已批量Thêm ${sortedScenes.length} 个场景到Timeline`)
+  ElMessage.success(`Added ${sortedScenes.length} scenes to timeline`)
 }
 
 // Xóa素材
 const deleteAsset = async (scene: any) => {
   if (!scene.isAsset) {
-    ElMessage.warning('只能Xóa素材库中的视频')
+    ElMessage.warning('Only library videos can be deleted')
     return
   }
 
@@ -1078,7 +1078,7 @@ const applyTransition = () => {
       order: clip.order,
       transition: clip.transition,
     })
-    ElMessage.success('转场效果已Cài đặt')
+    ElMessage.success('Transition updated')
   } else {
     console.error('❌ 未找到目标片段:', editingTransitionClipId.value)
   }
@@ -1113,7 +1113,7 @@ const clearAllClips = () => {
   selectedClipId.value = null
   selectedAudioClipId.value = null
   currentTime.value = 0
-  ElMessage.success('已清空轨道')
+  ElMessage.success('Track cleared')
 }
 
 const updateClipOrders = () => {
@@ -1125,12 +1125,12 @@ const updateClipOrders = () => {
 // 音频片段管理
 const extractAllAudio = async () => {
   if (timelineClips.value.length === 0) {
-    ElMessage.warning('Timeline上没有视频片段')
+    ElMessage.warning('No video clips on timeline')
     return
   }
 
   const loadingMessage = ElMessage.info({
-    message: '正在从视频中提取Dãy Âm thanh道，请稍候...',
+    message: 'Extracting audio track, please wait...',
     duration: 0,
   })
 
@@ -1146,7 +1146,7 @@ const extractAllAudio = async () => {
     const response = await audioAPI.batchExtractAudio(videoUrls)
 
     if (!response.results || response.results.length === 0) {
-      throw new Error('音频提取Thất bại，未Quay lại结果')
+      throw new Error('Audio extraction failed: empty result')
     }
 
     // 为每个视频片段Tạo mới对应的音频片段
@@ -1161,7 +1161,7 @@ const extractAllAudio = async () => {
       const audioDuration = extractedAudio.duration
       if (!audioDuration || audioDuration <= 0) {
         console.error(`音频片段 ${index} 时长无效:`, audioDuration)
-        throw new Error(`音频片段 ${index + 1} 时长无效`)
+        throw new Error(`Audio clip ${index + 1} has invalid duration`)
       }
 
       console.log(`音频片段 ${index}:`, {
@@ -1188,11 +1188,11 @@ const extractAllAudio = async () => {
 
     updateAudioClipOrders()
     loadingMessage.close()
-    ElMessage.success(`已Thành công提取 ${audioClips.value.length} 个音频片段`)
+    ElMessage.success(`Extracted ${audioClips.value.length} audio clip(s)`)
   } catch (error: any) {
     console.error('提取音频Thất bại:', error)
     loadingMessage.close()
-    ElMessage.error(error.message || '音频提取Thất bại，请重试')
+    ElMessage.error(error.message || 'Audio extraction failed, please retry')
     // 清空部分提取的音频
     audioClips.value = []
   }
@@ -1827,12 +1827,12 @@ const handleExport = async () => {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
 
-    ElMessage.success('视频合并完成，已开始Tải xuống！')
+    ElMessage.success('Video merge completed, download started!')
     mergeDialogVisible.value = false
   } catch (error: any) {
     if (error !== 'cancel') {
       console.error('视频合并Thất bại:', error)
-      ElMessage.error(error.message || '视频合并Thất bại')
+      ElMessage.error(error.message || 'Video merge failed')
     }
   } finally {
     merging.value = false
