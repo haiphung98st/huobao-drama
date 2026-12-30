@@ -3,7 +3,7 @@
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"
     title="One-Click AI Video Studio"
-    width="700px"
+    width="760px"
     top="4vh"
     :close-on-click-modal="false"
     class="one-click-dialog"
@@ -13,16 +13,56 @@
       <el-form-item label="Render Engine">
         <el-radio-group v-model="mode" style="width: 100%" @change="onModeChange">
           <el-radio-button value="remotion_vector">
-            🐰 2D / 2.5D Parallax (Free · ~30s)
+            🐰 2D/2.5D Vector
+          </el-radio-button>
+          <el-radio-button value="cartoon_cast">
+            🎭 Cartoon Cast (167)
           </el-radio-button>
           <el-radio-button value="blender_25d">
-            🧊 Blender 2.5D (True 3D)
+            🧊 Blender 2.5D
           </el-radio-button>
           <el-radio-button value="ai_storyboard">
             🎬 AI Storyboard
           </el-radio-button>
         </el-radio-group>
       </el-form-item>
+
+      <!-- Cartoon Cast Studio (CCS-FREE-1) status & selectors -->
+      <template v-if="mode === 'cartoon_cast'">
+        <el-row :gutter="10">
+          <el-col :span="7">
+            <el-form-item label="Character Left">
+              <el-select v-model="form.char_left" filterable style="width: 100%">
+                <el-option v-for="ch in CCS_CHARS" :key="ch.id" :value="ch.id" :label="ch.label" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="7">
+            <el-form-item label="Character Right">
+              <el-select v-model="form.char_right" filterable style="width: 100%">
+                <el-option v-for="ch in CCS_CHARS" :key="ch.id" :value="ch.id" :label="ch.label" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="5">
+            <el-form-item label="Lighting">
+              <el-select v-model="form.ccs_theme" style="width: 100%">
+                <el-option value="sunset" label="Sunset" />
+                <el-option value="morning" label="Morning" />
+                <el-option value="night" label="Night" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="5">
+            <el-form-item label="Format">
+              <el-select v-model="form.aspect_ratio" style="width: 100%">
+                <el-option value="9:16" label="9:16 TikTok" />
+                <el-option value="16:9" label="16:9 Wide" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </template>
 
       <!-- Blender 2.5D live status & config -->
       <template v-if="mode === 'blender_25d'">
@@ -52,13 +92,13 @@
 
       <!-- Common title & channel -->
       <el-row :gutter="12">
-        <el-col :span="14">
+        <el-col :span="mode === 'cartoon_cast' || mode === 'blender_25d' ? 24 : 14">
           <el-form-item label="Episode / Project Title" required>
             <el-input
               v-model="form.title"
               :placeholder="
-                mode === 'remotion_vector'
-                  ? 'e.g., Thỏ\'s Little World — Tập 2: Chọn bỉm ban đêm'
+                mode === 'cartoon_cast'
+                  ? 'e.g., Cartoon Cast — Chuyện buổi chiều với Bà'
                   : 'e.g., Thỏ\'s Little World — Tập 2: Chọn bỉm ban đêm'
               "
             />
@@ -69,7 +109,7 @@
             <el-input v-model="form.channel_name" placeholder="Thỏ's Little World" />
           </el-form-item>
         </el-col>
-        <el-col :span="10" v-else>
+        <el-col :span="10" v-else-if="mode === 'ai_storyboard'">
           <el-form-item label="Format">
             <el-radio-group v-model="form.aspect_ratio" style="width: 100%">
               <el-radio-button value="9:16">9:16 TikTok</el-radio-button>
@@ -156,8 +196,8 @@
         </el-col>
       </el-row>
 
-      <!-- Hook lines -->
-      <el-row :gutter="12">
+      <!-- Hook lines (only for Remotion & AI Storyboard) -->
+      <el-row v-if="mode === 'remotion_vector' || mode === 'ai_storyboard'" :gutter="12">
         <el-col :span="12">
           <el-form-item label="Hook Line 1 (optional)">
             <el-input v-model="form.hook_top" placeholder="e.g., Bỉm 150K vs 350K" />
@@ -173,16 +213,22 @@
       <!-- Script input -->
       <el-form-item required class="script-form-item">
         <template #label>
-          <span class="script-label-text">Script (Vietnamese · optional: Mẹ Thỏ: / Bà Nội:)</span>
+          <span class="script-label-text">
+            {{
+              mode === "cartoon_cast"
+                ? "Script (Vietnamese · optional: A: / B:)"
+                : "Script (Vietnamese · optional: Mẹ Thỏ: / Bà Nội:)"
+            }}
+          </span>
           <el-button
-            v-if="mode === 'remotion_vector'"
+            v-if="mode === 'remotion_vector' || mode === 'cartoon_cast'"
             size="small"
             text
             type="primary"
             class="sample-btn"
             @click="loadSample"
           >
-            Load Sample (Ep 2)
+            Load Sample
           </el-button>
         </template>
         <el-input
@@ -199,6 +245,9 @@
 
       <div v-if="mode === 'remotion_vector'" class="vector-note">
         ✓ Vector SVG • {{ form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
+      </div>
+      <div v-else-if="mode === 'cartoon_cast'" class="vector-note">
+        ✓ Cartoon Cast Studio (CCS-FREE-1) • {{ ccsStatus?.cast_count || 167 }} chars • {{ ccsStatus?.sfx_types || 131 }} CC0 SFX • Painted 2D + Joint Gate • Free
       </div>
       <div v-else-if="mode === 'blender_25d'" class="vector-note">
         ✓ Real 3D rooms (attic / soundstage / street), Freestyles, moving cameras — requires Blender 5.x installed locally.
@@ -221,6 +270,9 @@
         <template v-if="mode === 'remotion_vector'">
           Auto-splitting beats → Vietnamese Edge TTS (vi-VN-HoaiMyNeural) + Kalimba BGM → Remotion 1080×1920 Vector SVG Render → Waveform Check.
         </template>
+        <template v-else-if="mode === 'cartoon_cast'">
+          Edge TTS voiceover → Cartoon Cast scene (167 chars) → real CC0 SFX cues &amp; mix → Chrome canvas render + Joint Gate → Waveform Check.
+        </template>
         <template v-else>
           Running full pipeline: Characters → Library Reuse → Scenes → Storyboards → Frames → Edge TTS → Be Vietnam Pro Captions → FFmpeg Merge &amp; Waveform Check.
         </template>
@@ -241,7 +293,15 @@
       <div class="result-meta">
         <div>
           <strong>Engine:</strong>
-          {{ result.mode === "remotion_vector" ? "Thỏ's Little World (Vector SVG)" : "AI Storyboard" }}
+          {{
+            result.mode === "remotion_vector"
+              ? "Thỏ's Little World (Vector SVG)"
+              : result.mode === "cartoon_cast"
+                ? "Cartoon Cast Studio (CCS-FREE-1)"
+                : result.mode === "blender_25d"
+                  ? "Blender 2.5D"
+                  : "AI Storyboard"
+          }}
         </div>
         <div>
           <strong>Resolution:</strong> {{ result.resolution }} |
@@ -286,9 +346,11 @@
           {{
             mode === "remotion_vector"
               ? "Render Vector Video"
-              : mode === "blender_25d"
-                ? "Render Blender 2.5D"
-                : "Generate Full Video"
+              : mode === "cartoon_cast"
+                ? "Render Cartoon Cast"
+                : mode === "blender_25d"
+                  ? "Render Blender 2.5D"
+                  : "Generate Full Video"
           }}
         </el-button>
       </template>
@@ -316,8 +378,30 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const mode = ref<"remotion_vector" | "blender_25d" | "ai_storyboard">("remotion_vector");
+const mode = ref<"remotion_vector" | "cartoon_cast" | "blender_25d" | "ai_storyboard">("remotion_vector");
 const blenderStatus = ref<any>(null);
+const ccsStatus = ref<any>(null);
+
+const CCS_CHARS = [
+  { id: "clerk", label: "Clerk (Modern)" },
+  { id: "manager", label: "Manager" },
+  { id: "student", label: "Student" },
+  { id: "grandma_modern", label: "Grandma (Modern)" },
+  { id: "grandmother", label: "Grandmother" },
+  { id: "elder", label: "Elder" },
+  { id: "doctor_old", label: "Doctor (Old)" },
+  { id: "reporter", label: "Reporter" },
+  { id: "king", label: "King" },
+  { id: "queen_mother", label: "Queen Mother" },
+  { id: "princess", label: "Princess" },
+  { id: "dragon_emperor", label: "Dragon Emperor" },
+  { id: "samurai", label: "Samurai" },
+  { id: "knight", label: "Knight" },
+  { id: "pilot", label: "Pilot" },
+  { id: "baby_1", label: "Baby 1" },
+  { id: "girl_dark", label: "Girl (Dark hair)" },
+  { id: "boy_cap", label: "Boy (Cap)" },
+];
 
 const onModeChange = async (val: string) => {
   if (val === "blender_25d" && !blenderStatus.value) {
@@ -325,6 +409,12 @@ const onModeChange = async (val: string) => {
       blenderStatus.value = await request.get("/pipeline/blender25d/status");
     } catch {
       blenderStatus.value = { ready: false };
+    }
+  } else if (val === "cartoon_cast" && !ccsStatus.value) {
+    try {
+      ccsStatus.value = await request.get("/pipeline/cartoon-cast/status");
+    } catch {
+      ccsStatus.value = { ready: false };
     }
   }
 };
@@ -401,6 +491,9 @@ const form = ref({
   visual_style: "pastel" as "pastel" | "comic_doodle",
   camera_25d: true,
   word_pop_caption: false,
+  char_left: "clerk",
+  char_right: "grandma_modern",
+  ccs_theme: "sunset",
   style: "nha_be_tho",
   aspect_ratio: "9:16",
   hook_top: "",
@@ -430,6 +523,18 @@ const canStart = computed(
 );
 
 const loadSample = () => {
+  if (mode.value === "cartoon_cast") {
+    form.value.title = "Cartoon Cast — Chuyện buổi chiều với Bà";
+    form.value.char_left = "clerk";
+    form.value.char_right = "grandma_modern";
+    form.value.ccs_theme = "sunset";
+    form.value.script = [
+      "A: Bà ơi, cháu mới đi làm về mệt quá!",
+      "B: Hồi xưa bà đi bộ mười cây số vẫn khỏe re đấy thôi!",
+      "A: Nghe bà nói xong cháu tỉnh cả người luôn!",
+    ].join("\n");
+    return;
+  }
   const m = PRESET_META[form.value.channel_preset] || PRESET_META.tho_little_world;
   form.value.title = m.sampleTitle;
   form.value.channel_name = m.channelName;
@@ -458,9 +563,11 @@ const startPipeline = async () => {
     const endpoint =
       mode.value === "remotion_vector"
         ? "/pipeline/remotion"
-        : mode.value === "blender_25d"
-          ? "/pipeline/blender25d"
-          : "/pipeline/one-click";
+        : mode.value === "cartoon_cast"
+          ? "/pipeline/cartoon-cast"
+          : mode.value === "blender_25d"
+            ? "/pipeline/blender25d"
+            : "/pipeline/one-click";
     const body =
       mode.value === "remotion_vector"
         ? {
@@ -476,7 +583,16 @@ const startPipeline = async () => {
             hook_main: form.value.hook_main,
             script: form.value.script,
           }
-        : mode.value === "blender_25d"
+        : mode.value === "cartoon_cast"
+          ? {
+              title: form.value.title,
+              script: form.value.script,
+              char_left: form.value.char_left,
+              char_right: form.value.char_right,
+              orientation: form.value.aspect_ratio,
+              theme: form.value.ccs_theme,
+            }
+          : mode.value === "blender_25d"
           ? {
               title: form.value.title,
               script: form.value.script,
