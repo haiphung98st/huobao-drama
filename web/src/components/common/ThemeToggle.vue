@@ -66,9 +66,20 @@ const applyTheme = () => {
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-card);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   cursor: pointer;
   transition: all var(--transition-fast);
+}
+
+:global(.dark) .theme-toggle {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+:global(.dark) .theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .theme-toggle:hover {

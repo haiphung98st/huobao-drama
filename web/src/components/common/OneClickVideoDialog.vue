@@ -4,32 +4,62 @@
     @update:model-value="emit('update:modelValue', $event)"
     title="One-Click AI Video Studio"
     width="700px"
+    top="4vh"
     :close-on-click-modal="false"
     class="one-click-dialog"
   >
     <el-form v-if="!running && !result" :model="form" label-position="top">
       <!-- Mode selector -->
       <el-form-item label="Render Engine">
-        <el-radio-group v-model="mode" style="width: 100%">
+        <el-radio-group v-model="mode" style="width: 100%" @change="onModeChange">
           <el-radio-button value="remotion_vector">
-            🐰 Thỏ's Little World (Vector SVG · Free · ~35s)
+            🐰 2D / 2.5D Parallax (Free · ~30s)
+          </el-radio-button>
+          <el-radio-button value="blender_25d">
+            🧊 Blender 2.5D (True 3D)
           </el-radio-button>
           <el-radio-button value="ai_storyboard">
-            🎬 AI Storyboard (Image/Video API)
+            🎬 AI Storyboard
           </el-radio-button>
         </el-radio-group>
       </el-form-item>
 
-      <!-- Common title & format -->
+      <!-- Blender 2.5D live status & config -->
+      <template v-if="mode === 'blender_25d'">
+        <el-alert
+          v-if="blenderStatus && !blenderStatus.ready"
+          type="warning"
+          :closable="false"
+          show-icon
+          style="margin-bottom: 12px"
+        >
+          <template #title>Blender 5.x is not installed on this Mac yet</template>
+          <div style="font-size: 12px; line-height: 1.5">
+            Free ~5 GB disk space first, then run <code>brew install --cask blender</code>.
+            For instant 2.5D depth right now (0 extra disk space), pick <strong>🐰 2D / 2.5D Parallax</strong>.
+          </div>
+        </el-alert>
+        <el-alert
+          v-else-if="blenderStatus && blenderStatus.ready"
+          type="success"
+          :closable="false"
+          show-icon
+          style="margin-bottom: 12px"
+        >
+          <template #title>Blender 2.5D ready ({{ blenderStatus.blender_path }})</template>
+        </el-alert>
+      </template>
+
+      <!-- Common title & channel -->
       <el-row :gutter="12">
-        <el-col :span="mode === 'remotion_vector' ? 14 : 14">
+        <el-col :span="14">
           <el-form-item label="Episode / Project Title" required>
             <el-input
               v-model="form.title"
               :placeholder="
                 mode === 'remotion_vector'
                   ? 'e.g., Thỏ\'s Little World — Tập 2: Chọn bỉm ban đêm'
-                  : 'e.g., Nhà Bé Thỏ — Tập 2: Chọn bỉm ban đêm'
+                  : 'e.g., Thỏ\'s Little World — Tập 2: Chọn bỉm ban đêm'
               "
             />
           </el-form-item>
@@ -45,6 +75,42 @@
               <el-radio-button value="9:16">9:16 TikTok</el-radio-button>
               <el-radio-button value="16:9">16:9 YouTube</el-radio-button>
             </el-radio-group>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <!-- Channel Preset / Topic Prop / CTA Mode (Vector SVG) -->
+      <el-row v-if="mode === 'remotion_vector'" :gutter="10">
+        <el-col :span="9">
+          <el-form-item label="Channel Preset">
+            <el-select v-model="form.channel_preset" style="width: 100%" @change="onPresetChange">
+              <el-option value="tho_little_world" label="🐰 Thỏ's Little World" />
+              <el-option value="finance_tips" label="💰 Tiền Thông Minh" />
+              <el-option value="tech_daily" label="📱 Mẹo Công Nghệ 60s" />
+              <el-option value="daily_knowledge" label="📚 Kiến Thức Mỗi Ngày" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="Topic Prop">
+            <el-select v-model="form.topic_prop" style="width: 100%">
+              <el-option value="auto" label="Auto-detect" />
+              <el-option value="bottles" label="Baby Bottles" />
+              <el-option value="diaper" label="Diaper" />
+              <el-option value="cream" label="Diaper Cream" />
+              <el-option value="thermometer" label="Thermometer" />
+              <el-option value="money" label="Money / Coin" />
+              <el-option value="phone" label="Smartphone" />
+              <el-option value="book" label="Book" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="7">
+          <el-form-item label="Outro CTA">
+            <el-select v-model="form.cta_mode" style="width: 100%">
+              <el-option value="cta_follow" label="Follow (No-Sales)" />
+              <el-option value="cta_cart" label="Cart (Affiliate)" />
+            </el-select>
           </el-form-item>
         </el-col>
       </el-row>
@@ -72,6 +138,24 @@
         </el-col>
       </el-row>
 
+      <!-- Visual style + 2.5D camera options (Remotion) -->
+      <el-row v-if="mode === 'remotion_vector'" :gutter="10" align="middle" style="margin-bottom: 8px">
+        <el-col :span="10">
+          <el-form-item label="Art Style" style="margin-bottom: 0">
+            <el-radio-group v-model="form.visual_style" size="small" style="width: 100%">
+              <el-radio-button value="pastel">Cute Pastel</el-radio-button>
+              <el-radio-button value="comic_doodle">Comic Doodle</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+        <el-col :span="7" style="padding-top: 18px">
+          <el-checkbox v-model="form.camera_25d">2.5D Room &amp; Cam</el-checkbox>
+        </el-col>
+        <el-col :span="7" style="padding-top: 18px">
+          <el-checkbox v-model="form.word_pop_caption">Word-Pop Cap</el-checkbox>
+        </el-col>
+      </el-row>
+
       <!-- Hook lines -->
       <el-row :gutter="12">
         <el-col :span="12">
@@ -87,25 +171,24 @@
       </el-row>
 
       <!-- Script input -->
-      <el-form-item required>
+      <el-form-item required class="script-form-item">
         <template #label>
-          <div class="script-label-row">
-            <span>Script (paste Vietnamese script — optional prefixes like Mẹ Thỏ: / Bà Nội:)</span>
-            <el-button
-              v-if="mode === 'remotion_vector'"
-              size="small"
-              text
-              type="primary"
-              @click="loadSample"
-            >
-              Load Sample (Ep 2)
-            </el-button>
-          </div>
+          <span class="script-label-text">Script (Vietnamese · optional: Mẹ Thỏ: / Bà Nội:)</span>
+          <el-button
+            v-if="mode === 'remotion_vector'"
+            size="small"
+            text
+            type="primary"
+            class="sample-btn"
+            @click="loadSample"
+          >
+            Load Sample (Ep 2)
+          </el-button>
         </template>
         <el-input
           v-model="form.script"
           type="textarea"
-          :rows="7"
+          :rows="4"
           :placeholder="
             mode === 'remotion_vector'
               ? 'Each sentence becomes an animated scene with crisp vector SVG Mẹ Thỏ, feminine Bé Thỏ, and Bà Nội, Vietnamese Edge TTS (vi-VN-HoaiMyNeural), warm kalimba BGM (-15 LUFS), and Be Vietnam Pro captions.'
@@ -115,7 +198,10 @@
       </el-form-item>
 
       <div v-if="mode === 'remotion_vector'" class="vector-note">
-        ✓ 100% crisp vector SVG rigs (blinking, lip-sync, waving, bunny ears) • 0 API cost • 9:16 TikTok (1080×1920, 30fps) • automatic waveform check.
+        ✓ Vector SVG • {{ form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
+      </div>
+      <div v-else-if="mode === 'blender_25d'" class="vector-note">
+        ✓ Real 3D rooms (attic / soundstage / street), Freestyles, moving cameras — requires Blender 5.x installed locally.
       </div>
       <div v-else class="switch-row">
         <el-checkbox v-model="form.reuse_library">
@@ -192,8 +278,18 @@
     <template #footer>
       <template v-if="!running && !result">
         <el-button @click="emit('update:modelValue', false)">Cancel</el-button>
-        <el-button type="primary" :disabled="!canStart" @click="startPipeline">
-          {{ mode === "remotion_vector" ? "Render Vector Video" : "Generate Full Video" }}
+        <el-button
+          type="primary"
+          :disabled="!canStart || (mode === 'blender_25d' && !(blenderStatus && blenderStatus.ready))"
+          @click="startPipeline"
+        >
+          {{
+            mode === "remotion_vector"
+              ? "Render Vector Video"
+              : mode === "blender_25d"
+                ? "Render Blender 2.5D"
+                : "Generate Full Video"
+          }}
         </el-button>
       </template>
       <template v-else-if="running">
@@ -220,11 +316,91 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const mode = ref<"remotion_vector" | "ai_storyboard">("remotion_vector");
+const mode = ref<"remotion_vector" | "blender_25d" | "ai_storyboard">("remotion_vector");
+const blenderStatus = ref<any>(null);
+
+const onModeChange = async (val: string) => {
+  if (val === "blender_25d" && !blenderStatus.value) {
+    try {
+      blenderStatus.value = await request.get("/pipeline/blender25d/status");
+    } catch {
+      blenderStatus.value = { ready: false };
+    }
+  }
+};
+
+const PRESET_META: Record<
+  string,
+  { channelName: string; cta: "cta_cart" | "cta_follow"; prop: string; sampleTitle: string; hookTop: string; hookMain: string; script: string }
+> = {
+  tho_little_world: {
+    channelName: "Thỏ's Little World",
+    cta: "cta_cart",
+    prop: "auto",
+    sampleTitle: "Thỏ's Little World — Tập 2: Chọn bỉm ban đêm",
+    hookTop: "Bỉm ban đêm cho bé",
+    hookMain: "CHỌN MỎNG HAY DÀY?",
+    script: [
+      "Mẹ Thỏ: Bỉm ban đêm nên chọn loại mỏng thoáng hay dày thấm hút hơn?",
+      "Bà Nội: Hồi xưa bà dùng tã vải, bé vẫn lớn phà phà đấy thôi!",
+      "Mẹ Thỏ: Quan trọng nhất là lõi thấm nhanh và vách chống tràn mềm mại, để bé ngủ thẳng giấc không bị hăm.",
+      "Mẹ Thỏ: Sáng dậy mông bé vẫn khô ráo, ngủ ngon hơn hẳn!",
+      "Mẹ Thỏ: Nhà mẹ đang dùng bỉm nào cho bé? Bình luận bên dưới nhé!",
+    ].join("\n"),
+  },
+  finance_tips: {
+    channelName: "Tiền Thông Minh",
+    cta: "cta_follow",
+    prop: "money",
+    sampleTitle: "Tiền Thông Minh — Quỹ dự phòng 6 tháng",
+    hookTop: "Lương 10 triệu / tháng",
+    hookMain: "CÁCH GIỮ TIỀN ĐẦU TIÊN",
+    script: [
+      "Khoan hãy đầu tư nếu bạn chưa có quỹ dự phòng 6 tháng!",
+      "Bà Nội: Hồi xưa có đồng nào bà cất đồng đấy cho chắc ăn.",
+      "Mẹo quan trọng là tách riêng 20% thu nhập ngay khi lương về tài khoản.",
+      "Lưu lại và follow kênh để xem thêm mẹo tài chính dễ áp dụng nhé!",
+    ].join("\n"),
+  },
+  tech_daily: {
+    channelName: "Mẹo Công Nghệ 60s",
+    cta: "cta_follow",
+    prop: "phone",
+    sampleTitle: "Mẹo Công Nghệ 60s — Dọn bộ nhớ điện thoại",
+    hookTop: "Điện thoại báo đầy bộ nhớ",
+    hookMain: "3 MẸO GIẢI PHÓNG NGAY",
+    script: [
+      "Điện thoại cứ báo đầy dung lượng dù chẳng chụp thêm ảnh?",
+      "Quan trọng là dọn bộ nhớ đệm của các app nhắn tin và xóa video tải trùng.",
+      "Làm xong máy nhẹ hẳn, mở app nhanh hơn thấy rõ!",
+      "Follow kênh để cập nhật thêm mẹo công nghệ mỗi ngày nhé!",
+    ].join("\n"),
+  },
+  daily_knowledge: {
+    channelName: "Kiến Thức Mỗi Ngày",
+    cta: "cta_follow",
+    prop: "book",
+    sampleTitle: "Kiến Thức Mỗi Ngày — Quy tắc 2 phút",
+    hookTop: "Hay trì hoãn việc nhỏ?",
+    hookMain: "THỬ QUY TẮC 2 PHÚT!",
+    script: [
+      "Việc nào làm chưa tới 2 phút thì đừng ghi vào danh sách, hãy làm ngay!",
+      "Bà Nội: Làm gọn tay từ nhỏ thì đầu óc lúc nào cũng nhẹ.",
+      "Thói quen nhỏ này giúp bạn bớt áp lực và tập trung hơn mỗi ngày!",
+      "Lưu lại và follow để học thêm mẹo sống hay nhé!",
+    ].join("\n"),
+  },
+};
 
 const form = ref({
   title: "",
   channel_name: "Thỏ's Little World",
+  channel_preset: "tho_little_world",
+  topic_prop: "auto",
+  cta_mode: "cta_follow" as "cta_cart" | "cta_follow",
+  visual_style: "pastel" as "pastel" | "comic_doodle",
+  camera_25d: true,
+  word_pop_caption: false,
   style: "nha_be_tho",
   aspect_ratio: "9:16",
   hook_top: "",
@@ -234,6 +410,14 @@ const form = ref({
   reuse_library: true,
   generate_videos: false,
 });
+
+const onPresetChange = (presetId: string) => {
+  const m = PRESET_META[presetId];
+  if (!m) return;
+  form.value.channel_name = m.channelName;
+  form.value.cta_mode = m.cta;
+  form.value.topic_prop = m.prop;
+};
 
 const running = ref(false);
 const progress = ref(0);
@@ -246,17 +430,12 @@ const canStart = computed(
 );
 
 const loadSample = () => {
-  form.value.title = "Thỏ's Little World — Tập 2: Chọn bỉm ban đêm";
-  form.value.channel_name = "Thỏ's Little World";
-  form.value.hook_top = "Bỉm ban đêm cho bé";
-  form.value.hook_main = "CHỌN MỎNG HAY DÀY?";
-  form.value.script = [
-    "Mẹ Thỏ: Bỉm ban đêm nên chọn loại mỏng thoáng hay dày thấm hút hơn?",
-    "Bà Nội: Hồi xưa bà dùng tã vải, bé vẫn lớn phà phà đấy thôi!",
-    "Mẹ Thỏ: Quan trọng nhất là lõi thấm nhanh và vách chống tràn mềm mại, để bé ngủ thẳng giấc không bị hăm.",
-    "Mẹ Thỏ: Sáng dậy mông bé vẫn khô ráo, ngủ ngon hơn hẳn!",
-    "Mẹ Thỏ: Nhà mẹ đang dùng bỉm nào cho bé? Bình luận bên dưới nhé!",
-  ].join("\n");
+  const m = PRESET_META[form.value.channel_preset] || PRESET_META.tho_little_world;
+  form.value.title = m.sampleTitle;
+  form.value.channel_name = m.channelName;
+  form.value.hook_top = m.hookTop;
+  form.value.hook_main = m.hookMain;
+  form.value.script = m.script;
 };
 
 const stopPolling = () => {
@@ -276,17 +455,34 @@ const startPipeline = async () => {
   result.value = null;
 
   try {
-    const endpoint = mode.value === "remotion_vector" ? "/pipeline/remotion" : "/pipeline/one-click";
+    const endpoint =
+      mode.value === "remotion_vector"
+        ? "/pipeline/remotion"
+        : mode.value === "blender_25d"
+          ? "/pipeline/blender25d"
+          : "/pipeline/one-click";
     const body =
       mode.value === "remotion_vector"
         ? {
             title: form.value.title,
             channel_name: form.value.channel_name || "Thỏ's Little World",
+            channel_preset: form.value.channel_preset,
+            topic_prop: form.value.topic_prop,
+            cta_mode: form.value.cta_mode,
+            visual_style: form.value.visual_style,
+            camera_25d: form.value.camera_25d,
+            word_pop_caption: form.value.word_pop_caption,
             hook_top: form.value.hook_top,
             hook_main: form.value.hook_main,
             script: form.value.script,
           }
-        : {
+        : mode.value === "blender_25d"
+          ? {
+              title: form.value.title,
+              script: form.value.script,
+              render_stills: true,
+            }
+          : {
             title: form.value.title,
             script: form.value.script,
             style: form.value.style,
@@ -348,19 +544,45 @@ onUnmounted(stopPolling);
 </script>
 
 <style scoped lang="scss">
-.script-label-row {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
+.one-click-dialog :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+.one-click-dialog :deep(.el-dialog__body) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.script-form-item :deep(.el-form-item__label) {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  width: 100%;
+  padding-right: 0;
+  white-space: nowrap;
+}
+.script-label-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sample-btn {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-weight: 600;
+  color: #60a5fa !important;
+}
+.one-click-dialog :deep(.el-button--primary.is-disabled) {
+  color: rgba(255, 255, 255, 0.85) !important;
+  background-color: #475569 !important;
+  border-color: #475569 !important;
 }
 .vector-note {
   font-size: 12px;
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-radius: 8px;
-  background: rgba(46, 158, 107, 0.12);
+  background: rgba(46, 158, 107, 0.14);
   color: var(--el-text-color-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .switch-row {
   display: flex;

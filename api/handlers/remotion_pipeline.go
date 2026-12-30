@@ -33,14 +33,21 @@ type RemotionBeatInput struct {
 }
 
 type RemotionPipelineRequest struct {
-	Title       string              `json:"title" binding:"required"`
-	ChannelName string              `json:"channel_name"`
-	Script      string              `json:"script"`
-	HookTop     string              `json:"hook_top"`
-	HookMain    string              `json:"hook_main"`
-	LabelLeft   string              `json:"label_left"`
-	LabelRight  string              `json:"label_right"`
-	Beats       []RemotionBeatInput `json:"beats"`
+	Title          string              `json:"title" binding:"required"`
+	ChannelName    string              `json:"channel_name"`
+	ChannelPreset  string              `json:"channel_preset"`
+	TopicProp      string              `json:"topic_prop"` // auto | bottles | diaper | money | phone | book | cream | thermometer
+	CTAMode        string              `json:"cta_mode"`   // cta_cart | cta_follow
+	CTAText        string              `json:"cta_text"`
+	VisualStyle    string              `json:"visual_style"` // pastel | comic_doodle
+	Camera25D      bool                `json:"camera_25d"`
+	WordPopCaption bool                `json:"word_pop_caption"`
+	Script         string              `json:"script"`
+	HookTop        string              `json:"hook_top"`
+	HookMain       string              `json:"hook_main"`
+	LabelLeft      string              `json:"label_left"`
+	LabelRight     string              `json:"label_right"`
+	Beats          []RemotionBeatInput `json:"beats"`
 }
 
 // RemotionPipelineHandler renders 100% vector SVG animated episodes
@@ -94,6 +101,12 @@ func (h *RemotionPipelineHandler) Start(c *gin.Context) {
 		response.BadRequest(c, "Either script (min 10 chars) or beats list is required")
 		return
 	}
+	if strings.TrimSpace(req.ChannelPreset) == "" {
+		req.ChannelPreset = "tho_little_world"
+	}
+	if strings.TrimSpace(req.TopicProp) == "" {
+		req.TopicProp = "auto"
+	}
 	if strings.TrimSpace(req.ChannelName) == "" {
 		req.ChannelName = "Thỏ's Little World"
 	}
@@ -138,13 +151,20 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 	propsJSONPath := filepath.Join(workDir, "props.json")
 
 	payload := map[string]interface{}{
-		"title":       strings.TrimSpace(req.Title),
-		"channelName": strings.TrimSpace(req.ChannelName),
-		"script":      strings.TrimSpace(req.Script),
-		"hookTop":     strings.TrimSpace(req.HookTop),
-		"hookMain":    strings.TrimSpace(req.HookMain),
-		"labelLeft":   strings.TrimSpace(req.LabelLeft),
-		"labelRight":  strings.TrimSpace(req.LabelRight),
+		"title":          strings.TrimSpace(req.Title),
+		"channelName":    strings.TrimSpace(req.ChannelName),
+		"channelPreset":  strings.TrimSpace(req.ChannelPreset),
+		"topicProp":      strings.TrimSpace(req.TopicProp),
+		"ctaMode":        strings.TrimSpace(req.CTAMode),
+		"ctaText":        strings.TrimSpace(req.CTAText),
+		"visualStyle":    strings.TrimSpace(req.VisualStyle),
+		"camera25d":      req.Camera25D,
+		"wordPopCaption": req.WordPopCaption,
+		"script":         strings.TrimSpace(req.Script),
+		"hookTop":        strings.TrimSpace(req.HookTop),
+		"hookMain":       strings.TrimSpace(req.HookMain),
+		"labelLeft":      strings.TrimSpace(req.LabelLeft),
+		"labelRight":     strings.TrimSpace(req.LabelRight),
 	}
 	if len(req.Beats) > 0 {
 		payload["beats"] = req.Beats
@@ -228,6 +248,12 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 	result := gin.H{
 		"mode":               "remotion_vector",
 		"channel_name":       req.ChannelName,
+		"channel_preset":     req.ChannelPreset,
+		"topic_prop":         req.TopicProp,
+		"cta_mode":           req.CTAMode,
+		"visual_style":       req.VisualStyle,
+		"camera_25d":         req.Camera25D,
+		"word_pop_caption":   req.WordPopCaption,
 		"video_url":          "/static/videos/merged/" + outFileName,
 		"resolution":         "1080x1920",
 		"total_duration_sec": parsedProps.TotalSec,
