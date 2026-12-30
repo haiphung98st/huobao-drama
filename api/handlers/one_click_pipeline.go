@@ -418,6 +418,12 @@ func (h *OneClickPipelineHandler) run(taskID string, dramaID, epID uint, req One
 	if existingW, ok := assembleRes["warnings"].([]string); ok {
 		warnings = append(warnings, existingW...)
 	}
+	assembleRes["mode"] = "ai_storyboard"
+	assembleRes["title"] = req.Title
+	assembleRes["script"] = req.Script
+	assembleRes["style"] = req.Style
+	assembleRes["hook_top"] = req.HookTop
+	assembleRes["hook_main"] = req.HookMain
 	assembleRes["drama_id"] = dramaID
 	assembleRes["episode_id"] = epID
 	assembleRes["warnings"] = warnings

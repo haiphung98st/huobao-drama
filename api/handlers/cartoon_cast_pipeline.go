@@ -239,6 +239,8 @@ func (h *CartoonCastHandler) run(taskID string, req CartoonCastRequest) {
 
 	_ = h.taskService.UpdateTaskResult(taskID, gin.H{
 		"mode":               "cartoon_cast",
+		"title":              req.Title,
+		"script":             req.Script,
 		"edition":            "CCS-FREE-1",
 		"char_left":          req.CharLeft,
 		"char_right":         req.CharRight,

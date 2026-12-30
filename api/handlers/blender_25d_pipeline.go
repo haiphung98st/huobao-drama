@@ -168,6 +168,8 @@ func (h *Blender25DHandler) run(taskID, blenderBin string, req Blender25DRequest
 
 	_ = h.taskService.UpdateTaskResult(taskID, gin.H{
 		"mode":         "blender_25d",
+		"title":        req.Title,
+		"script":       req.Script,
 		"video_url":    "/static/videos/merged/" + strings.TrimSpace(outFile),
 		"resolution":   "1080x1920",
 		"shot_count":   20,

@@ -49,7 +49,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	}
 	storyboardHandler := handlers2.NewStoryboardHandler(db, cfg, log)
 	sceneHandler := handlers2.NewSceneHandler(db, log, imageGenService)
-	taskHandler := handlers2.NewTaskHandler(db, log)
+	taskHandler := handlers2.NewTaskHandler(db, log, cfg.Storage.LocalPath)
 	framePromptService := services2.NewFramePromptService(db, cfg, log)
 	framePromptHandler := handlers2.NewFramePromptHandler(framePromptService, log)
 	audioExtractionHandler := handlers2.NewAudioExtractionHandler(log, cfg.Storage.LocalPath)
@@ -148,6 +148,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 		// 任务路由
 		tasks := api.Group("/tasks")
 		{
+			tasks.GET("/history", taskHandler.GetPipelineHistory)
 			tasks.GET("/:task_id", taskHandler.GetTaskStatus)
 			tasks.GET("", taskHandler.GetResourceTasks)
 		}
@@ -250,6 +251,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	// 前端静态文件服务（放在API路由之后，避免冲突）
 	// 服务前端构建产物
 	r.Static("/assets", "./web/dist/assets")
+	r.Static("/previews", "./web/dist/previews")
 	r.StaticFile("/favicon.ico", "./web/dist/favicon.ico")
 
 	// NoRoute处理：对于所有未匹配的路由

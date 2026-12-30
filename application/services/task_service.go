@@ -111,3 +111,19 @@ func (s *TaskService) GetTasksByResource(resourceID string) ([]*models.AsyncTask
 	}
 	return tasks, nil
 }
+
+// GetTasksByTypes lists recent tasks matching any of the provided task types.
+func (s *TaskService) GetTasksByTypes(taskTypes []string, limit int) ([]*models.AsyncTask, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 30
+	}
+	var tasks []*models.AsyncTask
+	q := s.db.Model(&models.AsyncTask{})
+	if len(taskTypes) > 0 {
+		q = q.Where("type IN ?", taskTypes)
+	}
+	if err := q.Order("created_at DESC").Limit(limit).Find(&tasks).Error; err != nil {
+		return nil, err
+	}
+	return tasks, nil
+}

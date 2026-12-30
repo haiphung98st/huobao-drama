@@ -247,6 +247,10 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 
 	result := gin.H{
 		"mode":               "remotion_vector",
+		"title":              req.Title,
+		"script":             req.Script,
+		"hook_top":           req.HookTop,
+		"hook_main":          req.HookMain,
 		"channel_name":       req.ChannelName,
 		"channel_preset":     req.ChannelPreset,
 		"topic_prop":         req.TopicProp,
