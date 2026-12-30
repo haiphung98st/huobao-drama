@@ -132,24 +132,45 @@ async def build(args: argparse.Namespace) -> None:
     tmp_dir = film_dir / "_tts"
     tmp_dir.mkdir(exist_ok=True)
 
+    # Parse cast list (1 to 6 characters). Prefer --characters, fall back to --char-left/--char-right.
+    cast_ids: list[str] = []
+    if args.characters:
+        cast_ids = [c.strip() for c in args.characters.split(",") if c.strip()]
+    if not cast_ids:
+        left = (args.char_left or "clerk").strip()
+        right = (args.char_right or "grandma_modern").strip()
+        cast_ids = [left, right] if right and right != "" else [left]
+    cast_ids = cast_ids[:6]
+    n_cast = len(cast_ids)
+
     raw_lines = [ln.strip() for ln in re.split(r"[\n]+", args.script.strip()) if ln.strip()]
-    beats_raw: list[tuple[str, str, str]] = []
+    beats_raw: list[tuple[int, str, str]] = []
+    label_to_slot: dict[str, int] = {}
+    letters = "ABCDEF"
     for ln in raw_lines:
         m = re.match(r"^([^:]{1,24})\s*[:\-]\s*(.+)$", ln)
-        speaker = "A"
+        slot = 0
         spk_label = ""
         body = ln
         if m:
             raw_lbl = m.group(1).strip()
-            lbl = raw_lbl.lower()
-            if any(k in lbl for k in ("bà", "vua", "b", "sếp", "ông")):
-                speaker = "B"
+            key = raw_lbl.lower()
             spk_label = raw_lbl.upper()
+            if len(key) == 1 and key.upper() in letters:
+                slot = letters.index(key.upper()) % n_cast
+            elif key in label_to_slot:
+                slot = label_to_slot[key]
+            elif n_cast >= 2 and any(k in key for k in ("bà", "vua", "sếp", "ông")):
+                slot = 1
+                label_to_slot[key] = slot
+            else:
+                slot = len(label_to_slot) % n_cast
+                label_to_slot[key] = slot
             body = m.group(2).strip()
         for sent in re.split(r"(?<=[.!?])\s+", body):
             sent = sent.strip()
             if sent:
-                beats_raw.append((speaker, spk_label, sent))
+                beats_raw.append((slot, spk_label, sent))
     if not beats_raw:
         raise ValueError("Script is empty")
 
@@ -160,7 +181,7 @@ async def build(args: argparse.Namespace) -> None:
     timeline: list[dict] = []
     cursor = 0.0
     voice = args.voice or "vi-VN-HoaiMyNeural"
-    for i, (spk, spk_label, txt) in enumerate(beats_raw):
+    for i, (slot, spk_label, txt) in enumerate(beats_raw):
         mp3 = tmp_dir / f"b{i:02d}.mp3"
         wav = tmp_dir / f"b{i:02d}.wav"
         print(f"[ccs] TTS {i+1}/{len(beats_raw)}: {txt[:48]}", flush=True)
@@ -172,7 +193,8 @@ async def build(args: argparse.Namespace) -> None:
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         dur = max(1.6, probe_duration(wav))
         timeline.append({
-            "speaker": spk,
+            "speaker": letters[slot % len(letters)],
+            "slot": slot,
             "label": spk_label,
             "text": txt,
             "start": round(cursor, 3),
@@ -200,41 +222,69 @@ async def build(args: argparse.Namespace) -> None:
     W, H = (1080, 1920) if vertical else (1920, 1080)
     FPS = 24
     theme = THEMES.get(args.theme, THEMES["sunset"])
-    char_l = args.char_left or "clerk"
-    char_r = args.char_right or "grandma_modern"
 
     film_json = {
         "w": W,
         "h": H,
         "fps": FPS,
         "duration": total_dur,
-        "cast": sorted({char_l, char_r}),
+        "cast": sorted(set(cast_ids)),
         "images": {},
     }
     (film_dir / "film.json").write_text(json.dumps(film_json, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Coordinate setup tuned cleanly for both 9:16 vertical and 16:9 horizontal
+    # Dynamic stage layout for 1..6 characters (smart scale & spacing for 9:16 and 16:9)
     g = 1480 if vertical else 880
-    k = 1.05 if vertical else 0.9
     cam_cx = 540 if vertical else 960
     cam_cy = 1040 if vertical else 560
-    x_l_start = 180 if vertical else 360
-    x_l_end = 360 if vertical else 720
-    x_r = 760 if vertical else 1280
     sun_x = 780 if vertical else 1420
     sun_y = 660 if vertical else 430
     lbl_x = 70 if vertical else 110
     lbl_y = 260 if vertical else 110
     lbl_size = 54 if vertical else 62
 
+    if vertical:
+        scale_map = {1: 1.18, 2: 1.05, 3: 0.86, 4: 0.74, 5: 0.66, 6: 0.60}
+        margin_x = 195 if n_cast <= 2 else (190 if n_cast == 3 else 155)
+    else:
+        scale_map = {1: 1.08, 2: 0.92, 3: 0.88, 4: 0.82, 5: 0.76, 6: 0.72}
+        margin_x = 320 if n_cast <= 2 else (260 if n_cast == 3 else 200)
+    k = scale_map.get(n_cast, 0.72)
+
+    slots_cfg = []
+    for i, cid in enumerate(cast_ids):
+        if n_cast == 1:
+            tx = cam_cx
+            fl = 0
+            view = "34"
+            gy_off = 0
+        else:
+            tx = round(margin_x + (W - 2 * margin_x) * (i / (n_cast - 1)))
+            fl = 0 if i < (n_cast / 2.0) else 1
+            view = "side" if n_cast <= 3 else "34"
+            # Subtle depth stagger for 4..6 characters so every face reads cleanly
+            gy_off = (i % 2) * (18 if vertical else 14) if n_cast >= 4 else 0
+        slots_cfg.append({
+            "id": cid,
+            "x": tx,
+            "fl": fl,
+            "view": view,
+            "g": g + gy_off,
+            "pan": round(-0.6 + 1.2 * (i / max(1, n_cast - 1)), 2) if n_cast > 1 else 0,
+            "walkIn": (i == 0),
+        })
+
+    slots_js = json.dumps(slots_cfg, ensure_ascii=False)
     tl_js = json.dumps(timeline, ensure_ascii=False)
+    tag_colors = json.dumps(["#ff9a62", "#7fe0b8", "#7dd3fc", "#fde047", "#f9a8d4", "#c4b5fd"])
+
     # Build safe film.js using ONLY CC0 SFX folders (never riser/tension so no PlayOnLoop credit needed)
     film_js = f"""// Generated by Huobao Drama adapter for Cartoon Cast Studio (free edition CCS-FREE-1)
 const LTX={theme['ltx']};
 const TOWN={theme['town']};
 const TL={tl_js};
-const CHAR_L={js_str(char_l)};
-const CHAR_R={js_str(char_r)};
+const SLOTS={slots_js};
+const TAG_COLS={tag_colors};
 const TITLE={js_str(args.title)};
 const VERT={1 if vertical else 0};
 const DUR_={total_dur};
@@ -247,12 +297,13 @@ function activeBeat(t){{
 SCN.push({{a:0,z:DUR_,draw(t){{
   const g={g}, k={k};
   const B=activeBeat(t);
-  const walkDur=Math.min(1.8, DUR_*0.45);
-  const walk=KF(t,[[0,0],[walkDur,{x_l_end - x_l_start},lin],[walkDur+0.25,{x_l_end - x_l_start + 16},eo]]);
+  const walkDur=Math.min(1.6, DUR_*0.42);
+  const walkShift={180 if vertical else 240};
+  const walk=KF(t,[[0,-walkShift],[walkDur,0,lin],[walkDur+0.25,10,eo]]);
   const cam={{
-    x: KF(t,[[0,{cam_cx - 40}],[DUR_,{cam_cx + 45},lin]]),
+    x: KF(t,[[0,{cam_cx - 32}],[DUR_,{cam_cx + 36},lin]]),
     y: {cam_cy},
-    z: KF(t,[[0,1.0],[Math.min(2.2,DUR_*0.5),1.06],[DUR_,1.14]])
+    z: KF(t,[[0,1.0],[Math.min(2.2,DUR_*0.5),1.05],[DUR_,1.12]])
   }};
   // Sky
   b.fillStyle=LG(b,0,0,0,{H}, {json.dumps(theme['sky'])}); BIG(b);
@@ -273,29 +324,27 @@ SCN.push({{a:0,z:DUR_,draw(t){{
     LG(b,0,g-60,0,g+420,{json.dumps(theme['ground'])}));
   GRASS.row(['m0','m1','m2'],-400,2500,g-34,.72,t);
 
-  const talkingA = B.speaker === 'A';
-  const talkingB = B.speaker === 'B';
   const lip = (Math.sin(t*18) > 0.15) ? 'talk' : 'smile';
-
-  const P = goer({{c:CHAR_L, x:{x_l_start}+walk, g, k, d:walk, S:112, am:1-P0(t,walkDur,walkDur+0.25)}});
-  P.face = talkingA ? (B.face === 'talk' ? lip : B.face) : 'smile';
-  if(t > walkDur + 0.15 && talkingA){{
-    const hi = eo(P0(t,walkDur+0.1,walkDur+0.4));
-    P.hands[1] = ARM([lerp(18, 108, hi) + 12*Math.sin(t*7)*hi, lerp(14, 24, hi)]);
-    P.armTop = 1;
+  // Draw non-speaking characters first so active speaker sits crisply in front
+  const order = SLOTS.map((s, idx) => ({{s, idx}})).sort((a, b_) => (a.idx === B.slot ? 1 : 0) - (b_.idx === B.slot ? 1 : 0));
+  for(const {{s, idx}} of order){{
+    const talking = (idx === B.slot);
+    let actor;
+    if(s.walkIn && t <= walkDur + 0.3){{
+      actor = goer({{c:s.id, x:s.x + walk, g:s.g, k, d:walk + walkShift, S:112, am:1-P0(t,walkDur,walkDur+0.25)}});
+    }} else {{
+      actor = stand({{c:s.id, x:s.walkIn ? s.x + 10 : s.x, g:s.g, k, v:s.view, fl:s.fl, t:t + idx*0.7}});
+      actor.head = [0, 4*Math.sin(t*2.8 + idx)];
+    }}
+    actor.face = talking ? (B.face === 'talk' ? lip : B.face) : (t > walkDur ? 'smile' : (idx === 1 ? 'shock' : 'smile'));
+    actor.ht = talking ? 0.05*Math.sin(t*6 + idx) : 0;
+    if(talking && (!s.walkIn || t > walkDur + 0.12)){{
+      const hi = s.walkIn ? eo(P0(t,walkDur+0.1,walkDur+0.38)) : 1;
+      actor.hands[1] = ARM([lerp(18, 96, hi) + 14*Math.sin(t*6.5 + idx)*hi, lerp(14, 26, hi)]);
+      actor.armTop = 1;
+    }}
+    man(actor, k, s.g, LTX);
   }}
-
-  const Q = stand({{c:CHAR_R, x:{x_r}, g, k, v:'side', fl:1, t}});
-  Q.face = talkingB ? (B.face === 'talk' ? lip : B.face) : (t > walkDur ? 'smile' : 'shock');
-  Q.head = [0, 5*Math.sin(t*3)];
-  Q.ht = talkingB ? 0.05*Math.sin(t*6) : 0;
-  if(talkingB){{
-    Q.hands[1] = ARM([92 + 16*Math.sin(t*6), 24]);
-    Q.armTop = 1;
-  }}
-
-  man(Q, k, g, LTX);
-  man(P, k, g, LTX);
   GRASS.row(['n0','n1','n2'],-400,2500,g+210,1.3,t);
   rs();
   vg(.32,'{theme['vg']}');
@@ -329,7 +378,8 @@ SCN.push({{a:0,z:DUR_,draw(t){{
       b.globalAlpha = u;
       let cy = by + 40;
       if(tag){{
-        txt(b, tag, bx + 32, cy, tagFont, item.speaker === 'B' ? '#7fe0b8' : '#ff9a62', {{ls: 1.5}});
+        const col = TAG_COLS[item.slot % TAG_COLS.length];
+        txt(b, tag, bx + 32, cy, tagFont, col, {{ls: 1.5}});
         cy += 42;
       }}else{{
         cy += 10;
@@ -346,11 +396,11 @@ SCN.push({{a:0,z:DUR_,draw(t){{
 // Real Freesound CC0 SFX cues placed safely
 for(let i=0; i<Math.min(7, Math.floor(DUR_/0.3)); i++) CUE(0.12 + i*0.26, 'step_grass', 0.65, -0.35 + i*0.05);
 CUE(0.05, 'pop_small', 0.6, 0);
-for(const item of TL.slice(1)) CUE(item.start, 'chime', 0.45, item.speaker==='A' ? -0.25 : 0.25);
+for(const item of TL.slice(1)) CUE(item.start, 'chime', 0.45, SLOTS[item.slot % SLOTS.length].pan);
 BED(0, DUR_, '{theme['bed']}');
 """
     (film_dir / "film.js").write_text(film_js, encoding="utf-8")
-    print(f"[ccs] READY film_dir={film_dir} duration={total_dur:.2f}s beats={len(timeline)}", flush=True)
+    print(f"[ccs] READY film_dir={film_dir} duration={total_dur:.2f}s beats={len(timeline)} cast={n_cast}", flush=True)
 
 
 def main() -> None:
@@ -358,6 +408,7 @@ def main() -> None:
     ap.add_argument("--film-dir", required=True)
     ap.add_argument("--title", default="Cartoon Cast Studio")
     ap.add_argument("--script", required=True)
+    ap.add_argument("--characters", default="")
     ap.add_argument("--char-left", default="clerk")
     ap.add_argument("--char-right", default="grandma_modern")
     ap.add_argument("--orientation", default="9:16")

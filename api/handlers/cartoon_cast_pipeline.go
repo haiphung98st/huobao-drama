@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,14 +17,144 @@ import (
 	"gorm.io/gorm"
 )
 
+var validCCSIDRe = regexp.MustCompile(`^[a-z0-9_]+$`)
+
 type CartoonCastRequest struct {
-	Title       string `json:"title" binding:"required"`
-	Script      string `json:"script" binding:"required,min=10"`
-	CharLeft    string `json:"char_left"`
-	CharRight   string `json:"char_right"`
-	Orientation string `json:"orientation"` // 9:16 | 16:9
-	Theme       string `json:"theme"`       // sunset | morning | night
-	Voice       string `json:"voice"`
+	Title       string   `json:"title" binding:"required"`
+	Script      string   `json:"script" binding:"required,min=10"`
+	Characters  []string `json:"characters"`
+	CharLeft    string   `json:"char_left"`
+	CharRight   string   `json:"char_right"`
+	Orientation string   `json:"orientation"` // 9:16 | 16:9
+	Theme       string   `json:"theme"`       // sunset | morning | night
+	Voice       string   `json:"voice"`
+}
+
+type CartoonCastMember struct {
+	ID       string `json:"id"`
+	Label    string `json:"label"`
+	Category string `json:"category"`
+	Preview  string `json:"preview"`
+}
+
+type CartoonCastGroup struct {
+	Category string              `json:"category"`
+	Items    []CartoonCastMember `json:"items"`
+}
+
+func humanizeCastID(id string) string {
+	parts := strings.Split(id, "_")
+	for i, p := range parts {
+		if len(p) > 0 {
+			parts[i] = strings.ToUpper(p[:1]) + p[1:]
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+func (h *CartoonCastHandler) parseCastCatalog() ([]CartoonCastGroup, []CartoonCastMember) {
+	castMD := filepath.Join(h.ccsDir, "cast", "CAST.md")
+	data, err := os.ReadFile(castMD)
+	if err != nil {
+		// Fallback to directory scan if CAST.md is missing
+		entries, derr := os.ReadDir(filepath.Join(h.ccsDir, "cast"))
+		if derr != nil {
+			return nil, nil
+		}
+		var all []CartoonCastMember
+		for _, e := range entries {
+			if e.IsDir() && validCCSIDRe.MatchString(e.Name()) {
+				all = append(all, CartoonCastMember{
+					ID:       e.Name(),
+					Label:    humanizeCastID(e.Name()),
+					Category: "Cast",
+					Preview:  "/api/v1/pipeline/cartoon-cast/preview/" + e.Name(),
+				})
+			}
+		}
+		return []CartoonCastGroup{{Category: "Cast", Items: all}}, all
+	}
+
+	headingRe := regexp.MustCompile(`^##\s+([^(]+?)(?:\s*\(\d+\))?\s*$`)
+	idRe := regexp.MustCompile("`([a-z0-9_]+)`")
+	var groups []CartoonCastGroup
+	var all []CartoonCastMember
+	catIdx := -1
+	seen := map[string]bool{}
+
+	for _, raw := range strings.Split(string(data), "\n") {
+		line := strings.TrimSpace(raw)
+		if m := headingRe.FindStringSubmatch(line); m != nil {
+			cat := strings.TrimSpace(m[1])
+			groups = append(groups, CartoonCastGroup{Category: cat, Items: []CartoonCastMember{}})
+			catIdx = len(groups) - 1
+			continue
+		}
+		if catIdx < 0 || !strings.Contains(line, "`") {
+			continue
+		}
+		cat := groups[catIdx].Category
+		for _, m := range idRe.FindAllStringSubmatch(line, -1) {
+			cid := m[1]
+			if seen[cid] {
+				continue
+			}
+			if _, serr := os.Stat(filepath.Join(h.ccsDir, "cast", cid)); serr != nil {
+				continue
+			}
+			seen[cid] = true
+			item := CartoonCastMember{
+				ID:       cid,
+				Label:    humanizeCastID(cid),
+				Category: cat,
+				Preview:  "/api/v1/pipeline/cartoon-cast/preview/" + cid,
+			}
+			groups[catIdx].Items = append(groups[catIdx].Items, item)
+			all = append(all, item)
+		}
+	}
+	return groups, all
+}
+
+// ListCast returns all 167 Cartoon Cast Studio characters grouped by category.
+// GET /api/v1/pipeline/cartoon-cast/cast
+func (h *CartoonCastHandler) ListCast(c *gin.Context) {
+	groups, all := h.parseCastCatalog()
+	response.Success(c, gin.H{
+		"total":         len(all),
+		"groups":        groups,
+		"items":         all,
+		"contact_sheet": "/api/v1/pipeline/cartoon-cast/contact-sheet",
+	})
+}
+
+// PreviewChar serves a character's 34_smile.webp avatar directly from the local package.
+// GET /api/v1/pipeline/cartoon-cast/preview/:id
+func (h *CartoonCastHandler) PreviewChar(c *gin.Context) {
+	id := strings.TrimSpace(c.Param("id"))
+	if !validCCSIDRe.MatchString(id) {
+		response.BadRequest(c, "Invalid character id")
+		return
+	}
+	p := filepath.Join(h.ccsDir, "cast", id, "34_smile.webp")
+	if _, err := os.Stat(p); err != nil {
+		response.NotFound(c, "Character preview not found")
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=86400")
+	c.File(p)
+}
+
+// ContactSheet serves cast/contact-sheet.jpg directly from the local package.
+// GET /api/v1/pipeline/cartoon-cast/contact-sheet
+func (h *CartoonCastHandler) ContactSheet(c *gin.Context) {
+	p := filepath.Join(h.ccsDir, "cast", "contact-sheet.jpg")
+	if _, err := os.Stat(p); err != nil {
+		response.NotFound(c, "Contact sheet not found")
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=86400")
+	c.File(p)
 }
 
 // CartoonCastHandler integrates the locally extracted Cartoon Cast Studio (CCS-FREE-1)
@@ -115,11 +246,42 @@ func (h *CartoonCastHandler) Start(c *gin.Context) {
 		response.BadRequest(c, "Cartoon Cast Studio not found at "+h.ccsDir)
 		return
 	}
-	if strings.TrimSpace(req.CharLeft) == "" {
-		req.CharLeft = "clerk"
+	var chars []string
+	for _, raw := range req.Characters {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if !validCCSIDRe.MatchString(id) {
+			response.BadRequest(c, "Invalid character id: "+id)
+			return
+		}
+		if _, err := os.Stat(filepath.Join(h.ccsDir, "cast", id)); err != nil {
+			response.BadRequest(c, "Character not found in Cartoon Cast library: "+id)
+			return
+		}
+		chars = append(chars, id)
 	}
-	if strings.TrimSpace(req.CharRight) == "" {
-		req.CharRight = "grandma_modern"
+	if len(chars) == 0 {
+		left := strings.TrimSpace(req.CharLeft)
+		right := strings.TrimSpace(req.CharRight)
+		if left == "" {
+			left = "clerk"
+		}
+		if right == "" {
+			right = "grandma_modern"
+		}
+		chars = []string{left, right}
+	}
+	if len(chars) > 6 {
+		chars = chars[:6]
+	}
+	req.Characters = chars
+	req.CharLeft = chars[0]
+	if len(chars) > 1 {
+		req.CharRight = chars[1]
+	} else {
+		req.CharRight = ""
 	}
 	if req.Orientation != "16:9" {
 		req.Orientation = "9:16"
@@ -163,6 +325,7 @@ func (h *CartoonCastHandler) run(taskID string, req CartoonCastRequest) {
 		"--film-dir", filmDir,
 		"--title", req.Title,
 		"--script", req.Script,
+		"--characters", strings.Join(req.Characters, ","),
 		"--char-left", req.CharLeft,
 		"--char-right", req.CharRight,
 		"--orientation", req.Orientation,
@@ -242,6 +405,7 @@ func (h *CartoonCastHandler) run(taskID string, req CartoonCastRequest) {
 		"title":              req.Title,
 		"script":             req.Script,
 		"edition":            "CCS-FREE-1",
+		"characters":         req.Characters,
 		"char_left":          req.CharLeft,
 		"char_right":         req.CharRight,
 		"theme":              req.Theme,

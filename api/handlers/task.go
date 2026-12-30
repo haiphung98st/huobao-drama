@@ -86,12 +86,14 @@ func (h *TaskHandler) GetPipelineHistory(c *gin.Context) {
 		"remotion_vector": "remotion_pipeline",
 		"cartoon_cast":    "cartoon_cast_pipeline",
 		"blender_25d":     "blender_25d_pipeline",
+		"cpp_3d":          "cpp_3d_pipeline",
 		"ai_storyboard":   "one_click_pipeline",
 	}
 	typeToMode := map[string]string{
 		"remotion_pipeline":     "remotion_vector",
 		"cartoon_cast_pipeline": "cartoon_cast",
 		"blender_25d_pipeline":  "blender_25d",
+		"cpp_3d_pipeline":       "cpp_3d",
 		"one_click_pipeline":    "ai_storyboard",
 	}
 
@@ -108,6 +110,7 @@ func (h *TaskHandler) GetPipelineHistory(c *gin.Context) {
 			"remotion_pipeline",
 			"cartoon_cast_pipeline",
 			"blender_25d_pipeline",
+			"cpp_3d_pipeline",
 			"one_click_pipeline",
 		}
 	}
@@ -192,12 +195,15 @@ func (h *TaskHandler) GetPipelineHistory(c *gin.Context) {
 			"shot_count":         meta["shot_count"],
 			"visual_style":       meta["visual_style"],
 			"style":              meta["style"],
+			"style_id":           meta["style_id"],
+			"style_name":         meta["style_name"],
 			"channel_name":       meta["channel_name"],
 			"channel_preset":     meta["channel_preset"],
 			"topic_prop":         meta["topic_prop"],
 			"cta_mode":           meta["cta_mode"],
 			"camera_25d":         meta["camera_25d"],
 			"word_pop_caption":   meta["word_pop_caption"],
+			"characters":         meta["characters"],
 			"char_left":          meta["char_left"],
 			"char_right":         meta["char_right"],
 			"theme":              meta["theme"],

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -10,33 +11,62 @@ import (
 	"time"
 
 	services2 "github.com/drama-generator/backend/application/services"
+	"github.com/drama-generator/backend/infrastructure/external/ffmpeg"
 	"github.com/drama-generator/backend/pkg/logger"
 	"github.com/drama-generator/backend/pkg/response"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
-// Blender25DHandler integrates the optional real 3D Blender 2.5D pipeline
-// (Mac-adapted wrapper for paper-cutout characters inside 3D rooms).
+// Blender25DHandler integrates the real 3D Blender 2.5D pipeline
+// with Vietnamese TTS voiceover, CC0 ambient bed, Be Vietnam Pro captions,
+// and dual render modes (fast Ken Burns preview vs full 15->30fps 3D animation).
 type Blender25DHandler struct {
 	db          *gorm.DB
 	log         *logger.Logger
 	taskService *services2.TaskService
+	ffmpeg      *ffmpeg.FFmpeg
 	storageDir  string
 	scriptsDir  string
+	ccsDir      string
+	pythonBin   string
+	builderPath string
 }
 
 func NewBlender25DHandler(db *gorm.DB, log *logger.Logger, storageDir string) *Blender25DHandler {
+	cwd, _ := os.Getwd()
 	scriptsDir := os.Getenv("BLENDER_25D_DIR")
 	if scriptsDir == "" {
-		scriptsDir = "/tmp/hoat-hinh-2.5d-blender/2.5D_scripts"
+		perm := filepath.Clean(filepath.Join(cwd, "..", "blender-25d-scripts"))
+		if _, err := os.Stat(filepath.Join(perm, "blender", "build_scene.py")); err == nil {
+			scriptsDir = perm
+		} else {
+			scriptsDir = "/tmp/hoat-hinh-2.5d-blender/2.5D_scripts"
+		}
+	}
+	ccsDir := os.Getenv("CARTOON_CAST_DIR")
+	if ccsDir == "" {
+		ccsDir = filepath.Clean(filepath.Join(cwd, "..", "cartoon-cast-studio"))
+	}
+	pyBin := os.Getenv("EDGE_TTS_PYTHON")
+	if pyBin == "" {
+		candidate := filepath.Join(cwd, ".venv-tts", "bin", "python")
+		if _, err := os.Stat(candidate); err == nil {
+			pyBin = candidate
+		} else {
+			pyBin = "python3"
+		}
 	}
 	return &Blender25DHandler{
 		db:          db,
 		log:         log,
 		taskService: services2.NewTaskService(db, log),
+		ffmpeg:      ffmpeg.NewFFmpeg(log),
 		storageDir:  storageDir,
 		scriptsDir:  scriptsDir,
+		ccsDir:      ccsDir,
+		pythonBin:   pyBin,
+		builderPath: filepath.Join(cwd, "scripts", "build_blender_25d_video.py"),
 	}
 }
 
@@ -75,19 +105,30 @@ func (h *Blender25DHandler) Status(c *gin.Context) {
 }
 
 type Blender25DRequest struct {
-	Title       string `json:"title" binding:"required"`
-	Script      string `json:"script"`
-	RenderStills bool  `json:"render_stills"`
+	Title        string `json:"title" binding:"required"`
+	Script       string `json:"script" binding:"required,min=10"`
+	RenderMode   string `json:"render_mode"` // preview | full
+	Resolution   string `json:"resolution"`  // 540x960 | 1080x1920
+	Voice        string `json:"voice"`
+	RenderStills bool   `json:"render_stills"`
 }
 
-// Start runs the real Blender 2.5D pipeline (generates characters -> textures -> 3D .blend -> stills/frames)
-// when Blender is installed; otherwise returns an explicit, helpful 400 error.
+// Start runs the real Blender 2.5D pipeline end-to-end with Vietnamese TTS, captions, and audio waveform verification.
 // POST /api/v1/pipeline/blender25d
 func (h *Blender25DHandler) Start(c *gin.Context) {
 	var req Blender25DRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, err.Error())
 		return
+	}
+	if req.RenderMode != "full" {
+		req.RenderMode = "preview"
+	}
+	if req.Resolution != "1080x1920" {
+		req.Resolution = "540x960"
+	}
+	if strings.TrimSpace(req.Voice) == "" {
+		req.Voice = "vi-VN-HoaiMyNeural"
 	}
 	bin := findBlenderBinary()
 	if bin == "" {
@@ -114,65 +155,91 @@ func (h *Blender25DHandler) Start(c *gin.Context) {
 	go h.run(task.ID, bin, req)
 
 	response.Success(c, gin.H{
-		"task_id": task.ID,
-		"status":  "pending",
-		"message": "Blender 2.5D render started",
+		"task_id":     task.ID,
+		"status":      "pending",
+		"render_mode": req.RenderMode,
+		"resolution":  req.Resolution,
+		"message":     "Blender 2.5D render started",
 	})
 }
 
 func (h *Blender25DHandler) run(taskID, blenderBin string, req Blender25DRequest) {
-	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 15, "Generating 2D cutout characters & textures...")
-	pyBin := "python3"
-	for _, cmd := range []string{"make_chars.py", "make_textures.py"} {
-		c := exec.Command(pyBin, filepath.Join("blender", cmd))
-		c.Dir = h.scriptsDir
-		if out, err := c.CombinedOutput(); err != nil {
-			h.taskService.UpdateTaskError(taskID, fmt.Errorf("%s failed: %v (%s)", cmd, err, trimTail(string(out), 250)))
-			return
+	jobID := fmt.Sprintf("b25d_%d", time.Now().UnixNano()/1e6)
+	workDir := filepath.Join(os.TempDir(), "b25d_jobs", jobID)
+	_ = os.MkdirAll(workDir, 0o755)
+	defer func() { _ = os.RemoveAll(workDir) }()
+
+	mergedDir := filepath.Join(h.storageDir, "videos", "merged")
+	subDir := filepath.Join(h.storageDir, "subtitles")
+	_ = os.MkdirAll(mergedDir, 0o755)
+	_ = os.MkdirAll(subDir, 0o755)
+	outFile := fmt.Sprintf("blender25d_%s_%s.mp4", req.RenderMode, jobID)
+	outPath := filepath.Join(mergedDir, outFile)
+	subFile := fmt.Sprintf("blender25d_%s.srt", jobID)
+	subPath := filepath.Join(subDir, subFile)
+	fontsDir := filepath.Join(h.storageDir, "fonts")
+
+	msg := "Synthesizing Vietnamese voiceover & building 3D Blender scene..."
+	if req.RenderMode == "full" {
+		msg = "Synthesizing voiceover & rendering full 3D Blender 2.5D animation (15→30fps)..."
+	}
+	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 25, msg)
+
+	cmd := exec.Command(
+		h.pythonBin, h.builderPath,
+		"--work-dir", workDir,
+		"--scripts-dir", h.scriptsDir,
+		"--blender-bin", blenderBin,
+		"--out-mp4", outPath,
+		"--sub-out", subPath,
+		"--fonts-dir", fontsDir,
+		"--ccs-dir", h.ccsDir,
+		"--title", req.Title,
+		"--script", req.Script,
+		"--mode", req.RenderMode,
+		"--resolution", req.Resolution,
+		"--voice", req.Voice,
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		h.log.Errorw("Blender 2.5D pipeline failed", "output", string(out), "error", err)
+		h.taskService.UpdateTaskError(taskID, fmt.Errorf("Blender 2.5D failed: %v (%s)", err, trimTail(string(out), 350)))
+		return
+	}
+
+	meta := map[string]interface{}{}
+	for _, ln := range strings.Split(string(out), "\n") {
+		if strings.HasPrefix(ln, "[b25d] RESULT ") {
+			raw := strings.TrimPrefix(ln, "[b25d] RESULT ")
+			_ = json.Unmarshal([]byte(raw), &meta)
 		}
 	}
 
-	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 45, "Building 3D Blender scene (attic / soundstage / street)...")
-	buildCmd := exec.Command(blenderBin, "-b", "--python", filepath.Join("blender", "build_scene.py"))
-	buildCmd.Dir = h.scriptsDir
-	if out, err := buildCmd.CombinedOutput(); err != nil {
-		h.taskService.UpdateTaskError(taskID, fmt.Errorf("Blender build_scene failed: %v (%s)", err, trimTail(string(out), 250)))
-		return
-	}
-
-	blendFile := filepath.Join(h.scriptsDir, "blender", "episode.blend")
-	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 75, "Rendering Blender 2.5D stills...")
-	stillsCmd := exec.Command(blenderBin, "-b", blendFile, "--python", filepath.Join("blender", "stills.py"))
-	stillsCmd.Dir = h.scriptsDir
-	if out, err := stillsCmd.CombinedOutput(); err != nil {
-		h.taskService.UpdateTaskError(taskID, fmt.Errorf("Blender stills failed: %v (%s)", err, trimTail(string(out), 250)))
-		return
-	}
-
-	// Stitch stills into a preview MP4 inside data/storage/videos/merged/
-	stillsDir := filepath.Join(h.scriptsDir, "blender", "renders", "stills")
-	outFile := fmt.Sprintf("blender25d_preview_%d.mp4", time.Now().Unix())
-	outDir := filepath.Join(h.storageDir, "videos", "merged")
-	_ = os.MkdirAll(outDir, 0o755)
-	outPath := filepath.Join(outDir, outFile)
-
-	pattern := filepath.Join(stillsDir, "*.png")
-	ff := exec.Command(
-		"ffmpeg", "-y", "-framerate", "1", "-pattern_type", "glob", "-i", pattern,
-		"-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", outPath,
-	)
-	if out, err := ff.CombinedOutput(); err != nil {
-		h.taskService.UpdateTaskError(taskID, fmt.Errorf("FFmpeg stitch failed: %v (%s)", err, trimTail(string(out), 250)))
-		return
+	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 94, "Checking audio waveform coverage...")
+	report, werr := h.ffmpeg.CheckAudioWaveform(outPath)
+	var warnings []string
+	if werr != nil {
+		warnings = append(warnings, "Waveform check skipped: "+werr.Error())
+	} else if !report.Healthy {
+		warnings = append(warnings, "Waveform reported low coverage or trailing drop.")
 	}
 
 	_ = h.taskService.UpdateTaskResult(taskID, gin.H{
-		"mode":         "blender_25d",
-		"title":        req.Title,
-		"script":       req.Script,
-		"video_url":    "/static/videos/merged/" + strings.TrimSpace(outFile),
-		"resolution":   "1080x1920",
-		"shot_count":   20,
-		"blender_file": blendFile,
+		"mode":               "blender_25d",
+		"render_mode":        req.RenderMode,
+		"title":              req.Title,
+		"script":             req.Script,
+		"video_url":          "/static/videos/merged/" + outFile,
+		"subtitle_url":       "/static/subtitles/" + subFile,
+		"resolution":         meta["resolution"],
+		"total_duration_sec": meta["duration_sec"],
+		"shot_count":         meta["shot_count"],
+		"frame_count":        meta["frame_count"],
+		"tts_engine":         meta["tts_engine"],
+		"ambient_sfx":        meta["ambient_sfx"],
+		"blender_file":       meta["blender_file"],
+		"waveform_report":    report,
+		"warnings":           warnings,
 	})
+	h.log.Infow("Blender 2.5D video rendered", "job_id", jobID, "mode", req.RenderMode, "video", outFile)
 }

@@ -58,6 +58,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	remotionHandler := handlers2.NewRemotionPipelineHandler(db, log, cfg.Storage.LocalPath)
 	blender25DHandler := handlers2.NewBlender25DHandler(db, log, cfg.Storage.LocalPath)
 	cartoonCastHandler := handlers2.NewCartoonCastHandler(db, log, cfg.Storage.LocalPath)
+	cpp3DHandler := handlers2.NewCpp3DHandler(db, log, cfg.Storage.LocalPath)
 	settingsHandler := handlers2.NewSettingsHandler(cfg, log)
 	propHandler := handlers2.NewPropHandler(db, cfg, log, aiService, imageGenService)
 
@@ -238,7 +239,14 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 			pipeline.GET("/blender25d/status", blender25DHandler.Status)
 			pipeline.POST("/blender25d", blender25DHandler.Start)
 			pipeline.GET("/cartoon-cast/status", cartoonCastHandler.Status)
+			pipeline.GET("/cartoon-cast/cast", cartoonCastHandler.ListCast)
+			pipeline.GET("/cartoon-cast/preview/:id", cartoonCastHandler.PreviewChar)
+			pipeline.GET("/cartoon-cast/contact-sheet", cartoonCastHandler.ContactSheet)
 			pipeline.POST("/cartoon-cast", cartoonCastHandler.Start)
+			pipeline.GET("/cpp3d/status", cpp3DHandler.Status)
+			pipeline.GET("/cpp3d/styles", cpp3DHandler.ListStyles)
+			pipeline.GET("/cpp3d/still/:id", cpp3DHandler.Still)
+			pipeline.POST("/cpp3d", cpp3DHandler.Start)
 		}
 
 		settings := api.Group("/settings")

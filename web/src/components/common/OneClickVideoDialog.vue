@@ -3,7 +3,7 @@
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"
     title="One-Click AI Video Studio"
-    width="860px"
+    width="920px"
     top="2vh"
     :close-on-click-modal="false"
     class="one-click-dialog"
@@ -12,13 +12,16 @@
     <div v-if="!running && !result" class="studio-topbar">
       <el-radio-group v-model="mode" class="engine-tabs" @change="onModeChange">
         <el-radio-button value="remotion_vector">
-          🐰 2D/2.5D Vector
+          🐰 Vector
         </el-radio-button>
         <el-radio-button value="cartoon_cast">
-          🎭 Cartoon Cast (167)
+          🎭 Cast (167)
         </el-radio-button>
         <el-radio-button value="blender_25d">
           🧊 Blender 2.5D
+        </el-radio-button>
+        <el-radio-button value="cpp_3d">
+          ✨ C++ 3D (630)
         </el-radio-button>
         <el-radio-button value="ai_storyboard">
           🎬 AI Storyboard
@@ -47,7 +50,7 @@
     <div v-if="!running && !result && viewTab === 'create'" class="engine-preview-card">
       <div
         class="preview-thumb-wrap"
-        :class="{ 'is-landscape': mode === 'blender_25d' }"
+        :class="{ 'is-landscape': mode === 'blender_25d' || mode === 'cpp_3d' }"
         title="Click to zoom example"
         @click="zoomPreview = true"
       >
@@ -69,41 +72,139 @@
 
     <el-form v-if="!running && !result && viewTab === 'create'" :model="form" label-position="top">
 
-      <!-- Cartoon Cast Studio (CCS-FREE-1) status & selectors -->
+      <!-- Cartoon Cast Studio (CCS-FREE-1) dynamic 1..6 cast & scene controls -->
       <template v-if="mode === 'cartoon_cast'">
-        <el-row :gutter="10">
-          <el-col :span="7">
-            <el-form-item label="Character Left">
-              <el-select v-model="form.char_left" filterable style="width: 100%">
-                <el-option v-for="ch in CCS_CHARS" :key="ch.id" :value="ch.id" :label="ch.label" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="7">
-            <el-form-item label="Character Right">
-              <el-select v-model="form.char_right" filterable style="width: 100%">
-                <el-option v-for="ch in CCS_CHARS" :key="ch.id" :value="ch.id" :label="ch.label" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="5">
-            <el-form-item label="Lighting">
-              <el-select v-model="form.ccs_theme" style="width: 100%">
-                <el-option value="sunset" label="Sunset" />
-                <el-option value="morning" label="Morning" />
-                <el-option value="night" label="Night" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="5">
-            <el-form-item label="Format">
-              <el-select v-model="form.aspect_ratio" style="width: 100%">
-                <el-option value="9:16" label="9:16 TikTok" />
-                <el-option value="16:9" label="16:9 Wide" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
+        <div class="ccs-controls-row">
+          <div class="ccs-cast-header">
+            <span class="ccs-cast-title">
+              Cast ({{ form.characters.length }} selected · {{ ccsCastTotal }} available)
+            </span>
+            <el-button
+              size="small"
+              type="primary"
+              plain
+              :disabled="form.characters.length >= 6"
+              @click="addCastMember"
+            >
+              + Add Character
+            </el-button>
+            <el-button size="small" text class="ccs-sheet-btn" @click="showContactSheet = true">
+              View {{ ccsCastTotal }} Sheet
+            </el-button>
+          </div>
+          <div class="ccs-env-selects">
+            <el-select v-model="form.ccs_theme" size="small" style="width: 112px">
+              <el-option value="sunset" label="Sunset" />
+              <el-option value="morning" label="Morning" />
+              <el-option value="night" label="Night" />
+            </el-select>
+            <el-select v-model="form.aspect_ratio" size="small" style="width: 120px">
+              <el-option value="9:16" label="9:16 TikTok" />
+              <el-option value="16:9" label="16:9 Wide" />
+            </el-select>
+          </div>
+        </div>
+
+        <div class="ccs-cast-grid">
+          <div v-for="(cid, idx) in form.characters" :key="`${idx}-${cid}`" class="ccs-slot-pill">
+            <span class="ccs-slot-badge" :style="{ background: SLOT_COLORS[idx % SLOT_COLORS.length] }">
+              {{ SLOT_LETTERS[idx] }}
+            </span>
+            <img
+              :src="`/api/v1/pipeline/cartoon-cast/preview/${cid}`"
+              :alt="cid"
+              class="ccs-slot-avatar"
+              loading="lazy"
+            />
+            <el-select
+              v-model="form.characters[idx]"
+              filterable
+              size="small"
+              class="ccs-slot-select"
+              placeholder="Search 167 characters..."
+            >
+              <el-option-group
+                v-for="grp in ccsCastGroups"
+                :key="grp.category"
+                :label="`${grp.category} (${grp.items.length})`"
+              >
+                <el-option
+                  v-for="ch in grp.items"
+                  :key="ch.id"
+                  :value="ch.id"
+                  :label="ch.label"
+                >
+                  <div class="ccs-opt-row">
+                    <img :src="ch.preview" :alt="ch.id" class="ccs-opt-avatar" loading="lazy" />
+                    <span>{{ ch.label }}</span>
+                    <span class="ccs-opt-id">{{ ch.id }}</span>
+                  </div>
+                </el-option>
+              </el-option-group>
+            </el-select>
+            <el-button
+              v-if="form.characters.length > 1"
+              size="small"
+              text
+              class="ccs-slot-rm"
+              title="Remove character"
+              @click="removeCastMember(idx)"
+            >
+              ×
+            </el-button>
+          </div>
+        </div>
+      </template>
+
+      <!-- C++ 3D Styles (MIT, 630 procedural CPU 3D styles) -->
+      <template v-if="mode === 'cpp_3d'">
+        <div class="cpp-filter-row">
+          <el-input
+            v-model="cppQuery"
+            size="small"
+            clearable
+            placeholder="Search 630 styles (e.g., rain, 503, glass, noir, ocean)..."
+            style="flex: 1"
+            @input="debouncedLoadCppStyles"
+          />
+          <el-select v-model="cppFamily" size="small" style="width: 155px" @change="loadCppStyles">
+            <el-option value="all" label="All 15 Families" />
+            <el-option
+              v-for="f in cppFamilies"
+              :key="f.family"
+              :value="f.family"
+              :label="`${f.family} (${f.count})`"
+            />
+          </el-select>
+          <el-select v-model="form.cpp_duration" size="small" style="width: 82px">
+            <el-option :value="3" label="3s" />
+            <el-option :value="4" label="4s" />
+            <el-option :value="6" label="6s" />
+          </el-select>
+          <el-select v-model="form.aspect_ratio" size="small" style="width: 112px">
+            <el-option value="16:9" label="16:9 Wide" />
+            <el-option value="9:16" label="9:16 TikTok" />
+          </el-select>
+        </div>
+
+        <div v-if="cppLoading && cppStyles.length === 0" class="cpp-grid-empty">
+          Loading 630 C++ 3D styles...
+        </div>
+        <div v-else class="cpp-style-grid">
+          <div
+            v-for="st in cppStyles"
+            :key="st.id"
+            class="cpp-style-card"
+            :class="{ active: form.cpp_style_id === st.id }"
+            @click="selectCppStyle(st)"
+          >
+            <img :src="st.still" :alt="st.name" class="cpp-style-img" loading="lazy" />
+            <div class="cpp-style-meta">
+              <span class="cpp-style-id">#{{ st.id }}</span>
+              <span class="cpp-style-name">{{ st.name }}</span>
+            </div>
+          </div>
+        </div>
       </template>
 
       <!-- Blender 2.5D live status & config -->
@@ -126,15 +227,34 @@
           type="success"
           :closable="false"
           show-icon
-          style="margin-bottom: 12px"
+          style="margin-bottom: 8px"
         >
-          <template #title>Blender 2.5D ready ({{ blenderStatus.blender_path }})</template>
+          <template #title>Blender 2.5D ready ({{ blenderStatus.blender_path }}) • Voiceover + CC0 Ambient + Be Vietnam Pro</template>
         </el-alert>
+
+        <el-row v-if="blenderStatus && blenderStatus.ready" :gutter="10" style="margin-bottom: 4px">
+          <el-col :span="14">
+            <el-form-item label="Render Mode">
+              <el-radio-group v-model="form.blender_mode" size="small" style="width: 100%">
+                <el-radio-button value="preview">Fast Preview (Ken Burns + Voice)</el-radio-button>
+                <el-radio-button value="full">Full 3D Anim (15→30fps)</el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="Resolution">
+              <el-select v-model="form.blender_res" size="small" style="width: 100%">
+                <el-option value="540x960" label="540×960 (Fast on M1)" />
+                <el-option value="1080x1920" label="1080×1920 (Full HD)" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
       </template>
 
       <!-- Common title & channel -->
       <el-row :gutter="12">
-        <el-col :span="mode === 'cartoon_cast' || mode === 'blender_25d' ? 24 : 14">
+        <el-col :span="mode === 'cartoon_cast' || mode === 'blender_25d' || mode === 'cpp_3d' ? 24 : 14">
           <el-form-item label="Episode / Project Title" required>
             <el-input
               v-model="form.title"
@@ -253,17 +373,19 @@
       </el-row>
 
       <!-- Script input -->
-      <el-form-item required class="script-form-item">
+      <el-form-item :required="mode !== 'cpp_3d'" class="script-form-item">
         <template #label>
           <span class="script-label-text">
             {{
               mode === "cartoon_cast"
-                ? "Script (Vietnamese · optional: A: / B:)"
-                : "Script (Vietnamese · optional: Mẹ Thỏ: / Bà Nội:)"
+                ? `Script (Vietnamese · optional: ${ccsSpeakerHint})`
+                : mode === "cpp_3d"
+                  ? "Optional Voiceover & Caption (Vietnamese · leave blank for pure 3D B-roll + CC0 ambient)"
+                  : "Script (Vietnamese · optional: Mẹ Thỏ: / Bà Nội:)"
             }}
           </span>
           <el-button
-            v-if="mode === 'remotion_vector' || mode === 'cartoon_cast'"
+            v-if="mode === 'remotion_vector' || mode === 'cartoon_cast' || mode === 'blender_25d' || mode === 'cpp_3d'"
             size="small"
             text
             type="primary"
@@ -276,7 +398,7 @@
         <el-input
           v-model="form.script"
           type="textarea"
-          :rows="3"
+          :rows="mode === 'cpp_3d' ? 2 : 3"
           :placeholder="
             mode === 'remotion_vector'
               ? 'Each sentence becomes an animated scene with crisp vector SVG Mẹ Thỏ, feminine Bé Thỏ, and Bà Nội, Vietnamese Edge TTS (vi-VN-HoaiMyNeural), warm kalimba BGM (-15 LUFS), and Be Vietnam Pro captions.'
@@ -291,8 +413,11 @@
       <div v-else-if="mode === 'cartoon_cast'" class="vector-note">
         ✓ Cartoon Cast Studio (CCS-FREE-1) • {{ ccsStatus?.cast_count || 167 }} chars • {{ ccsStatus?.sfx_types || 131 }} CC0 SFX • Painted 2D + Joint Gate • Free
       </div>
+      <div v-else-if="mode === 'cpp_3d'" class="vector-note">
+        ✓ MIT C++ 3D Styles • #{{ form.cpp_style_id }} {{ selectedCppStyleName }} • Pure CPU C++20 (Apple clang++) • {{ form.cpp_duration }}s • 0 đ
+      </div>
       <div v-else-if="mode === 'blender_25d'" class="vector-note">
-        ✓ Real 3D rooms (attic / soundstage / street), Freestyles, moving cameras — requires Blender 5.x installed locally.
+        ✓ Blender 5.3 • {{ form.blender_mode === 'full' ? 'Full 3D Camera (15→30fps)' : 'Fast Ken Burns (~1 min)' }} • Edge TTS + Captions • 0 đ
       </div>
       <div v-else class="switch-row">
         <el-checkbox v-model="form.reuse_library">
@@ -418,6 +543,9 @@
         <template v-if="mode === 'remotion_vector'">
           Auto-splitting beats → Vietnamese Edge TTS (vi-VN-HoaiMyNeural) + Kalimba BGM → Remotion 1080×1920 Vector SVG Render → Waveform Check.
         </template>
+        <template v-else-if="mode === 'cpp_3d'">
+          Extracting C++20 style #{{ form.cpp_style_id }} → compiling with Apple clang++ → rendering real 3D frames → FFmpeg + optional Vietnamese voiceover.
+        </template>
         <template v-else-if="mode === 'cartoon_cast'">
           Edge TTS voiceover → Cartoon Cast scene (167 chars) → real CC0 SFX cues &amp; mix → Chrome canvas render + Joint Gate → Waveform Check.
         </template>
@@ -448,7 +576,9 @@
                 ? "Cartoon Cast Studio (CCS-FREE-1)"
                 : result.mode === "blender_25d"
                   ? "Blender 2.5D"
-                  : "AI Storyboard"
+                  : result.mode === "cpp_3d"
+                    ? `C++ 3D Style #${result.style_id || ''} (${result.style_name || 'MIT'})`
+                    : "AI Storyboard"
           }}
         </div>
         <div>
@@ -500,7 +630,9 @@
                 ? "Render Cartoon Cast"
                 : mode === "blender_25d"
                   ? "Render Blender 2.5D"
-                  : "Generate Full Video"
+                  : mode === "cpp_3d"
+                    ? `Render Style #${form.cpp_style_id}`
+                    : "Generate Full Video"
           }}
         </el-button>
       </template>
@@ -530,6 +662,26 @@
     <img :src="activePreview.img" :alt="activePreview.title" class="zoom-preview-img" />
     <p class="zoom-preview-caption">{{ activePreview.desc }}</p>
   </el-dialog>
+
+  <!-- Full 167 Cartoon Cast Contact Sheet lightbox -->
+  <el-dialog
+    v-model="showContactSheet"
+    :title="`Cartoon Cast Studio — All ${ccsCastTotal} Characters`"
+    width="920px"
+    append-to-body
+    align-center
+    class="preview-zoom-dialog"
+  >
+    <img
+      :src="CCS_CONTACT_SHEET_URL"
+      alt="All 167 Cartoon Cast Studio characters"
+      class="zoom-preview-img"
+      style="max-height: 76vh"
+    />
+    <p class="zoom-preview-caption">
+      Browse character visuals here, then search by name or category in the Cast selector (1 to 6 characters per scene).
+    </p>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -545,7 +697,7 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const mode = ref<"remotion_vector" | "cartoon_cast" | "blender_25d" | "ai_storyboard">("remotion_vector");
+const mode = ref<"remotion_vector" | "cartoon_cast" | "blender_25d" | "cpp_3d" | "ai_storyboard">("remotion_vector");
 const viewTab = ref<"create" | "history">("create");
 const historyScope = ref<"current" | "all">("current");
 const historyItems = ref<any[]>([]);
@@ -555,6 +707,47 @@ const zoomPreview = ref(false);
 const cameFromHistory = ref(false);
 const blenderStatus = ref<any>(null);
 const ccsStatus = ref<any>(null);
+const cppStatus = ref<any>(null);
+const cppQuery = ref("");
+const cppFamily = ref("all");
+const cppFamilies = ref<{ family: string; count: number }[]>([]);
+const cppStyles = ref<any[]>([]);
+const cppLoading = ref(false);
+let cppSearchTimer: number | null = null;
+
+const selectedCppStyle = computed(() =>
+  cppStyles.value.find((s) => s.id === form.value.cpp_style_id) || null,
+);
+const selectedCppStyleName = computed(() =>
+  selectedCppStyle.value?.name || "Wet streets at night",
+);
+
+const loadCppStyles = async () => {
+  cppLoading.value = true;
+  try {
+    const q = encodeURIComponent(cppQuery.value.trim());
+    const fam = encodeURIComponent(cppFamily.value || "all");
+    const res: any = await request.get(`/pipeline/cpp3d/styles?q=${q}&family=${fam}&limit=80`);
+    if (res?.families) cppFamilies.value = res.families;
+    cppStyles.value = res?.items || [];
+  } catch {
+    cppStyles.value = [];
+  } finally {
+    cppLoading.value = false;
+  }
+};
+
+const debouncedLoadCppStyles = () => {
+  if (cppSearchTimer !== null) window.clearTimeout(cppSearchTimer);
+  cppSearchTimer = window.setTimeout(loadCppStyles, 250);
+};
+
+const selectCppStyle = (st: any) => {
+  form.value.cpp_style_id = st.id;
+  if (!form.value.title.trim() || form.value.title.startsWith("C++ 3D #")) {
+    form.value.title = `C++ 3D #${st.id} — ${st.name}`;
+  }
+};
 
 const getModePreviewImg = (m: string, visualStyle?: string) => {
   if (m === "remotion_vector") {
@@ -562,6 +755,7 @@ const getModePreviewImg = (m: string, visualStyle?: string) => {
   }
   if (m === "cartoon_cast") return "/previews/cartoon_cast.jpg";
   if (m === "blender_25d") return "/previews/blender_25d.jpg";
+  if (m === "cpp_3d") return "/previews/cpp_3d.jpg";
   return "/previews/ai_storyboard.jpg";
 };
 
@@ -594,6 +788,19 @@ const activePreview = computed(() => {
       spec: "1080×1920 • 24fps",
       desc: "167 ready-made hand-drawn characters on painted sunset/morning/night town sets, rim lighting, cast shadows & real CC0 SFX.",
       chips: ["167 Characters", "131 SFX Types", "Joint Gate", "No Internet Needed"],
+    };
+  }
+  if (mode.value === "cpp_3d") {
+    const st = selectedCppStyle.value;
+    return {
+      img: `/api/v1/pipeline/cpp3d/still/${form.value.cpp_style_id}`,
+      title: `C++ 3D #${form.value.cpp_style_id} — ${st?.name || "Wet streets at night"}`,
+      cost: "0 đ / MIT",
+      spec: `${form.value.aspect_ratio} • 24fps • CPU`,
+      desc: st
+        ? `${st.family}${st.mood ? " • " + st.mood : ""}${st.light ? " • " + st.light : ""}. Real procedural C++20 3D compiled with Apple clang++.`
+        : "630 MIT-licensed procedural C++20 3D styles compiled locally with Apple clang++ (no GPU or API cost).",
+      chips: ["630 Styles", "MIT License", "Pure CPU C++20", "Optional VN Voice"],
     };
   }
   if (mode.value === "blender_25d") {
@@ -648,6 +855,7 @@ const modeLabel = (m: string, visualStyle?: string) => {
   }
   if (m === "cartoon_cast") return "Cartoon Cast";
   if (m === "blender_25d") return "Blender 2.5D";
+  if (m === "cpp_3d") return "C++ 3D";
   return "AI Storyboard";
 };
 
@@ -714,9 +922,14 @@ const reuseHistoryItem = (item: any) => {
   if (item.visual_style) form.value.visual_style = item.visual_style;
   if (typeof item.camera_25d === "boolean") form.value.camera_25d = item.camera_25d;
   if (typeof item.word_pop_caption === "boolean") form.value.word_pop_caption = item.word_pop_caption;
-  if (item.char_left) form.value.char_left = item.char_left;
-  if (item.char_right) form.value.char_right = item.char_right;
+  if (Array.isArray(item.characters) && item.characters.length > 0) {
+    form.value.characters = [...item.characters].slice(0, 6);
+  } else if (item.char_left || item.char_right) {
+    const arr = [item.char_left, item.char_right].filter(Boolean);
+    if (arr.length > 0) form.value.characters = arr;
+  }
   if (item.theme) form.value.ccs_theme = item.theme;
+  if (item.style_id) form.value.cpp_style_id = Number(item.style_id);
   if (item.style) form.value.style = item.style;
   if (item.resolution === "1920x1080") form.value.aspect_ratio = "16:9";
   else if (item.resolution === "1080x1920") form.value.aspect_ratio = "9:16";
@@ -747,26 +960,50 @@ watch(
   { immediate: true },
 );
 
-const CCS_CHARS = [
-  { id: "clerk", label: "Clerk (Modern)" },
-  { id: "manager", label: "Manager" },
-  { id: "student", label: "Student" },
-  { id: "grandma_modern", label: "Grandma (Modern)" },
-  { id: "grandmother", label: "Grandmother" },
-  { id: "elder", label: "Elder" },
-  { id: "doctor_old", label: "Doctor (Old)" },
-  { id: "reporter", label: "Reporter" },
-  { id: "king", label: "King" },
-  { id: "queen_mother", label: "Queen Mother" },
-  { id: "princess", label: "Princess" },
-  { id: "dragon_emperor", label: "Dragon Emperor" },
-  { id: "samurai", label: "Samurai" },
-  { id: "knight", label: "Knight" },
-  { id: "pilot", label: "Pilot" },
-  { id: "baby_1", label: "Baby 1" },
-  { id: "girl_dark", label: "Girl (Dark hair)" },
-  { id: "boy_cap", label: "Boy (Cap)" },
-];
+const SLOT_LETTERS = ["A", "B", "C", "D", "E", "F"];
+const SLOT_COLORS = ["#ff9a62", "#7fe0b8", "#7dd3fc", "#fde047", "#f9a8d4", "#c4b5fd"];
+const CCS_CONTACT_SHEET_URL = "/api/v1/pipeline/cartoon-cast/contact-sheet";
+const showContactSheet = ref(false);
+const ccsCastGroups = ref<{ category: string; items: { id: string; label: string; category: string; preview: string }[] }[]>([
+  {
+    category: "Popular",
+    items: [
+      { id: "clerk", label: "Clerk", category: "People", preview: "/api/v1/pipeline/cartoon-cast/preview/clerk" },
+      { id: "grandma_modern", label: "Grandma Modern", category: "People", preview: "/api/v1/pipeline/cartoon-cast/preview/grandma_modern" },
+      { id: "doctor_old", label: "Doctor Old", category: "People", preview: "/api/v1/pipeline/cartoon-cast/preview/doctor_old" },
+      { id: "pilot", label: "Pilot", category: "People", preview: "/api/v1/pipeline/cartoon-cast/preview/pilot" },
+    ],
+  },
+]);
+const ccsCastTotal = computed(() =>
+  ccsCastGroups.value.reduce((acc, g) => acc + g.items.length, 0) || ccsStatus.value?.cast_count || 167,
+);
+const ccsSpeakerHint = computed(() =>
+  form.value.characters.map((_, i) => `${SLOT_LETTERS[i]}:`).join(" / "),
+);
+
+const addCastMember = () => {
+  if (form.value.characters.length >= 6) return;
+  const pool = ccsCastGroups.value.flatMap((g) => g.items.map((x) => x.id));
+  const next = pool.find((id) => !form.value.characters.includes(id)) || "doctor_old";
+  form.value.characters.push(next);
+};
+
+const removeCastMember = (idx: number) => {
+  if (form.value.characters.length <= 1) return;
+  form.value.characters.splice(idx, 1);
+};
+
+const loadCCSCast = async () => {
+  try {
+    const res: any = await request.get("/pipeline/cartoon-cast/cast");
+    if (res?.groups?.length) {
+      ccsCastGroups.value = res.groups;
+    }
+  } catch {
+    // Keep starter fallback options if offline
+  }
+};
 
 const onModeChange = async (val: string) => {
   if (val === "blender_25d" && !blenderStatus.value) {
@@ -775,11 +1012,27 @@ const onModeChange = async (val: string) => {
     } catch {
       blenderStatus.value = { ready: false };
     }
-  } else if (val === "cartoon_cast" && !ccsStatus.value) {
-    try {
-      ccsStatus.value = await request.get("/pipeline/cartoon-cast/status");
-    } catch {
-      ccsStatus.value = { ready: false };
+  } else if (val === "cartoon_cast") {
+    if (!ccsStatus.value) {
+      try {
+        ccsStatus.value = await request.get("/pipeline/cartoon-cast/status");
+      } catch {
+        ccsStatus.value = { ready: false };
+      }
+    }
+    if (ccsCastTotal.value < 10) {
+      loadCCSCast();
+    }
+  } else if (val === "cpp_3d") {
+    if (!cppStatus.value) {
+      try {
+        cppStatus.value = await request.get("/pipeline/cpp3d/status");
+      } catch {
+        cppStatus.value = { ready: false };
+      }
+    }
+    if (cppStyles.value.length === 0) {
+      loadCppStyles();
     }
   }
 };
@@ -856,6 +1109,11 @@ const form = ref({
   visual_style: "pastel" as "pastel" | "comic_doodle",
   camera_25d: true,
   word_pop_caption: false,
+  blender_mode: "preview" as "preview" | "full",
+  blender_res: "540x960",
+  cpp_style_id: 503,
+  cpp_duration: 4,
+  characters: ["clerk", "grandma_modern"] as string[],
   char_left: "clerk",
   char_right: "grandma_modern",
   ccs_theme: "sunset",
@@ -883,20 +1141,40 @@ const stageMessage = ref("Starting pipeline...");
 const result = ref<any>(null);
 let pollTimer: number | null = null;
 
-const canStart = computed(
-  () => form.value.title.trim().length > 0 && form.value.script.trim().length >= 10,
-);
+const canStart = computed(() => {
+  if (form.value.title.trim().length === 0) return false;
+  if (mode.value === "cpp_3d") return form.value.cpp_style_id >= 1 && form.value.cpp_style_id <= 630;
+  return form.value.script.trim().length >= 10;
+});
 
 const loadSample = () => {
+  if (mode.value === "cpp_3d") {
+    form.value.cpp_style_id = 503;
+    form.value.cpp_duration = 4;
+    form.value.aspect_ratio = "16:9";
+    form.value.title = "C++ 3D #503 — Phố đêm mưa phản chiếu";
+    form.value.script = "Cơn mưa đêm vừa tạnh, ánh đèn tàu điện phản chiếu lấp lánh trên mặt đường ướt.";
+    return;
+  }
+  if (mode.value === "blender_25d") {
+    form.value.title = "Blender 2.5D — Đêm làm video 3D trong căn gác";
+    form.value.blender_mode = "preview";
+    form.value.blender_res = "540x960";
+    form.value.script = [
+      "Đêm khuya trên căn gác gỗ, ánh đèn bàn xanh hắt lên bàn phím laptop.",
+      "Ngoài khung cửa sổ, cả thành phố đã lên đèn lấp lánh dưới bầu trời sao.",
+      "Chỉ với vài dòng code Python và Blender, một bộ phim hoạt hình 2.5D hoàn chỉnh đã ra đời.",
+    ].join("\n");
+    return;
+  }
   if (mode.value === "cartoon_cast") {
-    form.value.title = "Cartoon Cast — Chuyện buổi chiều với Bà";
-    form.value.char_left = "clerk";
-    form.value.char_right = "grandma_modern";
+    form.value.title = "Cartoon Cast — Nhóm 3 người gặp bão";
+    form.value.characters = ["clerk", "grandma_modern", "doctor_old"];
     form.value.ccs_theme = "sunset";
     form.value.script = [
-      "A: Bà ơi, cháu mới đi làm về mệt quá!",
-      "B: Hồi xưa bà đi bộ mười cây số vẫn khỏe re đấy thôi!",
-      "A: Nghe bà nói xong cháu tỉnh cả người luôn!",
+      "A: Mọi người ơi, trời sắp đổ bão lớn rồi!",
+      "B: Nhanh vào nhà đóng chặt cửa sổ lại đi các cháu!",
+      "C: Tôi mang theo hộp thuốc và đèn pin dự phòng đây rồi!",
     ].join("\n");
     return;
   }
@@ -932,7 +1210,9 @@ const startPipeline = async () => {
           ? "/pipeline/cartoon-cast"
           : mode.value === "blender_25d"
             ? "/pipeline/blender25d"
-            : "/pipeline/one-click";
+            : mode.value === "cpp_3d"
+              ? "/pipeline/cpp3d"
+              : "/pipeline/one-click";
     const body =
       mode.value === "remotion_vector"
         ? {
@@ -952,8 +1232,9 @@ const startPipeline = async () => {
           ? {
               title: form.value.title,
               script: form.value.script,
-              char_left: form.value.char_left,
-              char_right: form.value.char_right,
+              characters: form.value.characters,
+              char_left: form.value.characters[0] || "clerk",
+              char_right: form.value.characters[1] || "",
               orientation: form.value.aspect_ratio,
               theme: form.value.ccs_theme,
             }
@@ -961,7 +1242,17 @@ const startPipeline = async () => {
           ? {
               title: form.value.title,
               script: form.value.script,
-              render_stills: true,
+              render_mode: form.value.blender_mode,
+              resolution: form.value.blender_res,
+              render_stills: form.value.blender_mode !== "full",
+            }
+          : mode.value === "cpp_3d"
+          ? {
+              title: form.value.title,
+              style_id: form.value.cpp_style_id,
+              duration_sec: form.value.cpp_duration,
+              orientation: form.value.aspect_ratio,
+              script: form.value.script,
             }
           : {
             title: form.value.title,
@@ -1537,5 +1828,183 @@ html.dark .one-click-dialog .preview-thumb-wrap {
 }
 html.dark .one-click-dialog .el-form-item {
   margin-bottom: 6px !important;
+}
+html.dark .one-click-dialog .ccs-slot-pill {
+  background: rgba(30, 41, 59, 0.9) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+html.dark .one-click-dialog .ccs-cast-title {
+  color: #e2e8f0 !important;
+}
+html.dark .one-click-dialog .ccs-sheet-btn {
+  color: #93c5fd !important;
+}
+.ccs-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.ccs-cast-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ccs-cast-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+}
+.ccs-sheet-btn {
+  font-weight: 600;
+  padding: 2px 6px !important;
+}
+.ccs-env-selects {
+  display: inline-flex;
+  gap: 6px;
+}
+.ccs-cast-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ccs-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  width: calc(33.33% - 4px);
+  min-width: 225px;
+  box-sizing: border-box;
+}
+.ccs-slot-badge {
+  flex: 0 0 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ccs-slot-avatar {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  object-fit: cover;
+  object-position: top;
+  background: #0f172a;
+}
+.ccs-slot-select {
+  flex: 1;
+  min-width: 0;
+}
+.ccs-slot-rm {
+  flex: 0 0 20px;
+  padding: 0 !important;
+  font-size: 15px !important;
+  color: #94a3b8 !important;
+}
+.ccs-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ccs-opt-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: top;
+  background: #0f172a;
+}
+.ccs-opt-id {
+  margin-left: auto;
+  font-size: 10.5px;
+  opacity: 0.6;
+}
+.cpp-filter-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cpp-grid-empty {
+  padding: 28px;
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+  border: 1px dashed rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.cpp-style-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-height: 215px;
+  overflow-y: auto;
+  padding: 2px 4px 4px 2px;
+  margin-bottom: 8px;
+}
+.cpp-style-card {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid #cbd5e1;
+  background: #f1f5f9;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+  &:hover {
+    transform: translateY(-1px);
+    border-color: #60a5fa;
+  }
+  &.active {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+  }
+}
+html.dark .one-click-dialog .cpp-style-card {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.25);
+  &.active {
+    border-color: #38bdf8;
+  }
+}
+.cpp-style-img {
+  width: 100%;
+  height: 78px;
+  object-fit: cover;
+  display: block;
+  background: #0f172a;
+}
+.cpp-style-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cpp-style-id {
+  font-weight: 800;
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+.cpp-style-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #334155;
+}
+html.dark .one-click-dialog .cpp-style-name {
+  color: #e2e8f0;
 }
 </style>
