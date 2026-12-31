@@ -39,7 +39,7 @@ type RemotionPipelineRequest struct {
 	TopicProp      string              `json:"topic_prop"` // auto | bottles | diaper | money | phone | book | cream | thermometer
 	CTAMode        string              `json:"cta_mode"`   // cta_cart | cta_follow
 	CTAText        string              `json:"cta_text"`
-	VisualStyle    string              `json:"visual_style"` // pastel | comic_doodle
+	VisualStyle    string              `json:"visual_style"` // pastel | comic_doodle | explainer_graphic | storybook
 	Camera25D      bool                `json:"camera_25d"`
 	WordPopCaption bool                `json:"word_pop_caption"`
 	Script         string              `json:"script"`
@@ -179,34 +179,87 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 		return
 	}
 
-	// Stage 1: Synthesize pure vi-VN-HoaiMyNeural voiceover + SFX + kalimba BGM (-15 LUFS)
-	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing Vietnamese Edge TTS voiceover & warm kalimba BGM...")
-	ttsCmd := exec.Command(
-		h.pythonBin,
-		filepath.Join(h.remotionDir, "generate_dynamic_episode.py"),
-		"--input", inputJSONPath,
-		"--job-id", jobID,
-		"--out-props", propsJSONPath,
-	)
-	ttsCmd.Dir = h.remotionDir
-	if out, err := ttsCmd.CombinedOutput(); err != nil {
-		h.log.Errorw("Remotion TTS failed", "job_id", jobID, "output", string(out), "error", err)
-		h.taskService.UpdateTaskError(taskID, fmt.Errorf("TTS/audio build failed: %v (%s)", err, trimTail(string(out), 300)))
-		return
-	}
-
-	// Parse generated props to report exact duration and shot count
-	propsBytes, err := os.ReadFile(propsJSONPath)
-	if err != nil {
-		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to read generated props: %w", err))
-		return
-	}
+	isExplainer := strings.TrimSpace(req.VisualStyle) == "explainer_graphic"
+	compositionID := "NhaBeThoExplainer"
+	outFileName := fmt.Sprintf("tho_little_world_%s.mp4", jobID)
 	var parsedProps struct {
-		TotalSec float64         `json:"totalSec"`
-		Beats    []interface{}   `json:"beats"`
-		Warnings []string        `json:"warnings"`
+		TotalSec float64       `json:"totalSec"`
+		Beats    []interface{} `json:"beats"`
+		Warnings []string      `json:"warnings"`
 	}
-	_ = json.Unmarshal(propsBytes, &parsedProps)
+	var ttsEngine string
+
+	if isExplainer {
+		compositionID = "CableExplainerClone"
+		outFileName = fmt.Sprintf("explainer_2d_%s.mp4", jobID)
+		cwd, _ := os.Getwd()
+		builder := filepath.Join(cwd, "scripts", "build_explainer_graphic.py")
+		ccsDir := os.Getenv("CARTOON_CAST_DIR")
+		if ccsDir == "" {
+			ccsDir = filepath.Clean(filepath.Join(cwd, "..", "cartoon-cast-studio"))
+		}
+		audioName := fmt.Sprintf("explainer_%s.wav", jobID)
+		workDir := filepath.Join(os.TempDir(), "explainer_jobs", jobID)
+		_ = os.MkdirAll(workDir, 0o755)
+		defer func() {
+			_ = os.RemoveAll(workDir)
+			_ = os.Remove(filepath.Join(h.remotionDir, "public", audioName))
+		}()
+
+		_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing single-voice Vietnamese narration & CC0 SFX hits...")
+		expCmd := exec.Command(
+			h.pythonBin, builder,
+			"--script", req.Script,
+			"--work-dir", workDir,
+			"--public-dir", filepath.Join(h.remotionDir, "public"),
+			"--audio-name", audioName,
+			"--props-out", propsJSONPath,
+			"--ccs-dir", ccsDir,
+		)
+		out, err := expCmd.CombinedOutput()
+		if err != nil {
+			h.log.Errorw("Explainer audio build failed", "job_id", jobID, "output", string(out), "error", err)
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("Explainer build failed: %v (%s)", err, trimTail(string(out), 300)))
+			return
+		}
+		for _, ln := range strings.Split(string(out), "\n") {
+			if strings.HasPrefix(ln, "[explainer] RESULT ") {
+				var meta struct {
+					TotalSec  float64 `json:"total_sec"`
+					ShotCount int     `json:"shot_count"`
+					TTSEngine string  `json:"tts_engine"`
+				}
+				_ = json.Unmarshal([]byte(strings.TrimPrefix(ln, "[explainer] RESULT ")), &meta)
+				parsedProps.TotalSec = meta.TotalSec
+				parsedProps.Beats = make([]interface{}, meta.ShotCount)
+				ttsEngine = meta.TTSEngine
+			}
+		}
+	} else {
+		// Stage 1: Synthesize pure vi-VN-HoaiMyNeural voiceover + SFX + kalimba BGM (-15 LUFS)
+		_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing Vietnamese Edge TTS voiceover & warm kalimba BGM...")
+		ttsCmd := exec.Command(
+			h.pythonBin,
+			filepath.Join(h.remotionDir, "generate_dynamic_episode.py"),
+			"--input", inputJSONPath,
+			"--job-id", jobID,
+			"--out-props", propsJSONPath,
+		)
+		ttsCmd.Dir = h.remotionDir
+		if out, err := ttsCmd.CombinedOutput(); err != nil {
+			h.log.Errorw("Remotion TTS failed", "job_id", jobID, "output", string(out), "error", err)
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("TTS/audio build failed: %v (%s)", err, trimTail(string(out), 300)))
+			return
+		}
+
+		// Parse generated props to report exact duration and shot count
+		propsBytes, err := os.ReadFile(propsJSONPath)
+		if err != nil {
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to read generated props: %w", err))
+			return
+		}
+		_ = json.Unmarshal(propsBytes, &parsedProps)
+	}
 
 	// Stage 2: Render crisp 1080x1920 30fps Remotion vector SVG video
 	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 55, "Rendering 1080x1920 vector SVG animation with Remotion...")
@@ -215,18 +268,18 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 		h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to create merged dir: %w", err))
 		return
 	}
-	outFileName := fmt.Sprintf("tho_little_world_%s.mp4", jobID)
 	outVideoPath := filepath.Join(mergedDir, outFileName)
 	absOutVideoPath, _ := filepath.Abs(outVideoPath)
 
 	remCmd := exec.Command(
 		"npx", "remotion", "render",
-		"src/index.ts", "NhaBeThoExplainer",
+		"src/index.ts", compositionID,
 		absOutVideoPath,
 		"--props="+propsJSONPath,
 		"--codec=h264",
-		"--crf=18",
+		"--crf=20",
 		"--pixel-format=yuv420p",
+		"--concurrency=2",
 	)
 	remCmd.Dir = h.remotionDir
 	if out, err := remCmd.CombinedOutput(); err != nil {
@@ -256,6 +309,7 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 		"topic_prop":         req.TopicProp,
 		"cta_mode":           req.CTAMode,
 		"visual_style":       req.VisualStyle,
+		"tts_engine":         ttsEngine,
 		"camera_25d":         req.Camera25D,
 		"word_pop_caption":   req.WordPopCaption,
 		"video_url":          "/static/videos/merged/" + outFileName,

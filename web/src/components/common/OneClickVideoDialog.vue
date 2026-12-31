@@ -342,19 +342,21 @@
 
       <!-- Visual style + 2.5D camera options (Remotion) -->
       <el-row v-if="mode === 'remotion_vector'" :gutter="10" align="middle" style="margin-bottom: 8px">
-        <el-col :span="10">
+        <el-col :span="16">
           <el-form-item label="Art Style" style="margin-bottom: 0">
             <el-radio-group v-model="form.visual_style" size="small" style="width: 100%">
               <el-radio-button value="pastel">Cute Pastel</el-radio-button>
+              <el-radio-button value="storybook">Storybook</el-radio-button>
               <el-radio-button value="comic_doodle">Comic Doodle</el-radio-button>
+              <el-radio-button value="explainer_graphic">Explainer 2D</el-radio-button>
             </el-radio-group>
           </el-form-item>
         </el-col>
-        <el-col :span="7" style="padding-top: 18px">
-          <el-checkbox v-model="form.camera_25d">2.5D Room &amp; Cam</el-checkbox>
+        <el-col :span="4" style="padding-top: 18px">
+          <el-checkbox v-model="form.camera_25d" :disabled="form.visual_style === 'explainer_graphic'">2.5D Cam</el-checkbox>
         </el-col>
-        <el-col :span="7" style="padding-top: 18px">
-          <el-checkbox v-model="form.word_pop_caption">Word-Pop Cap</el-checkbox>
+        <el-col :span="4" style="padding-top: 18px">
+          <el-checkbox v-model="form.word_pop_caption" :disabled="form.visual_style === 'explainer_graphic'">Word-Pop</el-checkbox>
         </el-col>
       </el-row>
 
@@ -408,7 +410,7 @@
       </el-form-item>
 
       <div v-if="mode === 'remotion_vector'" class="vector-note">
-        ✓ Vector SVG • {{ form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
+        ✓ Vector / Sprite • {{ form.visual_style === 'storybook' ? 'Storybook Pastel (15 PNG Cutouts + Blink + Lip-sync)' : form.visual_style === 'explainer_graphic' ? 'Explainer 2D (Tilted Pills + CC0 SFX)' : form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
       </div>
       <div v-else-if="mode === 'cartoon_cast'" class="vector-note">
         ✓ Cartoon Cast Studio (CCS-FREE-1) • {{ ccsStatus?.cast_count || 167 }} chars • {{ ccsStatus?.sfx_types || 131 }} CC0 SFX • Painted 2D + Joint Gate • Free
@@ -751,6 +753,8 @@ const selectCppStyle = (st: any) => {
 
 const getModePreviewImg = (m: string, visualStyle?: string) => {
   if (m === "remotion_vector") {
+    if (visualStyle === "storybook") return "/previews/remotion_storybook.jpg";
+    if (visualStyle === "explainer_graphic") return "/previews/remotion_explainer.jpg";
     return visualStyle === "comic_doodle" ? "/previews/remotion_comic.jpg" : "/previews/remotion_pastel.jpg";
   }
   if (m === "cartoon_cast") return "/previews/cartoon_cast.jpg";
@@ -761,6 +765,26 @@ const getModePreviewImg = (m: string, visualStyle?: string) => {
 
 const activePreview = computed(() => {
   if (mode.value === "remotion_vector") {
+    if (form.value.visual_style === "storybook") {
+      return {
+        img: "/previews/remotion_storybook.jpg",
+        title: "Thỏ's Little World — Storybook Pastel (Cutout)",
+        cost: "0 đ / local",
+        spec: "1080×1920 • 30fps",
+        desc: "Hand-drawn pastel Mẹ Thỏ (8 poses), 1yo Bé Thỏ (5 poses) & Bà Nội (2 poses) with auto blink, breathing, head tilt & lip-sync.",
+        chips: ["15 Hand-Drawn Sprites", "Auto Blink & Lip-sync", "2.5D Room", "Edge TTS"],
+      };
+    }
+    if (form.value.visual_style === "explainer_graphic") {
+      return {
+        img: "/previews/remotion_explainer.jpg",
+        title: "Explainer 2D — Bold-Ink Motion Graphic",
+        cost: "0 đ / local",
+        spec: "1080×1920 • 30fps",
+        desc: "Two-part tilted headlines, chamfered callouts, cutaway diagrams, bridge metaphor, sunburst macro & phone chat CTA with CC0 SFX.",
+        chips: ["8 Scene Blocks", "Single-Voice TTS", "CC0 SFX Hits", "30s Render"],
+      };
+    }
     if (form.value.visual_style === "comic_doodle") {
       return {
         img: "/previews/remotion_comic.jpg",
@@ -851,6 +875,8 @@ const openHistoryView = () => {
 
 const modeLabel = (m: string, visualStyle?: string) => {
   if (m === "remotion_vector") {
+    if (visualStyle === "storybook") return "Vector • Storybook";
+    if (visualStyle === "explainer_graphic") return "Vector • Explainer 2D";
     return visualStyle === "comic_doodle" ? "Vector • Comic Doodle" : "Vector • Pastel";
   }
   if (m === "cartoon_cast") return "Cartoon Cast";
@@ -1106,7 +1132,7 @@ const form = ref({
   channel_preset: "tho_little_world",
   topic_prop: "auto",
   cta_mode: "cta_follow" as "cta_cart" | "cta_follow",
-  visual_style: "pastel" as "pastel" | "comic_doodle",
+  visual_style: "pastel" as "pastel" | "storybook" | "comic_doodle" | "explainer_graphic",
   camera_25d: true,
   word_pop_caption: false,
   blender_mode: "preview" as "preview" | "full",
@@ -1175,6 +1201,22 @@ const loadSample = () => {
       "A: Mọi người ơi, trời sắp đổ bão lớn rồi!",
       "B: Nhanh vào nhà đóng chặt cửa sổ lại đi các cháu!",
       "C: Tôi mang theo hộp thuốc và đèn pin dự phòng đây rồi!",
+    ].join("\n");
+    return;
+  }
+  if (mode.value === "remotion_vector" && form.value.visual_style === "explainer_graphic") {
+    form.value.title = "Explainer 2D — Cắm sạc phải bẻ dây mới ăn?";
+    form.value.hook_top = "Pin đúng vào, phải";
+    form.value.hook_main = "BẺ DÂY?";
+    form.value.script = [
+      "Cắm pin vào rồi cứ phải bẻ dây mới ăn sạc? Coi chừng cổ dây!",
+      "Trong khi sợi kia cắm vào vẫn ngon, sợi khác sạc đều tăm tắp.",
+      "Vấn đề nằm đúng ngay khúc cổ dây sát đầu sạc này.",
+      "Gập đi gập lại riết thì lõi đồng bên trong sẽ đứt gãy từng sợi.",
+      "Bẻ vào chỉ ép hai đầu gãy chạm tạm nhau để dòng điện đi qua thôi.",
+      "Thay mới đi, nhớ chọn loại dây có lớp dù bện ngoài bền hơn hẳn.",
+      "Nhưng dây bền đến mấy cũng đừng bẻ gập thoải mái nhé.",
+      "Gửi ngay clip này cho đứa bạn thân hay bẻ dây sạc giống vậy nha!",
     ].join("\n");
     return;
   }
