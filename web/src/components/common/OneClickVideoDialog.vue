@@ -485,6 +485,55 @@
       </div>
       <div v-else-if="mode === 'cartoon_cast'" class="vector-note">
         {{ autoDirectSummary || `✓ Cartoon Cast Studio (CCS-FREE-1) • ${ccsStatus?.cast_count || 167} chars • ${ccsStatus?.sfx_types || 131} CC0 SFX • Painted 2D + Joint Gate • Free` }}
+        <el-button
+          v-if="autoDirectCuts.length > 0"
+          size="small"
+          text
+          type="primary"
+          style="margin-left: 8px; padding: 0 4px"
+          @click="showAutoPlan = !showAutoPlan"
+        >
+          {{ showAutoPlan ? 'Hide Storyboard' : `View ${autoDirectCuts.length}-Cut Storyboard` }}
+        </el-button>
+      </div>
+      <div v-if="mode === 'cartoon_cast' && showAutoPlan && autoDirectCuts.length > 0" class="auto-plan-box">
+        <div v-if="autoDirectContracts" class="contract-strip">
+          <span v-for="c in autoDirectContracts.characters" :key="c.code" class="contract-chip">
+            <b>{{ c.code }}</b> {{ c.name }} → {{ c.id }}
+          </span>
+          <span v-for="s in autoDirectContracts.scenes" :key="s.code" class="contract-chip scene-chip">
+            <b>{{ s.code }}</b> {{ s.theme }} · {{ s.lighting }}
+          </span>
+          <span v-for="p in autoDirectContracts.props" :key="p.code" class="contract-chip prop-chip">
+            <b>{{ p.code }}</b> {{ p.name }}
+          </span>
+        </div>
+        <div class="cut-table-wrap">
+          <table class="cut-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Shot / Camera</th>
+                <th>Start→Mid→End</th>
+                <th>Cast / Props</th>
+                <th>Dialogue / SFX</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cut in autoDirectCuts" :key="cut.cut_number">
+                <td class="nowrap"><b>#{{ cut.cut_number }}</b><br />{{ cut.time_range }}</td>
+                <td>{{ cut.shot_camera }}<br /><span class="muted">{{ cut.scene_code }} ({{ cut.theme }})</span></td>
+                <td>{{ cut.start_mid_end }}</td>
+                <td>{{ (cut.char_codes || []).join(', ') }}<br /><span class="muted">{{ (cut.props || []).join(', ') || '—' }}</span></td>
+                <td>{{ cut.action }}<br /><span class="muted">{{ cut.sfx_hint }}</span></td>
+                <td class="nowrap">
+                  <el-button size="small" type="primary" plain @click="applyAutoCut(cut)">Use Cut</el-button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <div v-else-if="mode === 'cpp_3d'" class="vector-note">
         ✓ MIT C++ 3D Styles • #{{ form.cpp_style_id }} {{ selectedCppStyleName }} • Pure CPU C++20 (Apple clang++) • {{ form.cpp_duration }}s • 0 đ
@@ -1297,6 +1346,21 @@ const canStart = computed(() => {
 
 const autoDirectLoading = ref(false);
 const autoDirectSummary = ref("");
+const autoDirectCuts = ref<any[]>([]);
+const autoDirectContracts = ref<any | null>(null);
+const showAutoPlan = ref(false);
+
+const applyAutoCut = (cut: any) => {
+  if (Array.isArray(cut.characters) && cut.characters.length > 0) {
+    form.value.characters = [...cut.characters];
+    form.value.char_left = cut.characters[0] || "clerk";
+    form.value.char_right = cut.characters[1] || "";
+  }
+  if (cut.theme) form.value.ccs_theme = cut.theme;
+  if (Array.isArray(cut.props)) form.value.ccs_props = [...cut.props];
+  if (cut.dialogue) form.value.script = cut.dialogue;
+  ElMessage.success(`Loaded Cut #${cut.cut_number} (${cut.time_range}) into editor`);
+};
 
 const runAutoDirect = async () => {
   if (!form.value.script || form.value.script.trim().length < 6) {
@@ -1319,10 +1383,13 @@ const runAutoDirect = async () => {
     if (Array.isArray(res.props)) form.value.ccs_props = res.props;
     if (!form.value.title && res.title_suggestion) form.value.title = res.title_suggestion;
     if (res.formatted_script) form.value.script = res.formatted_script;
+    autoDirectCuts.value = Array.isArray(res.storyboard_cuts) ? res.storyboard_cuts : [];
+    autoDirectContracts.value = res.asset_contracts || null;
+    if (autoDirectCuts.value.length > 0) showAutoPlan.value = true;
     const summaryPairs = chars.map((ch: any) => `${ch.slot}:${ch.name}→${ch.id}`).join(" · ");
     const propText = Array.isArray(res.props) && res.props.length ? ` • Props: ${res.props.join(", ")}` : "";
     autoDirectSummary.value = `✨ Auto-Cast (${chars.length}): ${summaryPairs} • Scene: ${res.theme}${propText} • Voice: ${res.voice}`;
-    ElMessage.success(`Auto-Cast selected ${chars.length} character(s) & ${res.theme} theme!`);
+    ElMessage.success(`Auto-Cast built ${autoDirectCuts.value.length}-cut storyboard & locked ${chars.length} character(s)!`);
   } catch (err: any) {
     ElMessage.error(err?.message || "Auto-Cast failed");
   } finally {
@@ -2212,5 +2279,70 @@ html.dark .one-click-dialog .cpp-style-card {
 }
 html.dark .one-click-dialog .cpp-style-name {
   color: #e2e8f0;
+}
+.auto-plan-box {
+  margin-top: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px;
+  background: #f8fafc;
+  max-height: 220px;
+  overflow-y: auto;
+}
+html.dark .one-click-dialog .auto-plan-box {
+  background: #0f172a;
+  border-color: #334155;
+}
+.contract-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.contract-chip {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.contract-chip.scene-chip {
+  background: #fef3c7;
+  color: #92400e;
+}
+.contract-chip.prop-chip {
+  background: #dcfce7;
+  color: #166534;
+}
+html.dark .one-click-dialog .contract-chip {
+  background: #1e293b;
+  color: #7dd3fc;
+}
+.cut-table-wrap {
+  overflow-x: auto;
+}
+.cut-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.cut-table th,
+.cut-table td {
+  text-align: left;
+  padding: 5px 6px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+html.dark .one-click-dialog .cut-table th,
+html.dark .one-click-dialog .cut-table td {
+  border-bottom-color: #334155;
+}
+.cut-table .nowrap {
+  white-space: nowrap;
+}
+.cut-table .muted {
+  color: #64748b;
+  font-size: 10px;
 }
 </style>

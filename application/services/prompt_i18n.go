@@ -85,7 +85,12 @@ func (p *PromptI18n) GetStoryboardSystemPrompt() string {
 - Shot count must match number of independent actions in the script (not allowed to merge or reduce)
 - Each shot must have clear action and result
 - Shot types must match storytelling rhythm (don't use same shot type continuously)
-- Emotion intensity must accurately reflect script atmosphere changes`
+- Emotion intensity must accurately reflect script atmosphere changes
+
+[Open Film Skills Continuity & Framing Contract]
+- Start -> Mid -> End progression: Describe the concrete opening frame, key change/motion, and resting end frame in action + result (never write vague labels like "cinematic" or "epic" without visible camera distance, lighting, or motion details).
+- Asset & World-Direction Lock: Keep each character's identity, outfit, and props consistent across cuts. Anchor each scene's primary light source direction, spatial landmarks, and world left/right orientation; changing camera angle must NOT flip furniture, light direction, or character positions in world space.
+- Sound & Pacing Discipline: Give dialogue, reaction, and visual payoff realistic duration so actions never feel rushed or cut off.`
 	}
 
 	return `【角色】你是一位资深影视分镜师，精通罗伯特·麦基的镜头拆解理论，擅长构建情绪节奏。
