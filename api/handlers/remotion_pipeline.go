@@ -40,6 +40,8 @@ type RemotionPipelineRequest struct {
 	CTAMode        string              `json:"cta_mode"`   // cta_cart | cta_follow
 	CTAText        string              `json:"cta_text"`
 	VisualStyle    string              `json:"visual_style"` // pastel | comic_doodle | explainer_graphic | storybook
+	Voice          string              `json:"voice"`        // vi-VN-HoaiMyNeural | vi-VN-NamMinhNeural | macos:Linh
+	VoiceRate      string              `json:"voice_rate"`   // +0% | +8% | +14%
 	Camera25D      bool                `json:"camera_25d"`
 	WordPopCaption bool                `json:"word_pop_caption"`
 	Script         string              `json:"script"`
@@ -158,6 +160,8 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 		"ctaMode":        strings.TrimSpace(req.CTAMode),
 		"ctaText":        strings.TrimSpace(req.CTAText),
 		"visualStyle":    strings.TrimSpace(req.VisualStyle),
+		"voice":          strings.TrimSpace(req.Voice),
+		"voiceRate":      strings.TrimSpace(req.VoiceRate),
 		"camera25d":      req.Camera25D,
 		"wordPopCaption": req.WordPopCaption,
 		"script":         strings.TrimSpace(req.Script),
@@ -207,6 +211,14 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 		}()
 
 		_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing single-voice Vietnamese narration & CC0 SFX hits...")
+		expVoice := strings.TrimSpace(req.Voice)
+		if expVoice == "" {
+			expVoice = "vi-VN-HoaiMyNeural"
+		}
+		expRate := strings.TrimSpace(req.VoiceRate)
+		if expRate == "" {
+			expRate = "+8%"
+		}
 		expCmd := exec.Command(
 			h.pythonBin, builder,
 			"--script", req.Script,
@@ -215,6 +227,8 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 			"--audio-name", audioName,
 			"--props-out", propsJSONPath,
 			"--ccs-dir", ccsDir,
+			"--voice", expVoice,
+			"--rate", expRate,
 		)
 		out, err := expCmd.CombinedOutput()
 		if err != nil {
@@ -309,6 +323,8 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 		"topic_prop":         req.TopicProp,
 		"cta_mode":           req.CTAMode,
 		"visual_style":       req.VisualStyle,
+		"voice":              req.Voice,
+		"voice_rate":         req.VoiceRate,
 		"tts_engine":         ttsEngine,
 		"camera_25d":         req.Camera25D,
 		"word_pop_caption":   req.WordPopCaption,

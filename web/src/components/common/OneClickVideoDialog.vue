@@ -341,7 +341,7 @@
       </el-row>
 
       <!-- Visual style + 2.5D camera options (Remotion) -->
-      <el-row v-if="mode === 'remotion_vector'" :gutter="10" align="middle" style="margin-bottom: 8px">
+      <el-row v-if="mode === 'remotion_vector'" :gutter="10" align="middle" style="margin-bottom: 4px">
         <el-col :span="16">
           <el-form-item label="Art Style" style="margin-bottom: 0">
             <el-radio-group v-model="form.visual_style" size="small" style="width: 100%">
@@ -357,6 +357,28 @@
         </el-col>
         <el-col :span="4" style="padding-top: 18px">
           <el-checkbox v-model="form.word_pop_caption" :disabled="form.visual_style === 'explainer_graphic'">Word-Pop</el-checkbox>
+        </el-col>
+      </el-row>
+
+      <!-- Free Vietnamese Voice & Speed selector (Remotion) -->
+      <el-row v-if="mode === 'remotion_vector'" :gutter="12" style="margin-bottom: 4px">
+        <el-col :span="14">
+          <el-form-item label="Voice (Free 0đ)" style="margin-bottom: 0">
+            <el-select v-model="form.voice" size="small" style="width: 100%">
+              <el-option value="vi-VN-HoaiMyNeural" label="Hoài My — Nữ (Edge Neural · ấm, tự nhiên)" />
+              <el-option value="vi-VN-NamMinhNeural" label="Nam Minh — Nam (Edge Neural · rõ, thân thiện)" />
+              <el-option value="macos:Linh" label="Linh — Offline macOS (siêu nhanh, dự phòng)" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="10">
+          <el-form-item label="Speech Speed" style="margin-bottom: 0">
+            <el-select v-model="form.voice_rate" size="small" style="width: 100%">
+              <el-option value="+0%" label="Bình thường (+0%)" />
+              <el-option value="+8%" label="TikTok chuẩn (+8%)" />
+              <el-option value="+14%" label="Nhanh, năng động (+14%)" />
+            </el-select>
+          </el-form-item>
         </el-col>
       </el-row>
 
@@ -400,7 +422,7 @@
         <el-input
           v-model="form.script"
           type="textarea"
-          :rows="mode === 'cpp_3d' ? 2 : 3"
+          :rows="mode === 'cpp_3d' || mode === 'remotion_vector' ? 2 : 3"
           :placeholder="
             mode === 'remotion_vector'
               ? 'Each sentence becomes an animated scene with crisp vector SVG Mẹ Thỏ, feminine Bé Thỏ, and Bà Nội, Vietnamese Edge TTS (vi-VN-HoaiMyNeural), warm kalimba BGM (-15 LUFS), and Be Vietnam Pro captions.'
@@ -946,6 +968,8 @@ const reuseHistoryItem = (item: any) => {
   if (item.topic_prop) form.value.topic_prop = item.topic_prop;
   if (item.cta_mode) form.value.cta_mode = item.cta_mode;
   if (item.visual_style) form.value.visual_style = item.visual_style;
+  if (item.voice) form.value.voice = item.voice;
+  if (item.voice_rate) form.value.voice_rate = item.voice_rate;
   if (typeof item.camera_25d === "boolean") form.value.camera_25d = item.camera_25d;
   if (typeof item.word_pop_caption === "boolean") form.value.word_pop_caption = item.word_pop_caption;
   if (Array.isArray(item.characters) && item.characters.length > 0) {
@@ -1133,6 +1157,8 @@ const form = ref({
   topic_prop: "auto",
   cta_mode: "cta_follow" as "cta_cart" | "cta_follow",
   visual_style: "pastel" as "pastel" | "storybook" | "comic_doodle" | "explainer_graphic",
+  voice: "vi-VN-HoaiMyNeural",
+  voice_rate: "+8%",
   camera_25d: true,
   word_pop_caption: false,
   blender_mode: "preview" as "preview" | "full",
@@ -1264,6 +1290,8 @@ const startPipeline = async () => {
             topic_prop: form.value.topic_prop,
             cta_mode: form.value.cta_mode,
             visual_style: form.value.visual_style,
+            voice: form.value.voice,
+            voice_rate: form.value.voice_rate,
             camera_25d: form.value.camera_25d,
             word_pop_caption: form.value.word_pop_caption,
             hook_top: form.value.hook_top,

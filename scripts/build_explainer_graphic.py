@@ -26,16 +26,19 @@ def pick_sfx(sfx_root: Path, folder: str) -> Path | None:
     return None
 
 
-async def synth_edge(text: str, voice: str, out_mp3: Path) -> bool:
+async def synth_edge(text: str, voice: str, out_mp3: Path, rate: str = "+8%") -> bool:
     import edge_tts
     spoken = text.replace(":", ",").replace("—", ",").replace(";", ",").strip()
-    try:
-        out_mp3.unlink(missing_ok=True)
-        comm = edge_tts.Communicate(text=spoken, voice=voice, rate="+6%")
-        await asyncio.wait_for(comm.save(str(out_mp3)), timeout=14.0)
-        return out_mp3.exists() and out_mp3.stat().st_size > 800
-    except Exception:
-        return False
+    for attempt in range(4):
+        try:
+            out_mp3.unlink(missing_ok=True)
+            comm = edge_tts.Communicate(text=spoken, voice=voice, rate=rate)
+            await asyncio.wait_for(comm.save(str(out_mp3)), timeout=20.0)
+            if out_mp3.exists() and out_mp3.stat().st_size > 800:
+                return True
+        except Exception:
+            await asyncio.sleep(0.8 * (attempt + 1))
+    return False
 
 
 def synth_linh(text: str, out_mp3: Path) -> None:
@@ -102,6 +105,7 @@ async def main() -> None:
     ap.add_argument("--props-out", required=True)
     ap.add_argument("--ccs-dir", default="")
     ap.add_argument("--voice", default="vi-VN-HoaiMyNeural")
+    ap.add_argument("--rate", default="+8%")
     args = ap.parse_args()
 
     work = Path(args.work_dir)
@@ -124,13 +128,13 @@ async def main() -> None:
         raise ValueError("Script has no sentences")
 
     # Lock ONE consistent voice across the whole video (test Edge TTS on beat 1; if throttled, use macOS Linh for ALL beats!)
-    use_edge = True
-    chosen_engine = f"edge_tts:{args.voice}"
+    use_edge = args.voice != "macos:Linh"
+    chosen_engine = f"edge_tts:{args.voice}" if use_edge else "macos_say:Linh"
     mp3s: list[Path] = []
     for i, sent in enumerate(sentences):
         mp3 = work / f"b{i:02d}.mp3"
         if use_edge:
-            ok = await synth_edge(sent, args.voice, mp3)
+            ok = await synth_edge(sent, args.voice, mp3, rate=args.rate)
             if not ok:
                 # Switch to macOS Linh for ALL beats to guarantee 100% consistent voice!
                 use_edge = False
