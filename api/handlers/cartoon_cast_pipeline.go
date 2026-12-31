@@ -27,6 +27,7 @@ type CartoonCastRequest struct {
 	CharRight   string   `json:"char_right"`
 	Orientation string   `json:"orientation"` // 9:16 | 16:9
 	Theme       string   `json:"theme"`       // sunset | morning | night
+	Props       []string `json:"props"`       // bamboo | starfruit | cottage | lanterns | temple
 	Voice       string   `json:"voice"`
 }
 
@@ -330,6 +331,7 @@ func (h *CartoonCastHandler) run(taskID string, req CartoonCastRequest) {
 		"--char-right", req.CharRight,
 		"--orientation", req.Orientation,
 		"--theme", req.Theme,
+		"--props", strings.Join(req.Props, ","),
 		"--voice", req.Voice,
 	)
 	if out, err := buildCmd.CombinedOutput(); err != nil {

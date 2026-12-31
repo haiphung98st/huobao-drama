@@ -252,6 +252,30 @@
         </el-row>
       </template>
 
+      <!-- Vietnamese Scenery & Props Pack (Method 2: native Canvas2D engine) -->
+      <el-row v-if="mode === 'cartoon_cast'" :gutter="10" style="margin-bottom: 4px">
+        <el-col :span="24">
+          <el-form-item label="VN Scenery & Props (0đ · auto-detected by ✨ Auto-Cast)" style="margin-bottom: 0">
+            <el-select
+              v-model="form.ccs_props"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              clearable
+              size="small"
+              style="width: 100%"
+              placeholder="Select props (or click ✨ Auto-Cast to detect from script)"
+            >
+              <el-option value="starfruit" label="🌳 Cây khế vàng (starfruit)" />
+              <el-option value="bamboo" label="🎋 Lũy tre xanh (bamboo)" />
+              <el-option value="cottage" label="🏠 Nhà tranh cổ (cottage)" />
+              <el-option value="lanterns" label="🏮 Đèn lồng hội (lanterns)" />
+              <el-option value="temple" label="⛩️ Đình / chùa mái cong (temple)" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
       <!-- Common title & channel -->
       <el-row :gutter="12">
         <el-col :span="mode === 'cartoon_cast' || mode === 'blender_25d' || mode === 'cpp_3d' ? 24 : 14">
@@ -1240,6 +1264,7 @@ const form = ref({
   char_left: "clerk",
   char_right: "grandma_modern",
   ccs_theme: "sunset",
+  ccs_props: [] as string[],
   style: "nha_be_tho",
   aspect_ratio: "9:16",
   hook_top: "",
@@ -1291,10 +1316,12 @@ const runAutoDirect = async () => {
     }
     if (res.theme) form.value.ccs_theme = res.theme;
     if (res.voice) form.value.voice = res.voice;
+    if (Array.isArray(res.props)) form.value.ccs_props = res.props;
     if (!form.value.title && res.title_suggestion) form.value.title = res.title_suggestion;
     if (res.formatted_script) form.value.script = res.formatted_script;
     const summaryPairs = chars.map((ch: any) => `${ch.slot}:${ch.name}→${ch.id}`).join(" · ");
-    autoDirectSummary.value = `✨ Auto-Cast (${chars.length}): ${summaryPairs} • Scene: ${res.theme} • Voice: ${res.voice}`;
+    const propText = Array.isArray(res.props) && res.props.length ? ` • Props: ${res.props.join(", ")}` : "";
+    autoDirectSummary.value = `✨ Auto-Cast (${chars.length}): ${summaryPairs} • Scene: ${res.theme}${propText} • Voice: ${res.voice}`;
     ElMessage.success(`Auto-Cast selected ${chars.length} character(s) & ${res.theme} theme!`);
   } catch (err: any) {
     ElMessage.error(err?.message || "Auto-Cast failed");
@@ -1411,6 +1438,7 @@ const startPipeline = async () => {
               char_right: form.value.characters[1] || "",
               orientation: form.value.aspect_ratio,
               theme: form.value.ccs_theme,
+              props: form.value.ccs_props,
               voice: form.value.voice,
             }
           : mode.value === "blender_25d"

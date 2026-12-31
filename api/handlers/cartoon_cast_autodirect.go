@@ -263,10 +263,32 @@ func (h *CartoonCastHandler) AutoDirect(c *gin.Context) {
 	theme := detectStoryTheme(lowerFull)
 	voice := recommendStoryVoice(lowerFull, chars)
 
+	propRules := []struct {
+		id  string
+		kws []string
+	}{
+		{"starfruit", []string{"cây khế", "khế", "vườn cây", "ăn khế", "trả vàng"}},
+		{"bamboo", []string{"lũy tre", "rừng trúc", "tre xanh", "bờ tre", "tre ", "trúc "}},
+		{"cottage", []string{"nhà tranh", "mái tranh", "túp lều", "ngôi nhà", "làng nhỏ", "căn nhà"}},
+		{"lanterns", []string{"đèn lồng", "lồng đèn", "hội an", "phố cổ", "đêm hội", "trung thu"}},
+		{"temple", []string{"ngôi chùa", "chùa ", "đình làng", "cung điện", "đền ", "lầu son", "miếu"}},
+		{"bird", []string{"chim lớn", "chim phượng", "chim đại bàng", "chim vàng", "con chim", "chim bay"}},
+	}
+	props := make([]string, 0, 5)
+	for _, pr := range propRules {
+		for _, kw := range pr.kws {
+			if strings.Contains(lowerFull, kw) {
+				props = append(props, pr.id)
+				break
+			}
+		}
+	}
+
 	response.Success(c, gin.H{
 		"title_suggestion": firstLine,
 		"theme":            theme,
 		"voice":            voice,
+		"props":            props,
 		"characters":       chars,
 		"formatted_script": strings.Join(formattedLines, "\n"),
 		"has_speaker_tags": hasSpeakerTags,

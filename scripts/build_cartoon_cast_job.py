@@ -234,6 +234,8 @@ async def build(args: argparse.Namespace) -> None:
     W, H = (1080, 1920) if vertical else (1920, 1080)
     FPS = 24
     theme = THEMES.get(args.theme, THEMES["sunset"])
+    props_list = [p.strip() for p in (args.props or "").split(",") if p.strip() in {"bamboo", "starfruit", "cottage", "lanterns", "temple", "bird"}]
+    is_vert = (args.orientation != "16:9")
 
     film_json = {
         "w": W,
@@ -336,6 +338,128 @@ SCN.push({{a:0,z:DUR_,draw(t){{
     LG(b,0,g-60,0,g+420,{json.dumps(theme['ground'])}));
   GRASS.row(['m0','m1','m2'],-400,2500,g-34,.72,t);
 
+  // Vietnamese Storytelling Scenery & Props Pack (Method 2: native Canvas2D engine)
+  const PROPS = {json.dumps(props_list)};
+  const drawProp = (name, px, py, s=1) => {{
+    sv();
+    b.translate(px, py);
+    b.scale(s, s);
+    const sway = Math.sin(t * 1.4 + px * 0.01) * 5;
+    if(name === 'bamboo'){{
+      const stalks = [-65, -22, 18, 56, 94];
+      for(let i=0;i<stalks.length;i++){{
+        const bx = stalks[i], h = 390 + (i%3)*75, bend = sway * (0.8 + i*0.18) + (i-2)*16;
+        b.strokeStyle = '#314228'; b.lineWidth = 18; b.lineCap = 'round';
+        b.beginPath(); b.moveTo(bx, 0); b.quadraticCurveTo(bx + bend*0.5, -h*0.5, bx + bend, -h); b.stroke();
+        b.strokeStyle = i%2===0 ? '#688F4E' : '#4E723A'; b.lineWidth = 11;
+        b.beginPath(); b.moveTo(bx, 0); b.quadraticCurveTo(bx + bend*0.5, -h*0.5, bx + bend, -h); b.stroke();
+        // bamboo nodes & leaf tufts
+        for(let n=1;n<=4;n++){{
+          const ny = -h * (n/5), nx = bx + bend*(n/5)*0.85;
+          b.strokeStyle = '#2B3A22'; b.lineWidth = 3;
+          b.beginPath(); b.moveTo(nx-7, ny); b.lineTo(nx+7, ny); b.stroke();
+          if(n >= 3){{
+            b.fillStyle = n===4 ? '#88B462' : '#5E8A45';
+            b.fill(ell(nx + (i%2?26:-26), ny - 8, 34, 10));
+            b.fill(ell(nx + (i%2?12:-12), ny + 8, 26, 8));
+          }}
+        }}
+      }}
+    }} else if(name === 'starfruit'){{
+      // gnarled trunk
+      solid(poly([[-28,0],[-18,-155],[-42,-250],[-14,-258],[8,-170],[54,-245],[70,-230],[22,-140],[34,0]]),
+        LG(b,-30,-200,40,0,[[0,'#6D4B34'],[1,'#472E20']]));
+      // layered warm green canopy
+      const puffs = [[-85,-265,92,72,'#466F35'],[75,-260,88,68,'#4E7A3A'],[0,-325,112,82,'#5E9144'],[-32,-285,78,56,'#73A650'],[48,-295,68,52,'#7EB259']];
+      for(const [cx,cy,rx,ry,col] of puffs){{
+        b.fillStyle = col; b.fill(ell(cx + sway*0.45, cy, rx, ry));
+        b.strokeStyle = '#2E3E22'; b.lineWidth = 4; b.stroke(ell(cx + sway*0.45, cy, rx, ry));
+      }}
+      // glowing golden starfruits
+      const fruits = [[-72,-238],[14,-270],[68,-236],[-18,-212],[42,-310],[-45,-322]];
+      for(const [fx,fy] of fruits){{
+        halo(fx + sway*0.45, fy, 42, '255,214,82', 0.55);
+        b.fillStyle = '#FFD147'; b.fill(ell(fx + sway*0.45, fy, 13, 17));
+        b.strokeStyle = '#7A4F16'; b.lineWidth = 2.5; b.stroke(ell(fx + sway*0.45, fy, 13, 17));
+      }}
+    }} else if(name === 'cottage'){{
+      // earthen walls
+      solid(poly([[-165,0],[-165,-165],[165,-165],[165,0]]), LG(b,0,-165,0,0,[[0,'#DFC7A0'],[1,'#BFA077']]));
+      b.strokeStyle = '#3E2B1E'; b.lineWidth = 5; b.strokeRect(-165,-165,330,165);
+      // wooden door & glowing window
+      solid(poly([[-40,0],[-40,-108],[40,-108],[40,0]]), '#6E472D');
+      b.strokeStyle = '#3B2314'; b.lineWidth = 4; b.strokeRect(-40,-108,80,108);
+      halo(102, -88, 120, '255,204,102', 0.65);
+      b.fillStyle = '#FFE08A'; b.fillRect(74,-114,56,50);
+      b.strokeStyle = '#4A2F1D'; b.lineWidth = 4; b.strokeRect(74,-114,56,50);
+      // curved thatched / tiled roof
+      solid(poly([[-215,-148],[-110,-265],[110,-265],[215,-148],[0,-162]]),
+        LG(b,0,-265,0,-145,[[0,'#9A5B32'],[1,'#6B3A1D']]));
+      b.strokeStyle = '#361D0F'; b.lineWidth = 5;
+      b.beginPath(); b.moveTo(-215,-148); b.lineTo(-110,-265); b.lineTo(110,-265); b.lineTo(215,-148); b.closePath(); b.stroke();
+    }} else if(name === 'temple'){{
+      // stone platform steps
+      solid(poly([[-210,0],[-195,-32],[195,-32],[210,0]]), '#9F978D');
+      // red pillars & warm hall
+      solid(poly([[-160,-32],[-160,-188],[160,-188],[160,-32]]), '#6B2B25');
+      for(const px2 of [-130,-52,52,130]){{
+        b.fillStyle = '#B8332A'; b.fillRect(px2-10,-195,20,163);
+        b.strokeStyle = '#3C1612'; b.lineWidth = 3; b.strokeRect(px2-10,-195,20,163);
+      }}
+      halo(0, -108, 170, '255,180,82', 0.58);
+      // lower curved pagoda roof
+      solid(poly([[-240,-172],[-155,-248],[155,-248],[240,-172],[165,-185],[-165,-185]]),
+        LG(b,0,-248,0,-172,[[0,'#8B3F2B'],[1,'#5A261A']]));
+      // upper curved pagoda tier
+      solid(poly([[-170,-245],[-90,-312],[90,-312],[170,-245]]),
+        LG(b,0,-312,0,-245,[[0,'#A64E35'],[1,'#692B1C']]));
+      b.strokeStyle = '#F2C14E'; b.lineWidth = 5;
+      b.beginPath(); b.moveTo(-240,-172); b.quadraticCurveTo(0,-198,240,-172); b.stroke();
+      b.beginPath(); b.moveTo(-90,-312); b.lineTo(90,-312); b.stroke();
+    }} else if(name === 'lanterns'){{
+      b.strokeStyle = '#4A2F1D'; b.lineWidth = 4;
+      b.beginPath(); b.moveTo(-420,-340); b.quadraticCurveTo(0,-275,420,-340); b.stroke();
+      const lxs = [-310,-155,0,155,310];
+      for(let i=0;i<lxs.length;i++){{
+        const lx = lxs[i], ly = -302 + (2 - Math.abs(i-2))*14;
+        const sw2 = Math.sin(t*2.1 + i*1.2) * 7;
+        halo(lx + sw2, ly + 44, 108, i%2===0 ? '255,95,70' : '255,214,82', 0.56);
+        b.strokeStyle = '#4A2F1D'; b.lineWidth = 3;
+        b.beginPath(); b.moveTo(lx, ly-20); b.lineTo(lx+sw2, ly+18); b.stroke();
+        b.fillStyle = i%2===0 ? '#D93E30' : '#F4B93B';
+        b.fill(ell(lx+sw2, ly+44, 24, 30));
+        b.strokeStyle = '#3B1F16'; b.lineWidth = 3; b.stroke(ell(lx+sw2, ly+44, 24, 30));
+        b.fillStyle = '#F7C948'; b.fillRect(lx+sw2-10, ly+12, 20, 6); b.fillRect(lx+sw2-10, ly+72, 20, 6);
+      }}
+    }} else if(name === 'bird'){{
+      const fx = Math.sin(t * 0.65) * 260;
+      const fy = -340 + Math.sin(t * 2.2) * 28;
+      const flap = Math.sin(t * 8.5) * 42;
+      sv();
+      b.translate(fx, fy);
+      halo(0, 0, 140, '255,212,92', 0.55);
+      // wings
+      b.fillStyle = '#E6A23C'; b.strokeStyle = '#4A2C16'; b.lineWidth = 4;
+      b.beginPath(); b.moveTo(-10, -4); b.quadraticCurveTo(-80, -55 + flap, -135, -18 + flap*1.2); b.quadraticCurveTo(-72, 16 + flap*0.4, -8, 10); b.closePath(); b.fill(); b.stroke();
+      b.beginPath(); b.moveTo(10, -4); b.quadraticCurveTo(80, -55 + flap, 135, -18 + flap*1.2); b.quadraticCurveTo(72, 16 + flap*0.4, 8, 10); b.closePath(); b.fill(); b.stroke();
+      // body & tail
+      b.fillStyle = '#F7C948'; b.fill(ell(0, 4, 34, 22)); b.stroke(ell(0, 4, 34, 22));
+      b.fillStyle = '#D97724'; b.fill(poly([[28, 0], [56, -8], [46, 10]]));
+      b.fillStyle = '#3B1F16'; b.fill(ell(18, -2, 4, 4));
+      rs();
+    }}
+    rs();
+  }};
+  if(PROPS.includes('temple')) drawProp('temple', {W * 0.50:.0f}, g - 28, {1.05 if not is_vert else 0.92});
+  if(PROPS.includes('cottage')) drawProp('cottage', {W * 0.24:.0f}, g - 22, {1.0 if not is_vert else 0.84});
+  if(PROPS.includes('starfruit')) drawProp('starfruit', {W * 0.78:.0f}, g - 16, {1.12 if not is_vert else 0.95});
+  if(PROPS.includes('bamboo')){{
+    drawProp('bamboo', {W * 0.08:.0f}, g - 10, {1.05 if not is_vert else 0.92});
+    drawProp('bamboo', {W * 0.93:.0f}, g - 10, {0.98 if not is_vert else 0.88});
+  }}
+  if(PROPS.includes('lanterns')) drawProp('lanterns', {W * 0.50:.0f}, g - 45, {1.25 if not is_vert else 1.05});
+  if(PROPS.includes('bird')) drawProp('bird', {W * 0.55:.0f}, g - 140, {1.05 if not is_vert else 0.88});
+
   const lip = (Math.sin(t*18) > 0.15) ? 'talk' : 'smile';
   // Draw non-speaking characters first so active speaker sits crisply in front
   const order = SLOTS.map((s, idx) => ({{s, idx}})).sort((a, b_) => (a.idx === B.slot ? 1 : 0) - (b_.idx === B.slot ? 1 : 0));
@@ -425,6 +549,7 @@ def main() -> None:
     ap.add_argument("--char-right", default="grandma_modern")
     ap.add_argument("--orientation", default="9:16")
     ap.add_argument("--theme", default="sunset")
+    ap.add_argument("--props", default="")
     ap.add_argument("--voice", default="vi-VN-HoaiMyNeural")
     args = ap.parse_args()
     asyncio.run(build(args))
