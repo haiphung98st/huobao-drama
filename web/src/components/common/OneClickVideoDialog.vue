@@ -360,23 +360,36 @@
         </el-col>
       </el-row>
 
-      <!-- Free Vietnamese Voice & Speed selector (Remotion) -->
-      <el-row v-if="mode === 'remotion_vector'" :gutter="12" style="margin-bottom: 4px">
-        <el-col :span="14">
+      <!-- Free Vietnamese Voice + instant preview (ALL 5 modes) -->
+      <el-row :gutter="10" align="bottom" style="margin-bottom: 4px">
+        <el-col :span="mode === 'remotion_vector' ? 12 : 17">
           <el-form-item label="Voice (Free 0đ)" style="margin-bottom: 0">
-            <el-select v-model="form.voice" size="small" style="width: 100%">
-              <el-option value="vi-VN-HoaiMyNeural" label="Hoài My — Nữ (Edge Neural · ấm, tự nhiên)" />
-              <el-option value="vi-VN-NamMinhNeural" label="Nam Minh — Nam (Edge Neural · rõ, thân thiện)" />
-              <el-option value="macos:Linh" label="Linh — Offline macOS (siêu nhanh, dự phòng)" />
+            <el-select v-model="form.voice" size="small" style="width: 100%" @change="playVoicePreview">
+              <el-option
+                v-for="v in VOICE_OPTIONS"
+                :key="v.value"
+                :value="v.value"
+                :label="v.label"
+              />
             </el-select>
           </el-form-item>
         </el-col>
-        <el-col :span="10">
+        <el-col :span="mode === 'remotion_vector' ? 4 : 7" style="padding-bottom: 1px">
+          <el-button
+            size="small"
+            style="width: 100%"
+            :type="previewPlaying ? 'warning' : 'default'"
+            @click="toggleVoicePreview"
+          >
+            {{ previewPlaying ? '⏹ Stop' : '▶ Nghe thử' }}
+          </el-button>
+        </el-col>
+        <el-col v-if="mode === 'remotion_vector'" :span="8">
           <el-form-item label="Speech Speed" style="margin-bottom: 0">
             <el-select v-model="form.voice_rate" size="small" style="width: 100%">
               <el-option value="+0%" label="Bình thường (+0%)" />
               <el-option value="+8%" label="TikTok chuẩn (+8%)" />
-              <el-option value="+14%" label="Nhanh, năng động (+14%)" />
+              <el-option value="+14%" label="Nhanh (+14%)" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -409,6 +422,18 @@
             }}
           </span>
           <el-button
+            v-if="mode === 'cartoon_cast'"
+            size="small"
+            text
+            type="success"
+            class="sample-btn"
+            :loading="autoDirectLoading"
+            :disabled="!form.script.trim() || form.script.trim().length < 6"
+            @click="runAutoDirect"
+          >
+            ✨ Auto-Cast
+          </el-button>
+          <el-button
             v-if="mode === 'remotion_vector' || mode === 'cartoon_cast' || mode === 'blender_25d' || mode === 'cpp_3d'"
             size="small"
             text
@@ -435,7 +460,7 @@
         ✓ Vector / Sprite • {{ form.visual_style === 'storybook' ? 'Storybook Pastel (15 PNG Cutouts + Blink + Lip-sync)' : form.visual_style === 'explainer_graphic' ? 'Explainer 2D (Tilted Pills + CC0 SFX)' : form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
       </div>
       <div v-else-if="mode === 'cartoon_cast'" class="vector-note">
-        ✓ Cartoon Cast Studio (CCS-FREE-1) • {{ ccsStatus?.cast_count || 167 }} chars • {{ ccsStatus?.sfx_types || 131 }} CC0 SFX • Painted 2D + Joint Gate • Free
+        {{ autoDirectSummary || `✓ Cartoon Cast Studio (CCS-FREE-1) • ${ccsStatus?.cast_count || 167} chars • ${ccsStatus?.sfx_types || 131} CC0 SFX • Painted 2D + Joint Gate • Free` }}
       </div>
       <div v-else-if="mode === 'cpp_3d'" class="vector-note">
         ✓ MIT C++ 3D Styles • #{{ form.cpp_style_id }} {{ selectedCppStyleName }} • Pure CPU C++20 (Apple clang++) • {{ form.cpp_duration }}s • 0 đ
@@ -1150,6 +1175,52 @@ const PRESET_META: Record<
   },
 };
 
+const VOICE_OPTIONS = [
+  { value: "vi-VN-HoaiMyNeural", label: "Hoài My — Nữ (Edge Neural · ấm)", preview: "/voice_previews/edge_hoaimy.mp3" },
+  { value: "vi-VN-NamMinhNeural", label: "Nam Minh — Nam (Edge Neural · rõ)", preview: "/voice_previews/edge_namminh.mp3" },
+  { value: "omnivoice:mom_warm", label: "OmniVoice — Nữ trẻ trung tính (Local M1)", preview: "/voice_previews/ov_mom_warm.wav" },
+  { value: "omnivoice:girl_high", label: "OmniVoice — Nữ trẻ cao, tươi (Local M1)", preview: "/voice_previews/ov_girl_high.wav" },
+  { value: "omnivoice:mom_low", label: "OmniVoice — Mẹ trầm ấm (Local M1)", preview: "/voice_previews/ov_mom_low.wav" },
+  { value: "omnivoice:male_dad", label: "OmniVoice — Nam rõ ràng (Local M1)", preview: "/voice_previews/ov_male_dad.wav" },
+  { value: "macos:Linh", label: "Linh — Offline macOS (siêu nhanh)", preview: "/voice_previews/macos_linh.mp3" },
+];
+
+const previewPlaying = ref(false);
+let previewAudio: HTMLAudioElement | null = null;
+
+const stopVoicePreview = () => {
+  if (previewAudio) {
+    previewAudio.pause();
+    previewAudio.currentTime = 0;
+  }
+  previewPlaying.value = false;
+};
+
+const playVoicePreview = () => {
+  stopVoicePreview();
+  const opt = VOICE_OPTIONS.find((v) => v.value === form.value.voice);
+  if (!opt?.preview) return;
+  previewAudio = new Audio(opt.preview);
+  previewAudio.onended = () => {
+    previewPlaying.value = false;
+  };
+  previewAudio.onerror = () => {
+    previewPlaying.value = false;
+  };
+  previewPlaying.value = true;
+  previewAudio.play().catch(() => {
+    previewPlaying.value = false;
+  });
+};
+
+const toggleVoicePreview = () => {
+  if (previewPlaying.value) {
+    stopVoicePreview();
+  } else {
+    playVoicePreview();
+  }
+};
+
 const form = ref({
   title: "",
   channel_name: "Thỏ's Little World",
@@ -1198,6 +1269,39 @@ const canStart = computed(() => {
   if (mode.value === "cpp_3d") return form.value.cpp_style_id >= 1 && form.value.cpp_style_id <= 630;
   return form.value.script.trim().length >= 10;
 });
+
+const autoDirectLoading = ref(false);
+const autoDirectSummary = ref("");
+
+const runAutoDirect = async () => {
+  if (!form.value.script || form.value.script.trim().length < 6) {
+    ElMessage.warning("Paste a story or dialogue script first.");
+    return;
+  }
+  autoDirectLoading.value = true;
+  try {
+    const res: any = await request.post("/pipeline/cartoon-cast/auto-direct", {
+      script: form.value.script,
+    });
+    const chars = Array.isArray(res.characters) ? res.characters : [];
+    if (chars.length > 0) {
+      form.value.characters = chars.map((ch: any) => ch.id);
+      form.value.char_left = form.value.characters[0] || "clerk";
+      form.value.char_right = form.value.characters[1] || "";
+    }
+    if (res.theme) form.value.ccs_theme = res.theme;
+    if (res.voice) form.value.voice = res.voice;
+    if (!form.value.title && res.title_suggestion) form.value.title = res.title_suggestion;
+    if (res.formatted_script) form.value.script = res.formatted_script;
+    const summaryPairs = chars.map((ch: any) => `${ch.slot}:${ch.name}→${ch.id}`).join(" · ");
+    autoDirectSummary.value = `✨ Auto-Cast (${chars.length}): ${summaryPairs} • Scene: ${res.theme} • Voice: ${res.voice}`;
+    ElMessage.success(`Auto-Cast selected ${chars.length} character(s) & ${res.theme} theme!`);
+  } catch (err: any) {
+    ElMessage.error(err?.message || "Auto-Cast failed");
+  } finally {
+    autoDirectLoading.value = false;
+  }
+};
 
 const loadSample = () => {
   if (mode.value === "cpp_3d") {
@@ -1307,6 +1411,7 @@ const startPipeline = async () => {
               char_right: form.value.characters[1] || "",
               orientation: form.value.aspect_ratio,
               theme: form.value.ccs_theme,
+              voice: form.value.voice,
             }
           : mode.value === "blender_25d"
           ? {
@@ -1314,6 +1419,7 @@ const startPipeline = async () => {
               script: form.value.script,
               render_mode: form.value.blender_mode,
               resolution: form.value.blender_res,
+              voice: form.value.voice,
               render_stills: form.value.blender_mode !== "full",
             }
           : mode.value === "cpp_3d"
@@ -1322,6 +1428,7 @@ const startPipeline = async () => {
               style_id: form.value.cpp_style_id,
               duration_sec: form.value.cpp_duration,
               orientation: form.value.aspect_ratio,
+              voice: form.value.voice,
               script: form.value.script,
             }
           : {
@@ -1329,6 +1436,7 @@ const startPipeline = async () => {
             script: form.value.script,
             style: form.value.style,
             aspect_ratio: form.value.aspect_ratio,
+            voice: form.value.voice,
             hook_top: form.value.hook_top,
             hook_main: form.value.hook_main,
             image_model: form.value.image_model || undefined,

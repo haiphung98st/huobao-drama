@@ -60,6 +60,18 @@ def probe_duration(path: Path) -> float:
 
 
 async def synth_line(text: str, voice: str, out_mp3: Path) -> str:
+    if voice.startswith("omnivoice:"):
+        import sys as _sys
+        _sys.path.insert(0, "/Users/macbook/FilmMaker/huobao-drama/scripts")
+        from omnivoice_synth import synth_omnivoice
+        return synth_omnivoice(text, voice, out_mp3)
+    if voice == "macos:Linh":
+        aiff = out_mp3.with_suffix(".aiff")
+        spoken = text.replace(":", ",").replace("—", ",").replace(";", ",").strip()
+        subprocess.check_call(["say", "-v", "Linh", "-r", "190", "-o", str(aiff), spoken])
+        subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", str(aiff), "-codec:a", "libmp3lame", "-q:a", "2", str(out_mp3)])
+        aiff.unlink(missing_ok=True)
+        return "macos_say:Linh"
     import edge_tts
 
     spoken = text.replace(":", ",").replace("—", ",").replace(";", ",").strip()

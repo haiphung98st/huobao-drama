@@ -128,23 +128,35 @@ async def main() -> None:
         raise ValueError("Script has no sentences")
 
     # Lock ONE consistent voice across the whole video (test Edge TTS on beat 1; if throttled, use macOS Linh for ALL beats!)
-    use_edge = args.voice != "macos:Linh"
-    chosen_engine = f"edge_tts:{args.voice}" if use_edge else "macos_say:Linh"
-    mp3s: list[Path] = []
-    for i, sent in enumerate(sentences):
-        mp3 = work / f"b{i:02d}.mp3"
-        if use_edge:
-            ok = await synth_edge(sent, args.voice, mp3, rate=args.rate)
-            if not ok:
-                # Switch to macOS Linh for ALL beats to guarantee 100% consistent voice!
-                use_edge = False
-                chosen_engine = "macos_say:Linh"
-                for j in range(i):
-                    synth_linh(sentences[j], work / f"b{j:02d}.mp3")
+    if args.voice.startswith("omnivoice:"):
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from omnivoice_synth import synth_omnivoice
+        chosen_engine = args.voice
+        mp3s = []
+        for i, sent in enumerate(sentences):
+            mp3 = work / f"b{i:02d}.mp3"
+            synth_omnivoice(sent, args.voice, mp3)
+            mp3s.append(mp3)
+        use_edge = False
+    else:
+        use_edge = args.voice != "macos:Linh"
+        chosen_engine = f"edge_tts:{args.voice}" if use_edge else "macos_say:Linh"
+        mp3s = []
+        for i, sent in enumerate(sentences):
+            mp3 = work / f"b{i:02d}.mp3"
+            if use_edge:
+                ok = await synth_edge(sent, args.voice, mp3, rate=args.rate)
+                if not ok:
+                    # Switch to macOS Linh for ALL beats to guarantee 100% consistent voice!
+                    use_edge = False
+                    chosen_engine = "macos_say:Linh"
+                    for j in range(i):
+                        synth_linh(sentences[j], work / f"b{j:02d}.mp3")
+                    synth_linh(sent, mp3)
+            else:
                 synth_linh(sent, mp3)
-        else:
-            synth_linh(sent, mp3)
-        mp3s.append(mp3)
+            mp3s.append(mp3)
 
     fps = 30
     wavs: list[Path] = []

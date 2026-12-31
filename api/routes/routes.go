@@ -242,6 +242,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 			pipeline.GET("/cartoon-cast/cast", cartoonCastHandler.ListCast)
 			pipeline.GET("/cartoon-cast/preview/:id", cartoonCastHandler.PreviewChar)
 			pipeline.GET("/cartoon-cast/contact-sheet", cartoonCastHandler.ContactSheet)
+			pipeline.POST("/cartoon-cast/auto-direct", cartoonCastHandler.AutoDirect)
 			pipeline.POST("/cartoon-cast", cartoonCastHandler.Start)
 			pipeline.GET("/cpp3d/status", cpp3DHandler.Status)
 			pipeline.GET("/cpp3d/styles", cpp3DHandler.ListStyles)
@@ -260,6 +261,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	// 服务前端构建产物
 	r.Static("/assets", "./web/dist/assets")
 	r.Static("/previews", "./web/dist/previews")
+	r.Static("/voice_previews", "./web/dist/voice_previews")
 	r.StaticFile("/favicon.ico", "./web/dist/favicon.ico")
 
 	// NoRoute处理：对于所有未匹配的路由
