@@ -48,15 +48,7 @@ func NewBlender25DHandler(db *gorm.DB, log *logger.Logger, storageDir string) *B
 	if ccsDir == "" {
 		ccsDir = filepath.Clean(filepath.Join(cwd, "..", "cartoon-cast-studio"))
 	}
-	pyBin := os.Getenv("EDGE_TTS_PYTHON")
-	if pyBin == "" {
-		candidate := filepath.Join(cwd, ".venv-tts", "bin", "python")
-		if _, err := os.Stat(candidate); err == nil {
-			pyBin = candidate
-		} else {
-			pyBin = "python3"
-		}
-	}
+	pyBin := findVenvPython(cwd)
 	return &Blender25DHandler{
 		db:          db,
 		log:         log,
@@ -77,6 +69,11 @@ func findBlenderBinary() string {
 	candidates := []string{
 		"/Applications/Blender.app/Contents/MacOS/Blender",
 		"/opt/homebrew/bin/blender",
+		`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`,
+		`C:\Program Files\Blender Foundation\Blender 4.3\blender.exe`,
+		`C:\Program Files\Blender Foundation\Blender 4.2\blender.exe`,
+		`C:\Program Files\Blender Foundation\Blender 4.1\blender.exe`,
+		`C:\Program Files\Blender Foundation\Blender 4.0\blender.exe`,
 	}
 	for _, c := range candidates {
 		if _, err := os.Stat(c); err == nil {

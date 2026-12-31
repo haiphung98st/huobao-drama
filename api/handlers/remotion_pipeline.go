@@ -70,15 +70,7 @@ func NewRemotionPipelineHandler(db *gorm.DB, log *logger.Logger, storageDir stri
 	if remotionDir == "" {
 		remotionDir = filepath.Clean(filepath.Join(cwd, "..", "nha-be-tho-motion"))
 	}
-	pythonBin := os.Getenv("EDGE_TTS_PYTHON")
-	if pythonBin == "" {
-		candidate := filepath.Join(cwd, ".venv-tts", "bin", "python")
-		if _, err := os.Stat(candidate); err == nil {
-			pythonBin = candidate
-		} else {
-			pythonBin = "python3"
-		}
-	}
+	pythonBin := findVenvPython(cwd)
 	return &RemotionPipelineHandler{
 		db:          db,
 		log:         log,

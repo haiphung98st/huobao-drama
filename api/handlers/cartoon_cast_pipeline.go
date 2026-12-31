@@ -177,15 +177,7 @@ func NewCartoonCastHandler(db *gorm.DB, log *logger.Logger, storageDir string) *
 	if ccsDir == "" {
 		ccsDir = filepath.Clean(filepath.Join(cwd, "..", "cartoon-cast-studio"))
 	}
-	pyBin := os.Getenv("EDGE_TTS_PYTHON")
-	if pyBin == "" {
-		candidate := filepath.Join(cwd, ".venv-tts", "bin", "python")
-		if _, err := os.Stat(candidate); err == nil {
-			pyBin = candidate
-		} else {
-			pyBin = "python3"
-		}
-	}
+	pyBin := findVenvPython(cwd)
 	return &CartoonCastHandler{
 		db:          db,
 		log:         log,

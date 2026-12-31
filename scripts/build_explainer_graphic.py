@@ -112,7 +112,8 @@ async def main() -> None:
     work.mkdir(parents=True, exist_ok=True)
     public_dir = Path(args.public_dir)
     public_dir.mkdir(parents=True, exist_ok=True)
-    sfx_root = Path(args.ccs_dir) / "sfx" if args.ccs_dir else Path("/Users/macbook/FilmMaker/cartoon-cast-studio/sfx")
+    default_ccs_sfx = Path(__file__).resolve().parent.parent.parent / "cartoon-cast-studio" / "sfx"
+    sfx_root = Path(args.ccs_dir) / "sfx" if args.ccs_dir else default_ccs_sfx
 
     raw_lines = [ln.strip() for ln in re.split(r"[\n]+", args.script.strip()) if ln.strip()]
     sentences: list[str] = []

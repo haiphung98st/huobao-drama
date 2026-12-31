@@ -9,8 +9,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-OV_ROOT = Path(os.environ.get("OMNIVOICE_DIR", "/Users/macbook/FilmMaker/omnivoice-local"))
-OV_BIN = OV_ROOT / "omnivoice.cpp" / "build" / "omnivoice-tts"
+OV_ROOT = Path(os.environ.get("OMNIVOICE_DIR", str(Path(__file__).resolve().parent.parent.parent / "omnivoice-local")))
+OV_BIN_NAME = "omnivoice-tts.exe" if os.name == "nt" else "omnivoice-tts"
+OV_BIN = OV_ROOT / "omnivoice.cpp" / "build" / OV_BIN_NAME
 OV_MODEL = OV_ROOT / "models" / "omnivoice-base-Q4_K_M.gguf"
 OV_CODEC = OV_ROOT / "models" / "omnivoice-tokenizer-Q4_K_M.gguf"
 

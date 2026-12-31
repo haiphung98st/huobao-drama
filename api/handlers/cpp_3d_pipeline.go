@@ -51,15 +51,7 @@ func NewCpp3DHandler(db *gorm.DB, log *logger.Logger, storageDir string) *Cpp3DH
 	if ccsDir == "" {
 		ccsDir = filepath.Clean(filepath.Join(cwd, "..", "cartoon-cast-studio"))
 	}
-	pyBin := os.Getenv("EDGE_TTS_PYTHON")
-	if pyBin == "" {
-		candidate := filepath.Join(cwd, ".venv-tts", "bin", "python")
-		if _, err := os.Stat(candidate); err == nil {
-			pyBin = candidate
-		} else {
-			pyBin = "python3"
-		}
-	}
+	pyBin := findVenvPython(cwd)
 	return &Cpp3DHandler{
 		db:          db,
 		log:         log,
@@ -78,7 +70,7 @@ func NewCpp3DHandler(db *gorm.DB, log *logger.Logger, storageDir string) *Cpp3DH
 // GET /api/v1/pipeline/cpp3d/status
 func (h *Cpp3DHandler) Status(c *gin.Context) {
 	_, errDB := os.Stat(filepath.Join(h.cppDir, "library", "index.sqlite"))
-	_, errClang := exec.LookPath("clang++")
+	_, errClang := findCppCompiler()
 	_, errFF := exec.LookPath("ffmpeg")
 	count := 0
 	if entries, err := os.ReadDir(filepath.Join(h.cppDir, "library", "recipes")); err == nil {
