@@ -243,6 +243,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 			pipeline.GET("/cartoon-cast/preview/:id", cartoonCastHandler.PreviewChar)
 			pipeline.GET("/cartoon-cast/contact-sheet", cartoonCastHandler.ContactSheet)
 			pipeline.POST("/cartoon-cast/auto-direct", cartoonCastHandler.AutoDirect)
+			pipeline.POST("/cartoon-cast/multi-cut", cartoonCastHandler.StartMultiCut)
 			pipeline.POST("/cartoon-cast", cartoonCastHandler.Start)
 			pipeline.GET("/cpp3d/status", cpp3DHandler.Status)
 			pipeline.GET("/cpp3d/styles", cpp3DHandler.ListStyles)

@@ -507,6 +507,16 @@
           <span v-for="p in autoDirectContracts.props" :key="p.code" class="contract-chip prop-chip">
             <b>{{ p.code }}</b> {{ p.name }}
           </span>
+          <el-button
+            size="small"
+            type="success"
+            style="margin-left: auto"
+            :loading="running"
+            :disabled="running"
+            @click="renderAllAutoCuts"
+          >
+            🎬 Render All Cuts ({{ autoDirectCuts.length }})
+          </el-button>
         </div>
         <div class="cut-table-wrap">
           <table class="cut-table">
@@ -1360,6 +1370,59 @@ const applyAutoCut = (cut: any) => {
   if (Array.isArray(cut.props)) form.value.ccs_props = [...cut.props];
   if (cut.dialogue) form.value.script = cut.dialogue;
   ElMessage.success(`Loaded Cut #${cut.cut_number} (${cut.time_range}) into editor`);
+};
+
+const renderAllAutoCuts = async () => {
+  if (!autoDirectCuts.value.length) return;
+  running.value = true;
+  progress.value = 3;
+  stageMessage.value = `Starting ${autoDirectCuts.value.length}-cut Cartoon Cast render...`;
+  result.value = null;
+  try {
+    const startRes: any = await request.post("/pipeline/cartoon-cast/multi-cut", {
+      title: form.value.title || "Cartoon Cast Multi-Cut Movie",
+      orientation: form.value.aspect_ratio,
+      voice: form.value.voice,
+      cuts: autoDirectCuts.value.map((cut: any) => ({
+        cut_number: cut.cut_number,
+        title: `${form.value.title || "Story"} - Cut ${cut.cut_number}`,
+        theme: cut.theme,
+        characters: cut.characters,
+        props: cut.props || [],
+        dialogue: cut.dialogue,
+      })),
+    });
+    const taskId = startRes.task_id;
+    pollTimer = window.setInterval(async () => {
+      try {
+        const task: any = await request.get(`/tasks/${taskId}`);
+        progress.value = task.progress || progress.value;
+        if (task.message) stageMessage.value = task.message;
+        if (task.status === "completed") {
+          stopPolling();
+          running.value = false;
+          const parsed =
+            typeof task.result === "string" ? JSON.parse(task.result) : task.result;
+          cameFromHistory.value = false;
+          result.value = parsed;
+          fetchHistory();
+          emit("completed");
+          ElMessage.success(`Multi-cut movie rendered (${parsed.cut_count || autoDirectCuts.value.length} cuts)!`);
+        } else if (task.status === "failed") {
+          stopPolling();
+          running.value = false;
+          ElMessage.error(task.error || "Multi-cut render failed");
+        }
+      } catch (e: any) {
+        stopPolling();
+        running.value = false;
+        ElMessage.error(e?.message || "Failed to poll multi-cut task");
+      }
+    }, 2500);
+  } catch (err: any) {
+    running.value = false;
+    ElMessage.error(err?.message || "Failed to start multi-cut render");
+  }
 };
 
 const runAutoDirect = async () => {
