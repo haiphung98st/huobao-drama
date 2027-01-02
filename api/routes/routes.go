@@ -59,6 +59,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	blender25DHandler := handlers2.NewBlender25DHandler(db, log, cfg.Storage.LocalPath)
 	cartoonCastHandler := handlers2.NewCartoonCastHandler(db, log, cfg.Storage.LocalPath)
 	cpp3DHandler := handlers2.NewCpp3DHandler(db, log, cfg.Storage.LocalPath)
+	videoCloneHandler := handlers2.NewVideoCloneHandler(log, cfg.Storage.LocalPath)
 	settingsHandler := handlers2.NewSettingsHandler(cfg, log)
 	propHandler := handlers2.NewPropHandler(db, cfg, log, aiService, imageGenService)
 
@@ -244,6 +245,7 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 			pipeline.GET("/cartoon-cast/contact-sheet", cartoonCastHandler.ContactSheet)
 			pipeline.POST("/cartoon-cast/auto-direct", cartoonCastHandler.AutoDirect)
 			pipeline.POST("/cartoon-cast/multi-cut", cartoonCastHandler.StartMultiCut)
+			pipeline.POST("/clone-video/analyze", videoCloneHandler.Analyze)
 			pipeline.POST("/cartoon-cast", cartoonCastHandler.Start)
 			pipeline.GET("/cpp3d/status", cpp3DHandler.Status)
 			pipeline.GET("/cpp3d/styles", cpp3DHandler.ListStyles)

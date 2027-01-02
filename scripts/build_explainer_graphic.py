@@ -128,7 +128,18 @@ async def main() -> None:
         raise ValueError("Script has no sentences")
 
     # Lock ONE consistent voice across the whole video (test Edge TTS on beat 1; if throttled, use macOS Linh for ALL beats!)
-    if args.voice.startswith("omnivoice:"):
+    if args.voice.startswith("vieneu:"):
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from vieneu_synth import synth_vieneu
+        chosen_engine = args.voice
+        mp3s = []
+        for i, sent in enumerate(sentences):
+            mp3 = work / f"b{i:02d}.mp3"
+            synth_vieneu(sent, args.voice, mp3)
+            mp3s.append(mp3)
+        use_edge = False
+    elif args.voice.startswith("omnivoice:"):
         import sys as _sys
         _sys.path.insert(0, str(Path(__file__).resolve().parent))
         from omnivoice_synth import synth_omnivoice

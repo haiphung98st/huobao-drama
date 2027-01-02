@@ -178,6 +178,8 @@ func (h *CartoonCastHandler) runMultiCut(taskID string, req CartoonCastMultiCutR
 			h.log.Errorw("Multi-cut mix failed", "cut", i+1, "output", string(out), "error", err)
 			mixPath = filepath.Join(cutDir, "voice.wav")
 		}
+		// Step 3b: Broadcast audio mastering (-9 dB ducking + -14 LUFS loudnorm) via audio_fx (MIT)
+		mixPath = h.masterAudioFX(mixPath, filepath.Join(cutDir, "master.wav"), cut.Theme)
 
 		// Step 4: Render cut MP4 (--jobs=1 safe for 8 GB RAM)
 		_ = h.taskService.UpdateTaskStatus(taskID, "processing", basePct+spanPct/2, label+": rendering animation...")

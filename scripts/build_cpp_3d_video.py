@@ -31,6 +31,11 @@ def find_ambient(ccs_dir: Path) -> Path | None:
 
 
 async def synth_vo(text: str, voice: str, out_mp3: Path) -> str:
+    if voice.startswith("vieneu:"):
+        import sys as _sys
+        _sys.path.insert(0, "/Users/macbook/FilmMaker/huobao-drama/scripts")
+        from vieneu_synth import synth_vieneu
+        return synth_vieneu(text, voice, out_mp3)
     if voice.startswith("omnivoice:"):
         import sys as _sys
         _sys.path.insert(0, "/Users/macbook/FilmMaker/huobao-drama/scripts")

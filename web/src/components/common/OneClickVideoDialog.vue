@@ -373,14 +373,17 @@
               <el-radio-button value="storybook">Storybook</el-radio-button>
               <el-radio-button value="comic_doodle">Comic Doodle</el-radio-button>
               <el-radio-button value="explainer_graphic">Explainer 2D</el-radio-button>
+              <el-radio-button value="vn_comic_2d">VN Comic 2D</el-radio-button>
+              <el-radio-button value="science_explainer">Science 2D</el-radio-button>
+              <el-radio-button value="maternity_2d">Mẹ Bầu 2D</el-radio-button>
             </el-radio-group>
           </el-form-item>
         </el-col>
         <el-col :span="4" style="padding-top: 18px">
-          <el-checkbox v-model="form.camera_25d" :disabled="form.visual_style === 'explainer_graphic'">2.5D Cam</el-checkbox>
+          <el-checkbox v-model="form.camera_25d" :disabled="form.visual_style === 'explainer_graphic' || form.visual_style === 'vn_comic_2d' || form.visual_style === 'science_explainer' || form.visual_style === 'maternity_2d'">2.5D Cam</el-checkbox>
         </el-col>
         <el-col :span="4" style="padding-top: 18px">
-          <el-checkbox v-model="form.word_pop_caption" :disabled="form.visual_style === 'explainer_graphic'">Word-Pop</el-checkbox>
+          <el-checkbox v-model="form.word_pop_caption" :disabled="form.visual_style === 'explainer_graphic' || form.visual_style === 'vn_comic_2d' || form.visual_style === 'science_explainer' || form.visual_style === 'maternity_2d'">Word-Pop</el-checkbox>
         </el-col>
       </el-row>
 
@@ -446,6 +449,24 @@
             }}
           </span>
           <el-button
+            v-if="mode === 'remotion_vector'"
+            size="small"
+            text
+            type="warning"
+            class="sample-btn"
+            :loading="cloneAnalyzing"
+            @click="triggerCloneUpload"
+          >
+            📹 Clone Video (Vector)
+          </el-button>
+          <input
+            ref="cloneFileInput"
+            type="file"
+            accept="video/mp4,video/quicktime,video/webm,.mkv"
+            style="display: none"
+            @change="handleCloneFileSelected"
+          />
+          <el-button
             v-if="mode === 'cartoon_cast'"
             size="small"
             text
@@ -481,7 +502,25 @@
       </el-form-item>
 
       <div v-if="mode === 'remotion_vector'" class="vector-note">
-        ✓ Vector / Sprite • {{ form.visual_style === 'storybook' ? 'Storybook Pastel (15 PNG Cutouts + Blink + Lip-sync)' : form.visual_style === 'explainer_graphic' ? 'Explainer 2D (Tilted Pills + CC0 SFX)' : form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
+        ✓ Vector / Sprite • {{ form.visual_style === 'storybook' ? 'Storybook Pastel (15 PNG Cutouts + Blink + Lip-sync)' : form.visual_style === 'maternity_2d' ? 'Mẹ Bầu 2D (5 Soft-Cel Poses + -14 LUFS)' : form.visual_style === 'science_explainer' ? 'Science 2D (Articulated Lab Host + Atom/Prism + -14 LUFS)' : form.visual_style === 'vn_comic_2d' ? 'VN Comic 2D (Chợ Nổi · Tạp Hoá · Hẻm Sài Gòn · CC0 SFX · -14 LUFS)' : form.visual_style === 'explainer_graphic' ? 'Explainer 2D (Tilted Pills + CC0 SFX)' : form.visual_style === 'comic_doodle' ? 'Comic Doodle 8fps' : 'Cute Pastel v4' }} • 0 đ • 1080×1920 30fps
+        <span v-if="cloneRefSummary" style="margin-left: 8px; color: #0284c7; font-weight: 600">
+          | {{ cloneRefSummary }}
+        </span>
+      </div>
+      <div v-if="mode === 'remotion_vector' && cloneRefCuts.length > 0" style="display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:2px">
+        <div
+          v-for="cut in cloneRefCuts"
+          :key="'ref-' + cut.cut_number"
+          style="flex:0 0 auto;border:1px solid #cbd5e1;border-radius:6px;padding:3px;background:#f8fafc;text-align:center;font-size:10px"
+        >
+          <img
+            v-if="cut.thumbnail_url"
+            :src="cut.thumbnail_url"
+            alt="ref cut"
+            style="display:block;width:54px;height:72px;object-fit:cover;border-radius:4px"
+          />
+          <div style="margin-top:2px;color:#334155"><b>#{{ cut.cut_number }}</b> {{ cut.time_range }}</div>
+        </div>
       </div>
       <div v-else-if="mode === 'cartoon_cast'" class="vector-note">
         {{ autoDirectSummary || `✓ Cartoon Cast Studio (CCS-FREE-1) • ${ccsStatus?.cast_count || 167} chars • ${ccsStatus?.sfx_types || 131} CC0 SFX • Painted 2D + Joint Gate • Free` }}
@@ -532,7 +571,15 @@
             </thead>
             <tbody>
               <tr v-for="cut in autoDirectCuts" :key="cut.cut_number">
-                <td class="nowrap"><b>#{{ cut.cut_number }}</b><br />{{ cut.time_range }}</td>
+                <td class="nowrap">
+                  <b>#{{ cut.cut_number }}</b><br />{{ cut.time_range }}
+                  <img
+                    v-if="cut.thumbnail_url"
+                    :src="cut.thumbnail_url"
+                    alt="ref"
+                    style="display:block;width:64px;height:36px;object-fit:cover;border-radius:4px;margin-top:4px"
+                  />
+                </td>
                 <td>{{ cut.shot_camera }}<br /><span class="muted">{{ cut.scene_code }} ({{ cut.theme }})</span></td>
                 <td>{{ cut.start_mid_end }}</td>
                 <td>{{ (cut.char_codes || []).join(', ') }}<br /><span class="muted">{{ (cut.props || []).join(', ') || '—' }}</span></td>
@@ -884,6 +931,9 @@ const selectCppStyle = (st: any) => {
 const getModePreviewImg = (m: string, visualStyle?: string) => {
   if (m === "remotion_vector") {
     if (visualStyle === "storybook") return "/previews/remotion_storybook.jpg";
+    if (visualStyle === "maternity_2d") return "/previews/maternity_2d.jpg";
+    if (visualStyle === "science_explainer") return "/previews/science_2d.jpg";
+    if (visualStyle === "vn_comic_2d") return "/previews/vn_comic_2d.jpg";
     if (visualStyle === "explainer_graphic") return "/previews/remotion_explainer.jpg";
     return visualStyle === "comic_doodle" ? "/previews/remotion_comic.jpg" : "/previews/remotion_pastel.jpg";
   }
@@ -1006,6 +1056,9 @@ const openHistoryView = () => {
 const modeLabel = (m: string, visualStyle?: string) => {
   if (m === "remotion_vector") {
     if (visualStyle === "storybook") return "Vector • Storybook";
+    if (visualStyle === "maternity_2d") return "Vector • Mẹ Bầu 2D";
+    if (visualStyle === "science_explainer") return "Vector • Science 2D";
+    if (visualStyle === "vn_comic_2d") return "Vector • VN Comic 2D";
     if (visualStyle === "explainer_graphic") return "Vector • Explainer 2D";
     return visualStyle === "comic_doodle" ? "Vector • Comic Doodle" : "Vector • Pastel";
   }
@@ -1259,6 +1312,10 @@ const PRESET_META: Record<
 };
 
 const VOICE_OPTIONS = [
+  { value: "vieneu:truc_ly", label: "VieNeu — Trúc Ly (Nữ · Bắc · tự nhiên · Offline)", preview: "/voice_previews/vieneu_truc_ly.mp3" },
+  { value: "vieneu:ngoc_huyen", label: "VieNeu — Ngọc Huyền (Nữ · Bắc · tự nhiên · Offline)", preview: "/voice_previews/vieneu_ngoc_huyen.mp3" },
+  { value: "vieneu:my_duyen", label: "VieNeu — Mỹ Duyên (Nữ · Nam · đọc truyện · Offline)", preview: "/voice_previews/vieneu_my_duyen.mp3" },
+  { value: "vieneu:adam_bua", label: "VieNeu — Adam bựa (Nam · Bắc · hài hước · Offline)", preview: "/voice_previews/vieneu_adam_bua.mp3" },
   { value: "vi-VN-HoaiMyNeural", label: "Hoài My — Nữ (Edge Neural · ấm)", preview: "/voice_previews/edge_hoaimy.mp3" },
   { value: "vi-VN-NamMinhNeural", label: "Nam Minh — Nam (Edge Neural · rõ)", preview: "/voice_previews/edge_namminh.mp3" },
   { value: "omnivoice:mom_warm", label: "OmniVoice — Nữ trẻ trung tính (Local M1)", preview: "/voice_previews/ov_mom_warm.wav" },
@@ -1310,7 +1367,7 @@ const form = ref({
   channel_preset: "tho_little_world",
   topic_prop: "auto",
   cta_mode: "cta_follow" as "cta_cart" | "cta_follow",
-  visual_style: "pastel" as "pastel" | "storybook" | "comic_doodle" | "explainer_graphic",
+  visual_style: "pastel" as "pastel" | "storybook" | "comic_doodle" | "explainer_graphic" | "vn_comic_2d" | "science_explainer" | "maternity_2d",
   voice: "vi-VN-HoaiMyNeural",
   voice_rate: "+8%",
   camera_25d: true,
@@ -1359,6 +1416,46 @@ const autoDirectSummary = ref("");
 const autoDirectCuts = ref<any[]>([]);
 const autoDirectContracts = ref<any | null>(null);
 const showAutoPlan = ref(false);
+const cloneAnalyzing = ref(false);
+const cloneFileInput = ref<HTMLInputElement | null>(null);
+const cloneRefCuts = ref<any[]>([]);
+const cloneRefSummary = ref("");
+
+const triggerCloneUpload = () => {
+  cloneFileInput.value?.click();
+};
+
+const handleCloneFileSelected = async (evt: Event) => {
+  const input = evt.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  input.value = "";
+  cloneAnalyzing.value = true;
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res: any = await request.post("/pipeline/clone-video/analyze", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    const cuts = Array.isArray(res.storyboard_cuts) ? res.storyboard_cuts : [];
+    cloneRefCuts.value = cuts;
+    form.value.visual_style = "explainer_graphic";
+    if (res.video?.orientation) form.value.aspect_ratio = res.video.orientation;
+    if (!form.value.title && res.title_suggestion) form.value.title = res.title_suggestion;
+    if (cuts.length > 0) {
+      form.value.script = cuts
+        .map((c: any) => String(c.dialogue || "").replace(/^[A-F]:\s*/, ""))
+        .join("\n");
+    }
+    const v = res.video || {};
+    cloneRefSummary.value = `📹 ${cuts.length} cuts (${v.width || '?'}×${v.height || '?'}, ${v.duration_sec || '?'}s) → Explainer 2D Vector`;
+    ElMessage.success(`Analyzed ${cuts.length} cuts from ${file.name} & switched to Explainer 2D Vector!`);
+  } catch (err: any) {
+    ElMessage.error(err?.message || "Failed to analyze reference video");
+  } finally {
+    cloneAnalyzing.value = false;
+  }
+};
 
 const applyAutoCut = (cut: any) => {
   if (Array.isArray(cut.characters) && cut.characters.length > 0) {

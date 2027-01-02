@@ -39,7 +39,7 @@ type RemotionPipelineRequest struct {
 	TopicProp      string              `json:"topic_prop"` // auto | bottles | diaper | money | phone | book | cream | thermometer
 	CTAMode        string              `json:"cta_mode"`   // cta_cart | cta_follow
 	CTAText        string              `json:"cta_text"`
-	VisualStyle    string              `json:"visual_style"` // pastel | comic_doodle | explainer_graphic | storybook
+	VisualStyle    string              `json:"visual_style"` // pastel | comic_doodle | explainer_graphic | storybook | vn_comic_2d | science_explainer | maternity_2d
 	Voice          string              `json:"voice"`        // vi-VN-HoaiMyNeural | vi-VN-NamMinhNeural | macos:Linh
 	VoiceRate      string              `json:"voice_rate"`   // +0% | +8% | +14%
 	Camera25D      bool                `json:"camera_25d"`
@@ -184,6 +184,9 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 	}
 
 	isExplainer := strings.TrimSpace(req.VisualStyle) == "explainer_graphic"
+	isVnComic := strings.TrimSpace(req.VisualStyle) == "vn_comic_2d"
+	isScience := strings.TrimSpace(req.VisualStyle) == "science_explainer"
+	isMaternity := strings.TrimSpace(req.VisualStyle) == "maternity_2d"
 	compositionID := "NhaBeThoExplainer"
 	outFileName := fmt.Sprintf("tho_little_world_%s.mp4", jobID)
 	var parsedProps struct {
@@ -193,7 +196,169 @@ func (h *RemotionPipelineHandler) run(taskID string, req RemotionPipelineRequest
 	}
 	var ttsEngine string
 
-	if isExplainer {
+	if isMaternity {
+		compositionID = "MaternityDemo"
+		outFileName = fmt.Sprintf("maternity_2d_%s.mp4", jobID)
+		cwd, _ := os.Getwd()
+		builder := filepath.Join(cwd, "scripts", "build_maternity_job.py")
+		audioName := fmt.Sprintf("maternity_%s.wav", jobID)
+		workDir := filepath.Join(os.TempDir(), "maternity_jobs", jobID)
+		_ = os.MkdirAll(workDir, 0o755)
+		defer func() {
+			_ = os.RemoveAll(workDir)
+			_ = os.Remove(filepath.Join(h.remotionDir, "public", audioName))
+		}()
+
+		_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing warm Vietnamese narration & -14 LUFS audio...")
+		matVoice := strings.TrimSpace(req.Voice)
+		if matVoice == "" {
+			matVoice = "vieneu:truc_ly"
+		}
+		matRate := strings.TrimSpace(req.VoiceRate)
+		if matRate == "" {
+			matRate = "+3%"
+		}
+		matCmd := exec.Command(
+			h.pythonBin, builder,
+			"--script", req.Script,
+			"--work-dir", workDir,
+			"--public-dir", filepath.Join(h.remotionDir, "public"),
+			"--audio-name", audioName,
+			"--props-out", propsJSONPath,
+			"--voice", matVoice,
+			"--rate", matRate,
+			"--title", req.Title,
+		)
+		if out, err := matCmd.CombinedOutput(); err != nil {
+			h.log.Errorw("Maternity 2D builder failed", "output", string(out), "error", err)
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("Maternity 2D build failed: %v (%s)", err, string(out)))
+			return
+		}
+		propsBytes, err := os.ReadFile(propsJSONPath)
+		if err != nil {
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to read Maternity 2D props: %w", err))
+			return
+		}
+		var ep struct {
+			TotalSec  float64       `json:"totalSec"`
+			Beats     []interface{} `json:"beats"`
+			TTSEngine string        `json:"ttsEngine"`
+			Warnings  []string      `json:"warnings"`
+		}
+		_ = json.Unmarshal(propsBytes, &ep)
+		parsedProps.TotalSec = ep.TotalSec
+		parsedProps.Beats = ep.Beats
+		parsedProps.Warnings = ep.Warnings
+		ttsEngine = ep.TTSEngine
+	} else if isScience {
+		compositionID = "ScienceHostDemo"
+		outFileName = fmt.Sprintf("science_2d_%s.mp4", jobID)
+		cwd, _ := os.Getwd()
+		builder := filepath.Join(cwd, "scripts", "build_science_job.py")
+		audioName := fmt.Sprintf("science_%s.wav", jobID)
+		workDir := filepath.Join(os.TempDir(), "science_jobs", jobID)
+		_ = os.MkdirAll(workDir, 0o755)
+		defer func() {
+			_ = os.RemoveAll(workDir)
+			_ = os.Remove(filepath.Join(h.remotionDir, "public", audioName))
+		}()
+
+		_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing Vietnamese science narration & -14 LUFS audio...")
+		sciVoice := strings.TrimSpace(req.Voice)
+		if sciVoice == "" {
+			sciVoice = "vieneu:truc_ly"
+		}
+		sciRate := strings.TrimSpace(req.VoiceRate)
+		if sciRate == "" {
+			sciRate = "+4%"
+		}
+		sciCmd := exec.Command(
+			h.pythonBin, builder,
+			"--script", req.Script,
+			"--work-dir", workDir,
+			"--public-dir", filepath.Join(h.remotionDir, "public"),
+			"--audio-name", audioName,
+			"--props-out", propsJSONPath,
+			"--voice", sciVoice,
+			"--rate", sciRate,
+			"--title", req.Title,
+		)
+		if out, err := sciCmd.CombinedOutput(); err != nil {
+			h.log.Errorw("Science 2D builder failed", "output", string(out), "error", err)
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("Science 2D build failed: %v (%s)", err, string(out)))
+			return
+		}
+		propsBytes, err := os.ReadFile(propsJSONPath)
+		if err != nil {
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to read Science 2D props: %w", err))
+			return
+		}
+		var ep struct {
+			TotalSec  float64       `json:"totalSec"`
+			Beats     []interface{} `json:"beats"`
+			TTSEngine string        `json:"ttsEngine"`
+			Warnings  []string      `json:"warnings"`
+		}
+		_ = json.Unmarshal(propsBytes, &ep)
+		parsedProps.TotalSec = ep.TotalSec
+		parsedProps.Beats = ep.Beats
+		parsedProps.Warnings = ep.Warnings
+		ttsEngine = ep.TTSEngine
+	} else if isVnComic {
+		compositionID = "VnComic2DShowcase"
+		outFileName = fmt.Sprintf("vn_comic_2d_%s.mp4", jobID)
+		cwd, _ := os.Getwd()
+		builder := filepath.Join(cwd, "scripts", "build_vn_comic_job.py")
+		audioName := fmt.Sprintf("vn_comic_%s.wav", jobID)
+		workDir := filepath.Join(os.TempDir(), "vn_comic_jobs", jobID)
+		_ = os.MkdirAll(workDir, 0o755)
+		defer func() {
+			_ = os.RemoveAll(workDir)
+			_ = os.Remove(filepath.Join(h.remotionDir, "public", audioName))
+		}()
+
+		_ = h.taskService.UpdateTaskStatus(taskID, "processing", 20, "Synthesizing Vietnamese narration, CC0 VN comedy SFX & -14 LUFS mix...")
+		vnVoice := strings.TrimSpace(req.Voice)
+		if vnVoice == "" {
+			vnVoice = "vieneu:truc_ly"
+		}
+		vnRate := strings.TrimSpace(req.VoiceRate)
+		if vnRate == "" {
+			vnRate = "+4%"
+		}
+		vnCmd := exec.Command(
+			h.pythonBin, builder,
+			"--script", req.Script,
+			"--work-dir", workDir,
+			"--public-dir", filepath.Join(h.remotionDir, "public"),
+			"--audio-name", audioName,
+			"--props-out", propsJSONPath,
+			"--voice", vnVoice,
+			"--rate", vnRate,
+			"--title", req.Title,
+		)
+		if out, err := vnCmd.CombinedOutput(); err != nil {
+			h.log.Errorw("VN Comic 2D builder failed", "output", string(out), "error", err)
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("VN Comic 2D build failed: %v (%s)", err, string(out)))
+			return
+		}
+		propsBytes, err := os.ReadFile(propsJSONPath)
+		if err != nil {
+			h.taskService.UpdateTaskError(taskID, fmt.Errorf("failed to read VN Comic props: %w", err))
+			return
+		}
+		var ep struct {
+			TotalSec  float64       `json:"totalSec"`
+			Beats     []interface{} `json:"beats"`
+			TTSEngine string        `json:"ttsEngine"`
+			Warnings  []string      `json:"warnings"`
+		}
+		_ = json.Unmarshal(propsBytes, &ep)
+		parsedProps.TotalSec = ep.TotalSec
+		parsedProps.Beats = ep.Beats
+		parsedProps.Warnings = ep.Warnings
+		ttsEngine = ep.TTSEngine
+	} else if isExplainer {
 		compositionID = "CableExplainerClone"
 		outFileName = fmt.Sprintf("explainer_2d_%s.mp4", jobID)
 		cwd, _ := os.Getwd()

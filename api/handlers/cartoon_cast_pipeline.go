@@ -362,6 +362,9 @@ func (h *CartoonCastHandler) run(taskID string, req CartoonCastRequest) {
 		mixPath = filepath.Join(filmDir, "voice.wav")
 	}
 
+	// Step 3b: Broadcast audio mastering (-9 dB sidechain ducking + -14 LUFS loudnorm) via audio_fx (MIT)
+	mixPath = h.masterAudioFX(mixPath, filepath.Join(filmDir, "master.wav"), req.Theme)
+
 	// Step 4: Render MP4 via studio.mjs render (--jobs=1 safe for 8 GB RAM Mac)
 	_ = h.taskService.UpdateTaskStatus(taskID, "processing", 70, "Rendering Cartoon Cast Studio animation in headless Chrome...")
 	mergedDir := filepath.Join(h.storageDir, "videos", "merged")
@@ -419,4 +422,39 @@ func (h *CartoonCastHandler) run(taskID string, req CartoonCastRequest) {
 		"warnings":           warnings,
 	})
 	h.log.Infow("Cartoon Cast video rendered", "job_id", jobID, "video", outName)
+}
+
+func bgmPresetForTheme(theme string) string {
+	switch theme {
+	case "morning":
+		return "bento_warm"
+	case "night":
+		return "docu_drone"
+	default:
+		return "minimal_pad"
+	}
+}
+
+// masterAudioFX runs MIT audio_fx/mix_master.py to add subtle procedural BGM,
+// -9 dB sidechain ducking under voiceover, and -14 LUFS YouTube/TikTok loudness mastering.
+// Falls back cleanly to inWav if mix_master.py is missing or fails.
+func (h *CartoonCastHandler) masterAudioFX(inWav, outWav, theme string) string {
+	script := filepath.Join(filepath.Dir(h.builderPath), "audio_fx", "mix_master.py")
+	if _, err := os.Stat(script); err != nil {
+		return inWav
+	}
+	cmd := exec.Command(
+		h.pythonBin, script,
+		"--duration", "0",
+		"--bgm", bgmPresetForTheme(theme),
+		"--bgm-gain", "0.14",
+		"--voice", inWav,
+		"--voice-offset", "0",
+		"--out", outWav,
+	)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		h.log.Warnw("audio_fx mastering skipped (fallback to raw mix)", "error", err, "output", trimTail(string(out), 200))
+		return inWav
+	}
+	return outWav
 }
